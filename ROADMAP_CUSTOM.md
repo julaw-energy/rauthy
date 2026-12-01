@@ -147,42 +147,35 @@ So the storage upgrade and upstream's new migrations work on our data.
 
 ### Step 4: port the new upstream UI to `frontend-next`
 
-The image ships `frontend-next` only. Everything upstream added to `frontend/` is missing from our UI until we port it.
+The image ships `frontend-next` only. Done on `upgrade-0.38` (2026-12-01), each one being upstream's v0.38.0 script
+with our additions on top and shadcn markup:
 
-**Must be ported before a release.** Without these, users or admins cannot use a 0.38 feature:
-
-- [ ] **Session keep-alive** (`utils/keepAlive.ts`, `GET /auth/v1/keep_alive`, the `x-session-expired` header on the
-      login page). Without it, a login page left open still answers "Invalid credentials".
-- [ ] **MFA method selection** (`MfaSelection.svelte`, `MfaMethod.svelte`, `MfaCredential.svelte`)
-- [ ] **Consent:**
-  - the login consent block (`LoginConsent.svelte`)
-  - the account page (`consents/UserConsents.svelte`)
-  - the admin page (`admin/users/UserConsentsAdmin.svelte`)
-  - the per-client consent source
-
-  Until this is ported, `[consent] enable` must stay `false`.
-- [ ] **Open native app after MFA:** the "Open the App to continue" link on the MFA acknowledged page.
-
-**Admin features:**
-
-- [ ] Provider claim mappings editor (`ProviderClaimMappings.svelte`) and the `hide_login` switch
-- [ ] The Users tab on groups and roles (`GroupUsers`, `RoleUsers`, `AssignedUsers`)
-- [ ] User search by given name, family name and username
-- [ ] The client option "Actor token from this client only" (`actor_same_client`)
-- [ ] Groups when creating a PAM user
-- [ ] Instance label (`instance_label`)
-- [ ] The unsaved-changes guard (`UnsavedGuard.svelte`). We may already cover this.
-
-**Account and registration:**
-
-- [ ] Registration with a password (`danger_reg_acc_init_immediate`)
-- [ ] The "Password forgotten" link always shown (`password_reset_link_always`)
-- [ ] The reset redirect timeout and "Continue to sign in"
-- [ ] The self-service email change switched off (`self_service_email_change_deny`)
-
-**Translations:**
-
-- [ ] New languages `cs`, `pl` and `it` for the shared i18n, if `frontend-next` takes them from `frontend/`
+- [x] **Login page:** keep-alive and a restart when the session has expired, the MFA method choice (`MfaSelection`),
+      the consent block (`LoginConsent`), "Password forgotten" always shown, providers with `hide_login` hidden, and
+      the 1024-character password limit. Without it every MFA login fails on 0.38: the login answer is now a list.
+- [x] **Provider callback:** the MFA choice, and a lost consent goes back to the login page.
+- [x] **Registration:** the password at registration (`danger_reg_acc_init_immediate`) and the consent before a
+      provider registration.
+- [x] **"Open the App to continue"** after a passkey, for native apps.
+- [x] **Account page:**
+  - A password change sends the profile along with it. Without that, a password change would clear the profile or
+    be refused on 0.38.
+  - The email field is locked with `self_service_email_change_deny`.
+  - A consent revoke warns that all sessions end.
+- [x] **Admin pages:**
+  - Provider claim mappings editor and the `hide_login` switch.
+  - The Users tab on groups and roles. A group is removed through our compare-and-swap endpoint.
+  - User search by name and username.
+  - Group admins see the connected apps and consents of the users they manage.
+  - The client's consent source and `actor_same_client`. A save from the UI no longer resets them.
+  - The instance label.
+- [ ] **Check in a browser:** login with consent, MFA choice, registration, provider mappings, the Users tabs. Not done
+      yet: the browser extension could not run on any page in this session.
+- [ ] **Later, refinements from upstream's UI refresh (#1936):**
+  - The unsaved-changes guard.
+  - ToS transition and blacklist expiry entered in local time instead of UTC.
+  - The event level filter.
+  - Deep links to user tabs (`userTab`).
 
 ### Step 5: config of our deployments
 

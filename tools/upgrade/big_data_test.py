@@ -61,7 +61,7 @@ def sh(*args, check=True):
 
 
 # ---------------------------------------------------------------------------------------------------- container
-def start(image, work: Path, extra_env=None, mounts=()):
+def start(image, work: Path, extra_env=None, mounts=(), network=None):
     sh("docker", "rm", "-f", NAME, check=False)
     cfg = (work / "config.src.toml").read_text().splitlines()
     if image.startswith("ghcr.io/sebadob/"):
@@ -89,6 +89,8 @@ def start(image, work: Path, extra_env=None, mounts=()):
     for host, cont in mounts:
         args += ["-v", f"{host}:{cont}"]
     # its OWN network namespace: never `--network host` (see data_copy_test.py)
+    if network:
+        args += ["--network", network]
     sh("docker", "run", "-d", "--name", NAME, "-p", f"127.0.0.1:{PORT}:{PORT}", "-p", f"127.0.0.1:{HQL_API}:{HQL_API}",
        "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{work}/data:/app/data",
        "-v", f"{work}/config.toml:/app/config.toml:ro", *args, image, "serve", "-c", "/app/config.toml")
@@ -128,6 +130,8 @@ def log_problems(text):
     bad = []
     for ln in text.splitlines():
         low = ln.lower()
+        if "Upgrade guard:" in ln:
+            continue  # its warning about the storage upgrade is expected
         if "panicked" in low or "bincode" in low:
             bad.append(ln.strip()[:240])
         elif " ERROR " in ln:

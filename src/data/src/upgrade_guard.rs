@@ -7,10 +7,15 @@
 //!
 //! This runs before Hiqlite opens anything. When the data dir holds data of an older minor version:
 //!
-//! - `UPGRADE_BACKUP_DIR=/path` (a mounted volume): the whole data dir is copied there, the copy is
-//!   checked, a `RESTORE.txt` explains the way back, then the start continues.
-//! - `UPGRADE_WITHOUT_BACKUP=true`: continue without a copy (you made a snapshot yourself).
-//! - neither: the start is refused and nothing has been changed.
+//! 1. `UPGRADE_BACKUP_DIR=/path` (a mounted volume): the whole data dir is copied there, the copy
+//!    is checked, a `RESTORE.txt` explains the way back, then the start continues.
+//! 2. else, when Hiqlite's S3 backups are configured (`s3_*` / `HQL_S3_*`): a backup in Hiqlite's
+//!    own format goes to the same bucket, named `{backup_file_prefix}-pre-upgrade-{new version}_
+//!    {node_id}_{ts}.sqlite`. It sits next to the daily backups, the old version can restore it
+//!    with `HQL_BACKUP_RESTORE=s3:<name>`, and no cleanup job ever deletes it (it does not match
+//!    their exact name pattern). The upload is read back and compared before the start continues.
+//! 3. else `UPGRADE_WITHOUT_BACKUP=true`: continue without a copy (you made a snapshot yourself).
+//! 4. else: the start is refused and nothing has been changed.
 //!
 //! The copy is a complete, consistent backup because nothing is running yet: the database, the
 //! Raft logs and their metadata are copied together. A copy of `hiqlite.db` alone is not one.
@@ -18,12 +23,16 @@
 //! Postgres is not covered (use `pg_dump`). In a cluster every node copies its own data dir.
 
 use crate::entity::db_version::DbVersion;
+use cryptr::{EncValue, FileReader, FileWriter, S3Reader, S3Writer, StreamReader, StreamWriter};
+use hiqlite::NodeConfig;
 use hiqlite::rusqlite::{Connection, OpenFlags, OptionalExtension};
+use hiqlite::s3::S3Config;
 use rauthy_common::constants::RAUTHY_VERSION;
 use rauthy_common::is_hiqlite;
 use rauthy_common::utils::deserialize;
 use semver::Version;
 use std::fmt::Write as _;
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use std::{env, fs};
@@ -32,6 +41,11 @@ use tracing::{error, info, warn};
 const ENV_DIR: &str = "UPGRADE_BACKUP_DIR";
 const ENV_SKIP: &str = "UPGRADE_WITHOUT_BACKUP";
 const LOG: &str = "Upgrade guard:";
+
+/// The `_metadata` row Hiqlite 0.15 (Rauthy 0.37) writes into every backup: an empty
+/// `StateMachineData` in legacy bincode (no applied log, no membership, no snapshot). Its restore
+/// refuses a backup without it. Checked against a backup made by 0.37.2-custom.10.
+const META_HQL_0_15: [u8; 19] = [0; 19];
 
 /// What the existing database says about the version that wrote it.
 #[derive(Debug, Default)]
@@ -66,12 +80,17 @@ fn app_build() -> String {
 /// a shutdown rebuilds it. It holds no data, but the guard promises an unchanged data dir, so the
 /// index is saved before and written back byte for byte afterwards.
 fn read_found(db: &Path) -> Result<Found, String> {
+    keep_shm(db, || read_markers(db))
+}
+
+/// Runs `f`, which reads `db`, and writes SQLite's `-shm` index back as it was before.
+fn keep_shm<T>(db: &Path, f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     let mut shm = db.as_os_str().to_owned();
     shm.push("-shm");
     let shm = PathBuf::from(shm);
     let saved = fs::read(&shm).ok();
 
-    let res = read_markers(db);
+    let res = f();
 
     if let Some(bytes) = saved
         && fs::read(&shm).ok().as_deref() != Some(bytes.as_slice())
@@ -233,13 +252,162 @@ fn backup(
     Ok(target)
 }
 
+fn same_content(a: &Path, b: &Path) -> Result<bool, String> {
+    let open =
+        |p: &Path| fs::File::open(p).map_err(|e| format!("cannot open {}: {e}", p.display()));
+    let (mut fa, mut fb) = (open(a)?, open(b)?);
+    let (mut ba, mut bb) = (vec![0u8; 1 << 20], vec![0u8; 1 << 20]);
+    loop {
+        let na = fa.read(&mut ba).map_err(|e| e.to_string())?;
+        let mut nb = 0;
+        while nb < na {
+            let n = fb.read(&mut bb[nb..na]).map_err(|e| e.to_string())?;
+            if n == 0 {
+                return Ok(false);
+            }
+            nb += n;
+        }
+        if ba[..na] != bb[..na] {
+            return Ok(false);
+        }
+        if na == 0 {
+            return Ok(fb.read(&mut bb[..1]).map_err(|e| e.to_string())? == 0);
+        }
+    }
+}
+
+/// A backup in Hiqlite's format, pushed to the bucket of the regular S3 backups. Returns the
+/// object name. On an error nothing is left behind locally.
+async fn backup_s3(
+    node_config: &NodeConfig,
+    s3: &S3Config,
+    db: &Path,
+    found: &Found,
+) -> Result<String, String> {
+    let started = Instant::now();
+    let to = app_build().replace(
+        |c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '-'),
+        "_",
+    );
+    let name = format!(
+        "{}-pre-upgrade-{to}_{}_{}.sqlite",
+        node_config.backup_file_prefix,
+        node_config.node_id,
+        chrono::Utc::now().timestamp()
+    );
+    let dir = Path::new(node_config.data_dir.as_ref())
+        .join("state_machine")
+        .join("backups");
+    fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    let local = dir.join(&name);
+    let check = dir.join(format!("{name}.check"));
+    let local_s = local.to_string_lossy().to_string();
+    let check_s = check.to_string_lossy().to_string();
+
+    let res = async {
+        info!("{LOG} writing a backup of {} into {local_s}", db.display());
+        // `VACUUM INTO` reads the database like any reader and writes only the new file
+        keep_shm(db, || {
+            let conn = Connection::open_with_flags(
+                db,
+                OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+            )
+            .map_err(|e| format!("cannot open {} read-only: {e}", db.display()))?;
+            conn.execute("VACUUM INTO ?1", [&local_s])
+                .map_err(|e| format!("VACUUM INTO {local_s}: {e}"))?;
+            Ok(())
+        })?;
+        {
+            let conn =
+                Connection::open(&local).map_err(|e| format!("cannot open the backup: {e}"))?;
+            conn.execute(
+                "REPLACE INTO _metadata (key, data) VALUES ('meta', ?1)",
+                [&META_HQL_0_15[..]],
+            )
+            .map_err(|e| format!("cannot write the Hiqlite metadata into the backup: {e}"))?;
+            let ok: String = conn
+                .query_row("PRAGMA integrity_check", [], |r| r.get(0))
+                .map_err(|e| format!("integrity check of the backup: {e}"))?;
+            if ok != "ok" {
+                return Err(format!("integrity check of the backup: {ok}"));
+            }
+        }
+        let check_found = read_found(&local)?;
+        if check_found.version != found.version || check_found.build != found.build {
+            return Err(format!(
+                "the backup reads as {}, the original as {}",
+                check_found.describe(),
+                found.describe()
+            ));
+        }
+        let size = fs::metadata(&local).map(|m| m.len()).unwrap_or(0);
+
+        info!(
+            "{LOG} encrypting and uploading {} to S3 as `{name}`",
+            mb(size)
+        );
+        EncValue::encrypt_stream(
+            StreamReader::File(FileReader {
+                path: &local_s,
+                print_progress: false,
+            }),
+            StreamWriter::S3(S3Writer {
+                bucket: &s3.bucket,
+                object: &name,
+            }),
+        )
+        .await
+        .map_err(|e| format!("upload to S3: {e}"))?;
+
+        info!("{LOG} reading `{name}` back from S3 to compare it");
+        EncValue::decrypt_stream(
+            StreamReader::S3(S3Reader {
+                bucket: &s3.bucket,
+                object: &name,
+                print_progress: false,
+            }),
+            StreamWriter::File(FileWriter {
+                path: &check_s,
+                overwrite_target: true,
+            }),
+        )
+        .await
+        .map_err(|e| format!("reading the upload back from S3: {e}"))?;
+        if !same_content(&local, &check)? {
+            return Err("the backup read back from S3 differs from the one uploaded".to_string());
+        }
+        Ok(size)
+    }
+    .await;
+
+    let _ = fs::remove_file(&check);
+    match res {
+        Ok(size) => {
+            info!(
+                "{LOG} S3 backup complete and checked in {:.1}s: `{name}` ({}), a local copy stays \
+                 in {}",
+                started.elapsed().as_secs_f32(),
+                mb(size),
+                dir.display()
+            );
+            Ok(name)
+        }
+        Err(err) => {
+            let _ = fs::remove_file(&local);
+            Err(err)
+        }
+    }
+}
+
 /// Must run before `DB::init()`. Never returns when the start has to be refused.
-pub fn check(data_dir: &str, filename_db: &str) {
+pub async fn check(node_config: &NodeConfig) {
     if !is_hiqlite() {
         return;
     }
-    let data_dir = Path::new(data_dir);
-    let db_rel = Path::new("state_machine").join("db").join(filename_db);
+    let data_dir = Path::new(node_config.data_dir.as_ref());
+    let db_rel = Path::new("state_machine")
+        .join("db")
+        .join(node_config.filename_db.as_ref());
     let db = data_dir.join(&db_rel);
     if !db.exists() {
         info!(
@@ -299,6 +467,28 @@ pub fn check(data_dir: &str, filename_db: &str) {
         return;
     }
 
+    if let Some(s3) = &node_config.s3_config {
+        info!("{LOG} {ENV_DIR} is not set, using the bucket of the regular Hiqlite S3 backups");
+        match backup_s3(node_config, s3, &db, &found).await {
+            Ok(name) => {
+                info!(
+                    "{LOG} the way back: stop Rauthy, start the old image with \
+                     HQL_BACKUP_RESTORE=s3:{name} once (the old version needs its S3 settings and \
+                     encryption keys as before), then remove HQL_BACKUP_RESTORE again. Continuing \
+                     with the upgrade."
+                );
+            }
+            Err(err) => {
+                error!(
+                    "{LOG} the S3 backup failed, the start is refused and the data dir is \
+                     unchanged: {err}"
+                );
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
     if env::var(ENV_SKIP)
         .map(|v| v.trim().eq_ignore_ascii_case("true"))
         .unwrap_or(false)
@@ -315,6 +505,8 @@ pub fn check(data_dir: &str, filename_db: &str) {
         "{LOG} start refused, nothing has been changed. Choose one and start again:\n  \
          - {ENV_DIR}=/path/to/a/mounted/volume  Rauthy copies the whole data dir there first and \
          writes RESTORE.txt (needs about as much free space as the data dir)\n  \
+         - the S3 settings of Hiqlite's backups (s3_url, s3_bucket, ... / HQL_S3_*)  Rauthy pushes \
+         a backup into that bucket first\n  \
          - {ENV_SKIP}=true  continue without, if you made a backup or volume snapshot yourself\n\
          To stay on {} instead, start that image again.",
         found.describe()

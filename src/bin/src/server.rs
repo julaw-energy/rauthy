@@ -102,7 +102,7 @@ pub async fn run(
     rauthy_data::ipgeo::init_geo().await;
 
     // FORK: before Hiqlite touches the data dir, make sure there is a way back (upgrade_guard.rs)
-    rauthy_data::upgrade_guard::check(&node_config.data_dir, &node_config.filename_db);
+    rauthy_data::upgrade_guard::check(&node_config).await;
 
     // After `DB::init()`, any fatal error must go through `shutdown::fatal()` or be returned to
     // `main()`, which shuts down the database / cache layer cleanly before the process exits.

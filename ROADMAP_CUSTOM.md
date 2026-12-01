@@ -169,8 +169,16 @@ with our additions on top and shadcn markup:
   - Group admins see the connected apps and consents of the users they manage.
   - The client's consent source and `actor_same_client`. A save from the UI no longer resets them.
   - The instance label.
-- [ ] **Check in a browser:** login with consent, MFA choice, registration, provider mappings, the Users tabs. Not done
-      yet: the browser extension could not run on any page in this session.
+- [x] **Checked in a browser** (2026-12-01, isolated 0.38 test server):
+  - login with consent: the details, the required box, the password step
+  - connected apps, and a consent revoke that logs out and asks for consent again
+  - user search by name
+  - group users and removing a user from a group
+  - provider "Hide Login Button" and a claim mapping, saved and still there after a reload
+  - the hidden provider is not shown on the registration page
+  - the client's consent source
+- [ ] **Not checked in a browser:** the MFA method choice, which needs a user with a passkey and an email OTP, and the
+      "Open the App" link, which needs a native-app client.
 - [ ] **Later, refinements from upstream's UI refresh (#1936):**
   - The unsaved-changes guard.
   - ToS transition and blacklist expiry entered in local time instead of UTC.

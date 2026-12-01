@@ -20,12 +20,21 @@ format changes, and the only way back to 0.37 is to restore a backup. Upstream's
 
 1. **Run a 0.37 fork release first** (custom.10 or later), and let it start cleanly once. 0.38 upgrades only from
    0.37, and Hiqlite 0.17 only from a cleanly started 0.15 or 0.16.
-2. **Make a backup**: a Hiqlite backup (`state_machine/backups/backup_node_*.sqlite`, or S3), plus a snapshot of the
-   data volume. A hand-made copy of the SQLite file is **not** a backup: restoring one makes the node fail. A 0.37
-   backup restores into 0.38 (`HQL_BACKUP_RESTORE=file:...`). We tested that with a real backup.
-3. **Stop every node, then start them one by one.** No rolling update: a 0.38 node refuses to start while an old one is
+2. **Choose a backup for the first start. 0.38 refuses to start on 0.37 data until you do** (Hiqlite only, see the
+   upgrade guard below). Nothing is changed while it refuses. Set one of:
+   - `UPGRADE_BACKUP_DIR=/backup`, a mounted volume that the container user can write to, with about as much free
+     space as the data dir. Before Hiqlite opens anything, Rauthy copies the whole data dir there
+     (`rauthy-data-<old version>-<time>/data`), reads the copy back and writes a `RESTORE.txt` with the way back.
+   - `UPGRADE_WITHOUT_BACKUP=true`, if you made a backup or volume snapshot yourself.
+
+   A hand-made copy of `hiqlite.db` alone is **not** a backup: restoring one makes the node fail. The guard copies the
+   whole data dir while nothing runs, which is. A Hiqlite backup (`state_machine/backups/backup_node_*.sqlite`, or S3)
+   from 0.37 also restores into 0.38 (`HQL_BACKUP_RESTORE=file:...`).
+3. **Note your IP blacklist.** It lives in Hiqlite's cache, which 0.17 drops on the first start: 0.38 starts with an
+   empty blacklist.
+4. **Stop every node, then start them one by one.** No rolling update: a 0.38 node refuses to start while an old one is
    reachable. Hiqlite drops its old cache once on the first start, and the database is kept.
-4. **Check the config for the new startup checks.** 0.38 refuses to start on:
+5. **Check the config for the new startup checks.** 0.38 refuses to start on:
    - `MIGRATE_DB_FROM` with more than one node
    - a `pow.difficulty` outside `10..=99`
    - an invalid `jwk_autorotate_cron` or `maxmind_update_cron`
@@ -33,11 +42,11 @@ format changes, and the only way back to 0.37 is to restore a backup. Upstream's
    - the old `learner_only` key in the Hiqlite config. It is now a marker on the node line.
 
    Upstream's SMTP startup check is **held** in our fork, see below.
-5. **Anything that calls the Hiqlite API** (scripts, monitoring) sends the secret as `Authorization: Bearer <secret>`.
+6. **Anything that calls the Hiqlite API** (scripts, monitoring) sends the secret as `Authorization: Bearer <secret>`.
    `X-API-SECRET` does not work any more.
-6. **If you use forward auth:** invalidate all sessions after the upgrade (Admin UI > Sessions). Older forward-auth
+7. **If you use forward auth:** invalidate all sessions after the upgrade (Admin UI > Sessions). Older forward-auth
    cookies could be replayed as a Rauthy session.
-7. **New defaults worth a look:**
+8. **New defaults worth a look:**
    - Hiqlite `wal_size` is 8 MiB and `logs_until_snapshot` is 100 000.
    - Hiqlite has new `shutdown_delay`, `secret_metrics`, `backup_file_prefix` and slow-query settings.
    - `user_registration.reserved_names` blocks names like `admin` and `support` in open registration.
@@ -76,6 +85,13 @@ format changes, and the only way back to 0.37 is to restore a backup. Upstream's
 - **Book:** mdbook 0.5. Notes and warnings use its own `> [!NOTE]` boxes.
 
 ### Our fork on top of 0.38
+
+- **Upgrade guard: a way back before the storage upgrade.** When the data dir holds data of an older minor version
+  (0.37), Rauthy checks this before Hiqlite opens a file, and logs every step with `Upgrade guard:`. With
+  `UPGRADE_BACKUP_DIR` it copies the whole data dir, checks the copy and writes `RESTORE.txt`. The file names the image
+  to go back to, for example `ghcr.io/julaw-energy/rauthy:0.37.2-custom.10`. Without a setting it refuses to start and
+  changes nothing. From the second start on, the data is 0.38 and the guard only logs one line. The way back: stop
+  Rauthy, put the `data` directory of the backup in place of the data dir, start the old image.
 
 - **SMTP startup check held:** our SMTP settings can live in the database, and our mailer never stops the start. The
   check is commented out in `rauthy_config.rs`, with a note.

@@ -233,6 +233,15 @@ with our additions on top and shadcn markup:
       mode and at phone width.
 - [ ] Re-run the FedCM tests and the `tools/signin-lab` checks.
 
+### Step 6b: upgrade guard (done 2026-12-01)
+
+- [x] `src/data/src/upgrade_guard.rs`: before Hiqlite opens the data dir, data of an older minor version needs
+      `UPGRADE_BACKUP_DIR` (copy of the whole data dir, checked, `RESTORE.txt`) or `UPGRADE_WITHOUT_BACKUP=true`,
+      otherwise the start is refused with nothing changed. Logs every step with `Upgrade guard:`.
+- [x] Tested with `tools/upgrade/upgrade_guard_test.py`, including the rollback to custom.10 (see the book page).
+- [x] Docs: book *Upgrading a Hiqlite Instance* (0.38 part), *Building and Releasing This Fork*, README fork note,
+      `tools/upgrade/README.md`, `CHANGELOG_CUSTOM.md`.
+
 ### Step 7: release `v0.38.0-custom.1`
 
 - [ ] Write a `CHANGELOG_CUSTOM.md` section. Put upstream's operator steps under **Breaking**: backup, cold restart,
@@ -243,8 +252,10 @@ with our additions on top and shadcn markup:
 
 ### Step 8: production
 
-- [ ] **Back up first:** a Hiqlite backup, a snapshot of the data volume, and a `pg_dump` if on Postgres. Keep the
-      0.37 image and the backup until 0.38 has run for a while.
+- [ ] **Back up first:** mount a backup volume and set `UPGRADE_BACKUP_DIR`. The upgrade guard copies the whole data
+      dir before Hiqlite opens it and writes `RESTORE.txt`; without a setting 0.38 refuses to start. Add a volume
+      snapshot if you can. Keep the 0.37 image and the backup until 0.38 has run for a while.
+- [ ] **Staging first:** `rauthy-custom:0.38.0-custom.1-rc.2` via `imgsync pull`, on a copy of the production data.
 - [ ] Stop **all** nodes, update them, then start them one by one.
 - [ ] If forward auth is used: invalidate all sessions (Admin UI, Sessions).
 - [ ] Watch the logs for slow-query and saturated-pool warnings, and the cache rebuild.

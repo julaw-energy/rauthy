@@ -36,10 +36,9 @@ authoritative for these groups:
 
 If a group has no database entry yet (fresh install), the file values are used as they are.
 
-~~~admonish note
-`smtp_conn_mode = "xoauth2"` and `"microsoft_graph"` stay file-only for now. Everything else about
-the built-in mailer is managed in the database.
-~~~
+> [!NOTE]
+> `smtp_conn_mode = "xoauth2"` and `"microsoft_graph"` stay file-only for now. Everything else about
+> the built-in mailer is managed in the database.
 
 ## Secrets
 

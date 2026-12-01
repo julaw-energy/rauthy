@@ -9,7 +9,7 @@ The book is compiled into the binary, gzip-compressed (about 2.5 MB). It is not 
 extra memory worth mentioning. Before `cargo build` (also in container builds and CI) run once:
 
 ```bash
-cargo install mdbook@0.4.52 mdbook-admonish --locked
+cargo install mdbook@0.5.4 --locked
 book/build-embed.sh
 ```
 
@@ -17,7 +17,8 @@ This fills `static/book/`. If the folder is missing, Rauthy still builds and sim
 The embedded files are gzip-only, so a client that does not accept `gzip` gets `406`; all browsers do.
 
 > [!NOTE]
-> Use `mdbook` 0.4.x. The 0.5 series changed its config format and breaks the book's setup.
+> Use `mdbook` 0.5. Notes and warnings are its native `> [!NOTE]` boxes, no plugin is needed. The image build
+> (`Dockerfile.fork`) installs the same version.
 
 ## Your Own Service Name
 

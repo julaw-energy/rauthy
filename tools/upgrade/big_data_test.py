@@ -61,7 +61,7 @@ def sh(*args, check=True):
 
 
 # ---------------------------------------------------------------------------------------------------- container
-def start(image, work: Path):
+def start(image, work: Path, extra_env=None, mounts=()):
     sh("docker", "rm", "-f", NAME, check=False)
     cfg = (work / "config.src.toml").read_text().splitlines()
     if image.startswith("ghcr.io/sebadob/"):
@@ -82,9 +82,12 @@ def start(image, work: Path):
         "BOOTSTRAP_API_KEY": base64.b64encode(json.dumps(key).encode()).decode(),
         "BOOTSTRAP_API_KEY_SECRET": SECRET,
     }
+    env.update(extra_env or {})
     args = []
     for k, v in env.items():
         args += ["-e", f"{k}={v}"]
+    for host, cont in mounts:
+        args += ["-v", f"{host}:{cont}"]
     # its OWN network namespace: never `--network host` (see data_copy_test.py)
     sh("docker", "run", "-d", "--name", NAME, "-p", f"127.0.0.1:{PORT}:{PORT}", "-p", f"127.0.0.1:{HQL_API}:{HQL_API}",
        "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{work}/data:/app/data",
@@ -728,7 +731,9 @@ def main():
     for run in (1, 2):
         log(f"[5.{run}] {a.to_image}")
         t0 = time.time()
-        start(a.to_image, work)
+        # the upgrade guard (0.38+) refuses old data without a backup location; older images ignore it
+        (work / "backup").mkdir(exist_ok=True)
+        start(a.to_image, work, {"UPGRADE_BACKUP_DIR": "/backup"}, [(work / "backup", "/backup")])
         if not wait_healthy(600):
             log("    NOT HEALTHY")
             log(stop(work, f"to{run}")[-4000:])

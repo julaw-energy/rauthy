@@ -60,8 +60,29 @@ fn app_build() -> String {
 }
 
 /// Reads both markers from the `config` table, read-only. Hiqlite is not running yet, nothing
-/// writes, and a read-only connection neither checkpoints nor changes the database.
+/// writes, and a read-only connection neither checkpoints nor changes the database or its WAL.
+///
+/// The one file a reader touches is SQLite's shared-memory index (`-shm`): the first reader after
+/// a shutdown rebuilds it. It holds no data, but the guard promises an unchanged data dir, so the
+/// index is saved before and written back byte for byte afterwards.
 fn read_found(db: &Path) -> Result<Found, String> {
+    let mut shm = db.as_os_str().to_owned();
+    shm.push("-shm");
+    let shm = PathBuf::from(shm);
+    let saved = fs::read(&shm).ok();
+
+    let res = read_markers(db);
+
+    if let Some(bytes) = saved
+        && fs::read(&shm).ok().as_deref() != Some(bytes.as_slice())
+    {
+        fs::write(&shm, bytes).map_err(|e| format!("cannot restore {}: {e}", shm.display()))?;
+    }
+    res
+}
+
+/// The connection is dropped when this returns, before `read_found()` restores the index.
+fn read_markers(db: &Path) -> Result<Found, String> {
     let conn = Connection::open_with_flags(
         db,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,

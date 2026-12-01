@@ -13,6 +13,17 @@ Management via OpenID Connect, OAuth 2, and PAM
 > addressed in `v0.32.1`. The full report can be found
 > [here](https://raw.githubusercontent.com/sebadob/rauthy/refs/heads/main/assets/security_audit_report_v0.32.pdf).
 
+> [!IMPORTANT]
+> **This is the `julaw-energy` fork of Rauthy** (branch `custom`, images
+> `ghcr.io/julaw-energy/rauthy:<upstream version>-custom.<n>`). It is upstream Rauthy plus our own features.
+> - Release notes: [`CHANGELOG_CUSTOM.md`](CHANGELOG_CUSTOM.md) (upstream's are in `CHANGELOG.md`)
+> - What comes next: [`ROADMAP_CUSTOM.md`](ROADMAP_CUSTOM.md)
+> - Upgrading, including to 0.38 and back:
+>   [book: Upgrading a Hiqlite Instance](book/src/config/upgrading_hiqlite.md). 0.38 refuses to start on 0.37 data
+>   until you set `UPGRADE_BACKUP_DIR` or `UPGRADE_WITHOUT_BACKUP=true`.
+> - Building and releasing: [book: Building and Releasing This Fork](book/src/config/building_the_image.md),
+>   upgrade tests in [`tools/upgrade/`](tools/upgrade/README.md)
+
 ## What it is
 
 Rauthy is a lightweight and easy to use Identity Provider supporting OpenID Connect, OAuth 2, and

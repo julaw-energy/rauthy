@@ -30,6 +30,34 @@ Upstream release notes: <https://github.com/sebadob/rauthy/releases/tag/v0.38.0>
   `11a1ee00` (device refresh tokens, consents, validation).
 - **A forward-auth step.** If forward auth is used anywhere, every session must be invalidated after the upgrade.
 
+### Data checks done so far (2026-12-01)
+
+Unchanged upstream `ghcr.io/sebadob/rauthy:0.38.0` was started on data written by our fork, before any merge work:
+
+- **Chain test** (`tools/upgrade/chain_test.py`): upstream 0.37.2, then custom.10, then upstream 0.38.0, started twice.
+  All seeded data is still there.
+- **Copy of the dev data** (`tools/upgrade/data_copy_test.py`): custom.10, then 0.38.0, then 0.38.0 again, each
+  container in its own network.
+  - Every table has the same row count afterwards: 317 events, 16 audit rows, 6 clients and so on.
+  - The 4 JWKs still decrypt.
+  - Upstream applied its migrations 38 to 40, and our `_fork_migrations` (1 to 15) and fork tables are untouched.
+  - Hiqlite dropped the old cache once, as announced ("Dropping the cache data of an older version").
+
+So the storage upgrade and upstream's new migrations work on our data. Still to check: **our own** 0.38 build on the
+same data (after step 2), and a copy of the production data.
+
+**Found on the way:**
+
+- **custom.4 straight to custom.8 logs a cache error.** custom.8 cannot read a `Client` that custom.4 left in the
+  Hiqlite cache (`Bincode: invalid length 26, expected struct Client with 27 elements`), so the anti-lockout check fails
+  on that start. A chain through custom.6 and custom.7 does not show it. Check which version production runs: if it is
+  custom.4 or older, test that exact jump to custom.10 or 11 before step 0. If needed, clear the cache once on the first
+  start.
+- **A copy of the data must run on an isolated network.** The data keeps the node addresses it was written with. On
+  the host network, a container on copied dev data connected to the running dev node, because both use the same
+  secret. Nothing was changed there, but a production rehearsal on the host network could reach live nodes.
+  `data_copy_test.py` therefore runs each container in its own network.
+
 ### Step 0: before we touch code
 
 - [ ] **Decide about `0.37.2-custom.11`.** The (i) tooltip fix (`11b38b39`) and the book update (`3a87ab49`) can wait

@@ -6,7 +6,7 @@
     import type { RowDeletion } from '$lib/components/data-table/row-deletion';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { useParam } from '$state/param.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import type { ClientResponse } from '$api/types/clients.ts';
     import type { ScopeResponse } from '$api/types/scopes.ts';
     import DataTable from '$lib/components/data-table/data-table.svelte';

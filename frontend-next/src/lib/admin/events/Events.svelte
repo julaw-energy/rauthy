@@ -10,7 +10,7 @@
     import { onDestroy } from 'svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { fetchPost } from '$api/fetch';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import { useSession } from '$state/session.svelte';
 
     const latest = 50;

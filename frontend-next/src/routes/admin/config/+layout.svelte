@@ -5,7 +5,7 @@
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { useI18n } from '$state/i18n.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
 
     let { children }: { children: Snippet } = $props();
 

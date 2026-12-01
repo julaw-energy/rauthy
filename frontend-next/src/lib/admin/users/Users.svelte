@@ -12,7 +12,7 @@
     import type { AuthProviderTemplate } from '$api/templates/AuthProvider';
     import type { UserValuesConfig } from '$api/templates/UserValuesConfig';
     import { useParam } from '$state/param.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { fetchSearchServer, type SearchParamsIdxUser } from '$utils/search';

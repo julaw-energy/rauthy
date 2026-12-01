@@ -1,7 +1,7 @@
 <script lang="ts">
     import { page } from '$app/state';
     import type { Snippet } from 'svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import { cn } from '$lib/utils';
 
     let {

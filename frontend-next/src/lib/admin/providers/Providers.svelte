@@ -4,7 +4,7 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { fetchPost } from '$api/fetch';
     import { useParam } from '$state/param.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import type { ProviderResponse } from '$api/types/auth_provider.ts';
     import DataTable from '$lib/components/data-table/data-table.svelte';
     import { boolCol, textCol } from '$lib/components/data-table/columns';

@@ -9,7 +9,7 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { useSession } from '$state/session.svelte';
     import { fetchSearchServer, type SearchParamsIdxSession } from '$utils/search';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import { Search } from '@lucide/svelte';
     import { Input } from '$lib/components/ui/input';
     import DataTable from '$lib/components/data-table/data-table.svelte';

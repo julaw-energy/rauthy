@@ -4,7 +4,7 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import Tabs from '$lib/tabs/Tabs.svelte';
     import { fetchDelete, fetchGet, fetchPut } from '$api/fetch';
     import { toast } from 'svelte-sonner';

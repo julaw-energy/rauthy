@@ -7,7 +7,7 @@
     import InputDateTimeCombo from '$lib5/form/InputDateTimeCombo.svelte';
     import { fmtDateInput, fmtTimeInput, unixTsFromLocalDateTime } from '$utils/form';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import DataTable from '$lib/components/data-table/data-table.svelte';
     import { dateCol, textCol } from '$lib/components/data-table/columns';
     import type { FeaturedColumnDef } from '$lib/components/data-table/data-table-features';

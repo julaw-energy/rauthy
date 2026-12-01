@@ -5,7 +5,7 @@
     import { fetchDelete, fetchGet } from '$api/fetch';
     import type { RowDeletion } from '$lib/components/data-table/row-deletion';
     import { useParam } from '$state/param.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import type { ApiKeyResponse, ApiKeysResponse } from '$api/types/api_keys.ts';
     import DataTable from '$lib/components/data-table/data-table.svelte';
     import { dateCol, fnTextCol, textCol } from '$lib/components/data-table/columns';

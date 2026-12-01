@@ -1,7 +1,7 @@
 <script lang="ts">
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte.js';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import { BookOpen, Braces, ExternalLink } from '@lucide/svelte';
 
     let ta = useI18nAdmin();

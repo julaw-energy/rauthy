@@ -5,7 +5,7 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { fetchDelete, fetchGet, fetchPut } from '$api/fetch';
     import type { RowDeletion } from '$lib/components/data-table/row-deletion';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import type { UserAttrConfigResponse, UserAttrConfigValueResponse } from '$api/types/user_attrs.ts';
     import DataTable from '$lib/components/data-table/data-table.svelte';
     import { ATTR_TYPES, attrFromText, attrToText, validateAttr, type AttrTyp } from '$lib5/attrTypes';

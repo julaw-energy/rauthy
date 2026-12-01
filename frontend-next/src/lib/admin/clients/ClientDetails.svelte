@@ -7,7 +7,7 @@
     import ClientSecret from '$lib5/admin/clients/ClientSecret.svelte';
     import ClientDelete from '$lib5/admin/clients/ClientDelete.svelte';
     import ClientBranding from '$lib5/admin/clients/branding/ClientBranding.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import AuditHistory from '$lib5/admin/audit/AuditHistory.svelte';
     import { HISTORY_TAB } from '$lib5/admin/audit/system';
 

@@ -16,7 +16,7 @@
     import UserForceLogout from './UserForceLogout.svelte';
     import UserDelete from '$lib5/admin/users/UserDelete.svelte';
     import type { AuthProviderTemplate } from '$api/templates/AuthProvider';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import type { UserValuesConfig } from '$api/templates/UserValuesConfig';
     import { useSession } from '$state/session.svelte';
     import AuditHistory from '$lib5/admin/audit/AuditHistory.svelte';

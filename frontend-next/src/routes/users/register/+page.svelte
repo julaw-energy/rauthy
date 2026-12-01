@@ -190,9 +190,14 @@
         // provider login will fail without a session in at least init state
         await createSession();
 
-        let errMsg = await execProviderLogin(payload);
-        err = errMsg || '';
+        let res = await execProviderLogin(payload);
         isLoading = false;
+        // TODO(0.38 port): `consent_required` needs the consent screen
+        err = !res
+            ? ''
+            : res.status === 503
+              ? t.authorize.busy
+              : res.error?.message || `HTTP ${res.status}`;
     }
 
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {

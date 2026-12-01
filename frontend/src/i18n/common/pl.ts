@@ -53,6 +53,15 @@ export const I18nPl: I18n = {
         year: 'Rok',
     },
     account: {
+        gender: 'Płeć',
+        genderFemale: 'Kobieta',
+        genderMale: 'Mężczyzna',
+        genderOther: 'Inna',
+        connectedApps: 'Połączone aplikacje',
+        connectedAppsDesc: 'Aplikacje, które otrzymały tokeny dla tego konta.',
+        lastAccess: 'Ostatni dostęp',
+        firstAccess: 'Pierwszy dostęp',
+        logins: 'Logowania',
         account: 'Konto użytkownika',
         accType: 'Typ konta',
         accTypePasskeyText1: `To konto korzysta obecnie wyłącznie z klucza dostępu (passkey).\nOznacza to, że
@@ -295,6 +304,9 @@ export const I18nPl: I18n = {
     },
     mfa: {
         webauthn: {
+            onlyOneTitle: 'Security risk: only one passkey',
+            onlyOneText:
+                'You have only one passkey registered. If you lose this device or key, you lose access to your account and only an administrator can restore it. Register a second passkey now, on another device or a hardware key.',
             title: 'Klucze dostępu',
             p1: `Jeśli planujesz używać klucza MFA w wielu systemach, takich jak Windows i Android,
                 zarejestruj go na Androidzie.`,

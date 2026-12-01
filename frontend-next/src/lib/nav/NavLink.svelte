@@ -2,7 +2,7 @@
     import type { Snippet } from 'svelte';
     import { page } from '$app/state';
     import * as Sidebar from '$lib/components/ui/sidebar';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
 
     let {
         route,

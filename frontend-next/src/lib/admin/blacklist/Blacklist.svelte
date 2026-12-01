@@ -23,7 +23,7 @@
     } from '$api/types/blacklist.ts';
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import Form from '$lib5/form/Form.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import { useSession } from '$state/session.svelte';
 
     let t = useI18n();

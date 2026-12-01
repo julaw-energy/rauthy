@@ -53,6 +53,15 @@ export const I18nCs: I18n = {
         year: 'Rok',
     },
     account: {
+        gender: 'Pohlaví',
+        genderFemale: 'Žena',
+        genderMale: 'Muž',
+        genderOther: 'Jiné',
+        connectedApps: 'Připojené aplikace',
+        connectedAppsDesc: 'Aplikace, které obdržely tokeny pro tento účet.',
+        lastAccess: 'Poslední přístup',
+        firstAccess: 'První přístup',
+        logins: 'Přihlášení',
         account: 'Uživatelský účet',
         accType: 'Typ účtu',
         accTypePasskeyText1: `Tento účet je teď jen s přístupovým klíčem (Passkey-Only).\nNemáte tedy žádné heslo,
@@ -293,6 +302,9 @@ export const I18nCs: I18n = {
     },
     mfa: {
         webauthn: {
+            onlyOneTitle: 'Security risk: only one passkey',
+            onlyOneText:
+                'You have only one passkey registered. If you lose this device or key, you lose access to your account and only an administrator can restore it. Register a second passkey now, on another device or a hardware key.',
             title: 'Přístupové klíče',
             p1: `Pokud chcete klíč pro MFA používat ve více systémech, například ve Windows
                 a v Androidu, zaregistrujte ho v Androidu.`,

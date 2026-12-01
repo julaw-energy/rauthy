@@ -55,6 +55,7 @@
         auto_onboarding: false,
         auto_link: false,
         trust_mfa: false,
+        hide_login: false,
 
         // user defined values
         name: '',
@@ -105,6 +106,7 @@
                         auto_onboarding: false,
                         auto_link: false,
         trust_mfa: false,
+        hide_login: false,
                         userinfo_endpoint: 'https://api.github.com/user',
                         use_pkce: false,
 
@@ -146,6 +148,7 @@
                         auto_onboarding: false,
                         auto_link: false,
         trust_mfa: false,
+        hide_login: false,
                         userinfo_endpoint: '',
                         use_pkce: true,
 
@@ -215,6 +218,7 @@
             auto_onboarding: config.auto_onboarding,
             auto_link: config.auto_link,
             trust_mfa: config.trust_mfa,
+            hide_login: config.hide_login,
 
             client_id: config.client_id,
             client_secret: config.client_secret,
@@ -299,6 +303,7 @@
             auto_onboarding: false,
             auto_link: false,
         trust_mfa: false,
+        hide_login: false,
             scope: '',
             admin_claim_path: '',
             admin_claim_value: '',

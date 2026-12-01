@@ -7,7 +7,7 @@
     import { useParam } from '$state/param.svelte';
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import type { KVNamespaceRequest, KVNamespaceResponse } from '$api/types/kv';
     import KVDetails from '$lib/admin/kv/KVDetails.svelte';
     import Tabs from '$lib/tabs/Tabs.svelte';

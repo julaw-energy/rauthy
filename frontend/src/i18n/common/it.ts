@@ -53,6 +53,15 @@ export const I18nIt: I18n = {
         year: 'Anno',
     },
     account: {
+        gender: 'Genere',
+        genderFemale: 'Femmina',
+        genderMale: 'Maschio',
+        genderOther: 'Altro',
+        connectedApps: 'App collegate',
+        connectedAppsDesc: 'Applicazioni che hanno ricevuto token per questo account.',
+        lastAccess: 'Ultimo accesso',
+        firstAccess: 'Primo accesso',
+        logins: 'Accessi',
         noEditableAttributes: 'Nessun attributo modificabile.',
         attributes: 'Attributi',
         stringOrJson: 'Testo / JSON',
@@ -277,6 +286,9 @@ export const I18nIt: I18n = {
     },
     mfa: {
         webauthn: {
+            onlyOneTitle: 'Security risk: only one passkey',
+            onlyOneText:
+                'You have only one passkey registered. If you lose this device or key, you lose access to your account and only an administrator can restore it. Register a second passkey now, on another device or a hardware key.',
             empty: 'Nessuna passkey registrata.',
             title: 'Passkey',
             p1: 'Se vuoi usare la chiave MFA su più sistemi, come Windows e Android, registrala da Android.',

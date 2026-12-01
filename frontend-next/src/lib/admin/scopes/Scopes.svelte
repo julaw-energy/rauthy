@@ -6,7 +6,7 @@
     import { fetchDelete, fetchGet, fetchPut } from '$api/fetch';
     import type { RowDeletion } from '$lib/components/data-table/row-deletion';
     import { isDefaultScope } from '$utils/helpers';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import type { ScopeRequest, ScopeResponse } from '$api/types/scopes.ts';
     import type { UserAttrConfigResponse, UserAttrConfigValueResponse } from '$api/types/user_attrs.ts';
     import DataTable from '$lib/components/data-table/data-table.svelte';

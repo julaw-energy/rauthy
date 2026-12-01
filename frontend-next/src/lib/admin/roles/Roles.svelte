@@ -4,7 +4,7 @@
     import { toast } from 'svelte-sonner';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { fetchDelete, fetchGet, fetchPut } from '$api/fetch';
-    import { useTrigger } from '$state/callback.svelte';
+    import { useTrigger } from '$lib/state/callback.svelte';
     import type { RoleResponse } from '$api/types/roles.ts';
     import DataTable from '$lib/components/data-table/data-table.svelte';
     import { fnTextCol, textCol } from '$lib/components/data-table/columns';

@@ -513,9 +513,14 @@
         } catch {
             // private mode: the callback page then offers the plain account page
         }
-        execProviderLogin(payload).then(errMsg => {
-            err = errMsg || '';
+        execProviderLogin(payload).then(res => {
             isLoading = false;
+            // TODO(0.38 port): `consent_required` needs the consent screen of the login page
+            err = !res
+                ? ''
+                : res.status === 503
+                  ? t.authorize.busy
+                  : res.error?.message || `HTTP ${res.status}`;
         });
     }
 

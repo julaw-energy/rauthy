@@ -93,6 +93,9 @@
             auto_onboarding: provider.auto_onboarding,
             auto_link: provider.auto_link,
             trust_mfa: provider.trust_mfa,
+            hide_login: provider.hide_login,
+            // sent back as they are: an update without them would delete the provider's mappings
+            claim_mappings: provider.claim_mappings,
 
             client_id: provider.client_id,
             client_secret: provider.client_secret || undefined,

@@ -160,6 +160,7 @@
                     pictureId={user.picture_id}
                     fallbackCharacters={fallbackCharacters(user)}
                     size="small"
+                    disableUpload
                 />
                 <a
                     class="min-w-0 flex-1 hover:underline"

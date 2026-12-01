@@ -15,7 +15,9 @@
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
     import SendMail from '$lib5/SendMail.svelte';
-    import { Mail } from '@lucide/svelte';
+    import { Mail, Users } from '@lucide/svelte';
+    import Modal from '$lib5/Modal.svelte';
+    import RoleUsers from '$lib5/admin/roles/RoleUsers.svelte';
     import Button from '$lib/components/ui/button/button.svelte';
     import RoleAddNew from '$lib5/admin/roles/RoleAddNew.svelte';
 
@@ -36,6 +38,14 @@
         mailOpen = true;
     }
     let closeModal: undefined | (() => void) = $state();
+
+    // v0.38.0: the users of a role, as a row action (upstream shows them in a details tab)
+    let usersOf: undefined | RoleResponse = $state();
+    let usersOpen = $state(false);
+    function showUsers(x: RoleResponse) {
+        usersOf = x;
+        usersOpen = true;
+    }
 
     let err = $state('');
     let roles: RoleResponse[] = $state([]);
@@ -118,6 +128,12 @@
 
 <ContentAdmin>
     <SendMail bind:open={mailOpen} initial={mailInitial} trigger={false} />
+    <Modal bind:showModal={usersOpen} ariaLabel={ta.nav.users}>
+        {#if usersOf}
+            <h3 class="text-lg font-semibold">{ta.nav.users}: {usersOf.name}</h3>
+            <RoleUsers role={usersOf} />
+        {/if}
+    </Modal>
     {#if err}
         <ErrorAlert {err} />
     {/if}
@@ -131,10 +147,13 @@
             getRowId={x => x.id}
             {editable}
             {remove}
-            rowActionsWidth={40}
+            rowActionsWidth={80}
             onFetch={fetchRoles}
         >
             {#snippet rowActions(x)}
+                <Button variant="ghost" size="icon-sm" aria-label={ta.nav.users} title={ta.nav.users} onclick={() => showUsers(x)}>
+                    <Users class="size-4" />
+                </Button>
                 <Button variant="ghost" size="icon-sm" aria-label="Send email" title="Send email" onclick={() => emailTo([x.name])}>
                     <Mail class="size-4" />
                 </Button>

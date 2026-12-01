@@ -111,7 +111,8 @@
 {/snippet}
 
 <div class="grid gap-3">
-    <p class="text-muted-foreground text-sm">{ta.providers.config.mapRoleGroups}</p>
+    <!-- a built-in translation with <code> tags, never user content -->
+    <p class="text-muted-foreground text-sm">{@html ta.providers.config.mapRoleGroups}</p>
 
     {#each rules as rule, idx (idx)}
         <div class="grid gap-3 rounded-lg border p-3">

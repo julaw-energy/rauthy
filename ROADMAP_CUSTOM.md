@@ -52,6 +52,20 @@ So the storage upgrade and upstream's new migrations work on our data.
   - The fork migrations are already applied, and the fork cache is cleared on the build change.
   - The second start replays its committed logs and runs cleanly.
   - This is also the production path: **a 0.37 backup restores into 0.38.**
+- **Big database, custom.10 to our 0.38 build** (`tools/upgrade/big_data_test.py`, 2026-12-01, test image
+  `rauthy-custom:0.38-migtest` from `5d612eeb`, release profile). Production runs custom.10 on Hiqlite, single node,
+  so this is its exact path.
+  - custom.10 was filled through its API (5,000 users with values, typed attributes and passwords, 150 clients with
+    access rules, required data, themes and SCIM, 12 providers, 1,200 logins), then every table was copied 4 more
+    times through Raft, and the tables only a session can write got rows in the format the code reads. In all:
+    **933,261 rows in 66 of 67 tables, 187 MB.** Only `settings` stayed empty.
+  - 0.38 started twice on it, healthy after 2 s each time. Hiqlite dropped the old cache as announced.
+  - **No table lost a row.** `_migrations` 37 to 40, `audit_log` +2 and +3 (startup entries).
+  - The admin answers of custom.10 and 0.38 are the same: groups, roles, scopes, clients, typed attributes,
+    providers, API keys, PAM, a sample of users with their attributes and clients with their access rules and
+    required data, and the paged user and session lists. No new error in the log.
+  - **The one difference: the IP blacklist is empty afterwards** (60 entries before). It lives only in Hiqlite's
+    cache, which 0.17 drops on the first start. Write down active bans before the upgrade and add them again after.
 - **Still to check:** a copy of the production data, with the real `config.toml`.
 - **A hand-made copy of the SQLite file is not a backup.** Restoring one made openraft panic ("vote must be greater
   than the leader id of last_log_id"), and the process kept running without serving. Only restore files that Hiqlite
@@ -73,8 +87,10 @@ So the storage upgrade and upstream's new migrations work on our data.
 
 - [ ] **Decide about `0.37.2-custom.11`.** The (i) tooltip fix (`11b38b39`) and the book update (`3a87ab49`) can wait
       for `0.38.0-custom.1`. Release custom.11 only if production should get a last 0.37 release first.
-- [ ] **Bring production to the latest 0.37 fork release** and let it start cleanly once. That covers the Hiqlite
-      0.15/0.16 requirement. It is the open production rollout from below.
+- [x] **Bring production to the latest 0.37 fork release** and let it start cleanly once. That covers the Hiqlite
+      0.15/0.16 requirement. Production runs custom.10 on Hiqlite, single node (confirmed by the maintainer,
+      2026-12-01).
+- [ ] **Note the active IP blacklist entries** before the upgrade: 0.38 starts with an empty blacklist.
 - [ ] **Check the production config against the new startup checks.** v0.38 refuses to start on any of these:
   - an SMTP URL without `smtp_username` or `smtp_password`, or a `root_ca` that holds no valid PEM certificate
   - `MIGRATE_DB_FROM` set together with more than one node in `HQL_NODES`

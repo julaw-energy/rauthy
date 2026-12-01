@@ -10,6 +10,95 @@ rollout), not only what changed.
 
 ---
 
+## v0.38.0-custom.1 (unreleased)
+
+Upstream **v0.38.0** with **Hiqlite 0.17**, plus everything of `0.37.2-custom.10`. **No way back:** the storage
+format changes, and the only way back to 0.37 is to restore a backup. Upstream's full release notes:
+<https://github.com/sebadob/rauthy/releases/tag/v0.38.0>.
+
+### Breaking: what you have to do
+
+1. **Run a 0.37 fork release first** (custom.10 or later), and let it start cleanly once. 0.38 upgrades only from
+   0.37, and Hiqlite 0.17 only from a cleanly started 0.15 or 0.16.
+2. **Make a backup**: a Hiqlite backup (`state_machine/backups/backup_node_*.sqlite`, or S3), plus a snapshot of the
+   data volume. A hand-made copy of the SQLite file is **not** a backup: restoring one makes the node fail. A 0.37
+   backup restores into 0.38 (`HQL_BACKUP_RESTORE=file:...`). We tested that with a real backup.
+3. **Stop every node, then start them one by one.** No rolling update: a 0.38 node refuses to start while an old one is
+   reachable. Hiqlite drops its old cache once on the first start, and the database is kept.
+4. **Check the config for the new startup checks.** 0.38 refuses to start on:
+   - `MIGRATE_DB_FROM` with more than one node
+   - a `pow.difficulty` outside `10..=99`
+   - an invalid `jwk_autorotate_cron` or `maxmind_update_cron`
+   - a `pub_url` that is not a valid certificate name
+   - the old `learner_only` key in the Hiqlite config. It is now a marker on the node line.
+
+   Upstream's SMTP startup check is **held** in our fork, see below.
+5. **Anything that calls the Hiqlite API** (scripts, monitoring) sends the secret as `Authorization: Bearer <secret>`.
+   `X-API-SECRET` does not work any more.
+6. **If you use forward auth:** invalidate all sessions after the upgrade (Admin UI > Sessions). Older forward-auth
+   cookies could be replayed as a Rauthy session.
+7. **New defaults worth a look:**
+   - Hiqlite `wal_size` is 8 MiB and `logs_until_snapshot` is 100 000.
+   - Hiqlite has new `shutdown_delay`, `secret_metrics`, `backup_file_prefix` and slow-query settings.
+   - `user_registration.reserved_names` blocks names like `admin` and `support` in open registration.
+
+### Security
+
+- **Upstream's security fixes** are all in: device refresh tokens stay bound to their device, token exchange is
+  limited to the client's scopes and lifetime, the forward-auth cookie is separated, registration domain rules also
+  apply to email changes, and two fixes upstream has not described yet.
+- **Mail recipients are built with `Mailbox::new`**, upstream's fix, ported into our own mailer. Our mailer did not
+  crash like upstream's, but a name like "Doe, John" made the mail fail.
+
+### Changes
+
+- **New upstream features:**
+  - user consent on the login page
+  - users choose their MFA method
+  - provider claim mappings to roles and groups
+  - "Hide login button" for a provider
+  - ID-JAG through token exchange
+  - rolling log files
+  - an optional password at registration
+  - the instance label
+  - Czech, Italian and Polish
+  - a read-only LDAP server (already in custom.8)
+- **The new UI has all of them**, built with our shadcn components:
+  - login with the consent block, MFA choice, session keep-alive and a restart when the session has expired
+  - registration with a password and consent
+  - the provider callback
+  - "Open the App" after a passkey
+  - the claim-mapping editor and hide switch
+  - users of a group or role
+  - user search by name and username
+  - the client's consent source and actor-token option
+- **Compiler:** Rust 1.100.0, which upstream pins since 0.38. Formatting with nightly `rustfmt`, as upstream does.
+- **Book:** mdbook 0.5. Notes and warnings use its own `> [!NOTE]` boxes.
+
+### Our fork on top of 0.38
+
+- **SMTP startup check held:** our SMTP settings can live in the database, and our mailer never stops the start. The
+  check is commented out in `rauthy_config.rs`, with a note.
+- **Sign-in checks:**
+  - `trust_mfa` counts after upstream's claim mappings.
+  - FedCM keeps our checks and also needs upstream's consent grant.
+  - Group, MFA, required data and access rules keep their order.
+- **Database settings:**
+  - Upstream's "no clearing a required value" uses our Config > User fields settings, `gender` included.
+  - The session timeout of keep-alive and token exchange comes from our Config > Lifetimes.
+- **`hide_login` is optional** in a provider request again, like our `trust_mfa`, so older API scripts keep working.
+- **Revoking an app's consent logs the user out everywhere.** That is new upstream behaviour. It also ends FedCM silent
+  sign-in for that app, and the UI warns before the click.
+
+### Bugfix
+
+- **The (i) tips with bold or code text** showed as a column of single words in custom.10.
+- **A password change on the account page** now sends the profile along. On 0.38 it would otherwise clear the profile
+  or be refused.
+- **Saving a client or a provider in the UI** no longer resets its consent source, actor binding or claim mappings.
+
+---
+
 ## v0.37.2-custom.10 (2026-11-23)
 
 No migration. **Security: update soon**, one request could stop the server. Also: sign-in with no click (FedCM) for trusted

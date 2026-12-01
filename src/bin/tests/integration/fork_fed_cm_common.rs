@@ -1,19 +1,51 @@
 //! Helpers shared by the FedCM integration tests (`zzp_fed_cm_gate`, `zzq_fed_cm_attacks`).
 
 use crate::common::{
-    CLIENT_ID, PASSWORD, USERNAME, cookie_csrf_headers_from_res, get_auth_headers, get_backend_url,
-    get_solved_pow,
+    CLIENT_ID, USER_PASSWORD, cookie_csrf_headers_from_res, create_login_user, get_auth_headers,
+    get_backend_url, get_solved_pow,
 };
 use crate::fork_common::check_status;
 use rauthy_api_types::oidc::LoginRequest;
 use reqwest::header::{COOKIE, ORIGIN};
 use serde_json::{Value, json};
+use std::cell::RefCell;
 use std::error::Error;
 
 pub const ORIGIN_OK: &str = "http://localhost:3000";
 pub const REDIRECT: &str = "http://localhost:3000/oidc/callback";
 pub const LOGGED_OUT: &str = "http://localhost:3000/logged-out";
 pub const PREFIX: &str = "fedcm_gate_";
+
+// The user a FedCM test signs in with. Each test has a user of its own: since 0.38 a consent revoke
+// ends every session of the user, and the tests run in parallel against one backend, so a revoke
+// for the shared admin would log out the admin session of all the other tests. `#[tokio::test]`
+// runs on a current-thread runtime, so the test thread is the one that sets and reads this.
+thread_local! {
+    static USER: RefCell<&'static str> = const { RefCell::new("") };
+}
+
+/// The email of this test's own user, see [`use_own_user`].
+pub fn user() -> &'static str {
+    let email = USER.with(|u| *u.borrow());
+    assert!(!email.is_empty(), "call `use_own_user` first");
+    email
+}
+
+/// Creates a fresh user with the `user` role for this test (a left-over of a prior run is deleted
+/// first) and makes it the one the helpers below sign in with.
+pub async fn use_own_user(email: &'static str) -> Result<(), Box<dyn Error>> {
+    let admin = get_auth_headers().await?;
+    create_login_user(
+        &reqwest::Client::new(),
+        &admin,
+        email,
+        "FedCM",
+        USER_PASSWORD,
+    )
+    .await?;
+    USER.with(|u| *u.borrow_mut() = email);
+    Ok(())
+}
 
 /// Creates a public client that FedCM may serve for `ORIGIN_OK`, then lets `tweak` change it
 pub async fn make_client(id: &str, tweak: impl FnOnce(&mut Value)) -> Result<(), Box<dyn Error>> {
@@ -67,8 +99,8 @@ pub async fn grant_consent(client_id: &str) {
         return;
     };
     let mut login = LoginRequest {
-        email: Some(USERNAME.to_string()),
-        password: Some(PASSWORD.to_string()),
+        email: Some(user().to_string()),
+        password: Some(USER_PASSWORD.to_string()),
         pow: get_solved_pow().await,
         client_id: client_id.to_string(),
         redirect_uri: REDIRECT.to_string(),
@@ -130,7 +162,7 @@ pub async fn my_user_id() -> Result<String, Box<dyn Error>> {
         .as_array()
         .unwrap()
         .iter()
-        .find(|u| u["email"] == USERNAME)
+        .find(|u| u["email"] == user())
         .expect("the test user exists")["id"]
         .as_str()
         .unwrap()
@@ -161,9 +193,9 @@ pub async fn fed_cm_cookie() -> Result<String, Box<dyn Error>> {
         );
 
     let headers = cookie_csrf_headers_from_res(res).await?;
-    let login = LoginRequest {
-        email: Some(USERNAME.to_string()),
-        password: Some(PASSWORD.to_string()),
+    let mut login = LoginRequest {
+        email: Some(user().to_string()),
+        password: Some(USER_PASSWORD.to_string()),
         pow: get_solved_pow().await,
         client_id: CLIENT_ID.to_string(),
         redirect_uri: REDIRECT.to_string(),
@@ -177,12 +209,29 @@ pub async fn fed_cm_cookie() -> Result<String, Box<dyn Error>> {
         fwda: None,
         consent: None,
     };
-    let res = reqwest::Client::new()
-        .post(&url)
-        .headers(headers)
-        .json(&login)
-        .send()
-        .await?;
+    let send = async |login: &LoginRequest| {
+        reqwest::Client::new()
+            .post(&url)
+            .headers(headers.clone())
+            .json(login)
+            .send()
+            .await
+    };
+    let mut res = send(&login).await?;
+    // a fresh test user meets the consent screen of the client on its first login
+    if res.status() == 400 {
+        let err = res.json::<rauthy_error::ErrorResponse>().await?;
+        assert_eq!(
+            err.error,
+            rauthy_error::ErrorResponseType::ConsentRequired,
+            "{}",
+            err.message
+        );
+        let content = crate::common::consent_content(&err.message);
+        login.consent = Some(crate::common::accept_all(&content));
+        login.pow = get_solved_pow().await;
+        res = send(&login).await?;
+    }
     check_status(res, 202).await?;
     Ok(cookie)
 }

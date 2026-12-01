@@ -73,6 +73,7 @@ async fn test_fed_cm_attacks() -> Result<(), Box<dyn Error>> {
             .send()
             .await;
     }
+    use_own_user("fedcm-attacks@localhost").await?;
     let user_id = my_user_id().await?;
     make_client("fedcm_atk_a", |_| {}).await?;
     make_client("fedcm_atk_b", |_| {}).await?;

@@ -7,7 +7,7 @@
 //!
 //! The test backend must run with `EXPERIMENTAL_FED_CM_ENABLE=true` (the `justfile` sets it).
 
-use crate::common::{USERNAME, get_auth_headers, get_backend_url};
+use crate::common::{get_auth_headers, get_backend_url};
 use crate::fork_common::check_status;
 use crate::fork_fed_cm_common::*;
 use rauthy_api_types::oidc::LogoutRequest;
@@ -42,6 +42,7 @@ async fn test_fed_cm_applies_client_checks() -> Result<(), Box<dyn Error>> {
             .await;
     }
 
+    use_own_user("fedcm-gate@localhost").await?;
     let user_id = my_user_id().await?;
     make_client("fedcm_gate_ok", |_| {}).await?;
     make_client("fedcm_gate_group", |c| {
@@ -70,7 +71,7 @@ async fn test_fed_cm_applies_client_checks() -> Result<(), Box<dyn Error>> {
     assert_eq!(claims["aud"], "fedcm_gate_ok");
     assert_eq!(claims["sub"], user_id.as_str());
     // the client asked for `email` by default, so the token carries it
-    assert_eq!(claims["email"], USERNAME);
+    assert_eq!(claims["email"], user());
     // what the session really did: the nonce of the app, this session's id, a password login (the
     // test user has no second factor) and the time this session was opened
     assert_eq!(claims["nonce"], NONCE);

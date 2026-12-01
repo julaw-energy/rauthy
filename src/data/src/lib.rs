@@ -24,6 +24,8 @@ pub mod secrets;
 pub mod settings;
 pub mod shutdown;
 pub mod temp_migrations;
+// FORK: backup before an upgrade that can not be undone
+pub mod upgrade_guard;
 pub mod vault_config;
 
 /// Test encryption key IDs. Every unit test in this crate must init keys through

@@ -3,7 +3,12 @@
 What is planned for the next releases of `julaw-energy/rauthy` (branch `custom`). Released changes are in
 `CHANGELOG_CUSTOM.md`. A pushed tag is never moved: every fix goes out as the next `-custom.N`.
 
-## Next: upgrade to upstream v0.38.0 (Hiqlite 0.17)
+## Released: upgrade to upstream v0.38.0 (Hiqlite 0.17) as `v0.38.0-custom.1` (2026-12-01)
+
+Merged into `custom`, tagged and released after the tests below and a staging run of the release candidates. What is
+left is the **production rollout** (step 8): `UPGRADE_BACKUP_DIR` or the S3 bucket, a cold restart, forward-auth
+sessions, the IP blacklist, then keep the 0.37 image and the backup for a while. The plan below is kept as it was.
+
 
 Target: **`v0.38.0-custom.1`**. The counter starts again at 1 with the new upstream version.
 

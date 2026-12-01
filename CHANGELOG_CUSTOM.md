@@ -10,10 +10,12 @@ rollout), not only what changed.
 
 ---
 
-## v0.38.0-custom.1 (unreleased)
+## v0.38.0-custom.1 (2026-12-01)
 
-Upstream **v0.38.0** with **Hiqlite 0.17**, plus everything of `0.37.2-custom.10`. **No way back:** the storage
-format changes, and the only way back to 0.37 is to restore a backup. Upstream's full release notes:
+Upstream **v0.38.0** with **Hiqlite 0.17**, plus everything of `0.37.2-custom.10`. **No way back without a backup:**
+the storage format changes on the first start, and the only way back to 0.37 is a copy made before it. So 0.38 does not
+start on 0.37 data until it has one (`UPGRADE_BACKUP_DIR`, or the S3 bucket of the Hiqlite backups): see
+*Breaking* below. Upstream's full release notes:
 <https://github.com/sebadob/rauthy/releases/tag/v0.38.0>.
 
 ### Breaking: what you have to do

@@ -3,12 +3,194 @@
 What is planned for the next releases of `julaw-energy/rauthy` (branch `custom`). Released changes are in
 `CHANGELOG_CUSTOM.md`. A pushed tag is never moved: every fix goes out as the next `-custom.N`.
 
-## Next: v0.37.2-custom.11
+## Next: upgrade to upstream v0.38.0 (Hiqlite 0.17)
 
-- **Fix the (i) explanations with bold or code text.** In custom.10 the box of such a tip (for example "Access rules" and
-  "Required fields") is laid out as a column of single words. The fix is already committed (`11b38b39`, `InfoTip.svelte`).
-  Not released yet, so custom.10 keeps the broken tips until then. Changelog: a **Bugfix** entry, no migration.
-- Ship together with it: the book update (new screenshots, Connected apps, (i) tips, S3 pictures), commit `3a87ab49`.
+Target: **`v0.38.0-custom.1`**. The counter starts again at 1 with the new upstream version.
+
+Upstream release notes: <https://github.com/sebadob/rauthy/releases/tag/v0.38.0>. Hiqlite release notes:
+<https://github.com/sebadob/hiqlite/releases/tag/v0.17.0>.
+
+### Where we start from
+
+- custom.8 already merged upstream `main` at `b76a0728`, 55 commits after 0.37.2. User consent (backend), the LDAP
+  server, the forward-auth cookie fix and the first token-exchange fixes are already in our tree.
+- **109 upstream commits** are left between `b76a0728` and `v0.38.0`, against our **69 commits** since then.
+- A trial merge (2026-12-01) gives **56 files with conflicts**. They are listed below in step 2.
+
+### What makes this upgrade different
+
+- **No way back.** Hiqlite 0.17 writes a new WAL header and a new cache format. The only way back to 0.37 is to
+  restore a backup.
+- **Only from 0.37, and only from Hiqlite 0.15 or 0.16 that started cleanly.** We are on Hiqlite 0.15.0, so
+  production must run a clean start on a 0.37 fork release before it moves to 0.38.
+- **Cold restart, never rolling.** Stop every node, update them all, then start them one by one. A new node refuses to
+  start while an old node is reachable.
+- **Hiqlite throws away its cache on the first start.** The database itself is kept.
+- **Upstream has security fixes.** Two of them are high and not described yet. Their merges are `274f31b1` (mailer) and
+  `11a1ee00` (device refresh tokens, consents, validation).
+- **A forward-auth step.** If forward auth is used anywhere, every session must be invalidated after the upgrade.
+
+### Step 0: before we touch code
+
+- [ ] **Decide about `0.37.2-custom.11`.** The (i) tooltip fix (`11b38b39`) and the book update (`3a87ab49`) can wait
+      for `0.38.0-custom.1`. Release custom.11 only if production should get a last 0.37 release first.
+- [ ] **Bring production to the latest 0.37 fork release** and let it start cleanly once. That covers the Hiqlite
+      0.15/0.16 requirement. It is the open production rollout from below.
+- [ ] **Check the production config against the new startup checks.** v0.38 refuses to start on any of these:
+  - an SMTP URL without `smtp_username` or `smtp_password`, or a `root_ca` that holds no valid PEM certificate
+  - `MIGRATE_DB_FROM` set together with more than one node in `HQL_NODES`
+  - `pow.difficulty` outside `10..=99`
+  - an invalid `jwk_autorotate_cron` or `maxmind_update_cron`
+  - a `pub_url` that is not a valid certificate name
+  - the old `learner_only` key in the Hiqlite config. It is now a marker on the node line.
+- [ ] **Check everything that calls the Hiqlite API** (scripts, the dashboard, monitoring). The secret now goes in
+      `Authorization: Bearer <secret>`, not in `X-API-SECRET`.
+
+### Step 1: merge on its own branch
+
+- [ ] Branch `upgrade-0.38` from `custom` and merge tag `v0.38.0` with `/sync-upstream`. Do not merge `main`.
+      `custom` stays releasable for 0.37 fixes until the upgrade is done.
+- [ ] Update `Cargo.toml` to `version = "0.38.0"` and Hiqlite `0.17.0`.
+  - Keep the `s3` feature if we push backups to a bucket. `backup` no longer pulls in S3.
+  - Pick exactly one rustls backend. `aws_lc_rs` is the default.
+- [ ] **`Dockerfile.fork`:** OpenSSL is gone, and RSA and rustls now use `aws-lc-rs`. Check the builder packages
+      (`clang`, `build-essential`, and maybe `cmake` for `aws-lc-sys`). Update the builder tag from upstream's
+      `justfile`.
+
+### Step 2: resolve the 56 conflicts
+
+**Mechanical. Take both sides:**
+
+- `Cargo.lock`: regenerate it.
+- `justfile`
+- `book/book.toml`: upstream moved to mdbook 0.5. Check that our book pages still build.
+- `book/src/swagger.md`: we deleted it and upstream changed it. Keep it deleted.
+- `book/src/auth_providers/index.md`, `book/src/work/custom_scopes_attributes.md`
+- The admin i18n files (12), `common/en.ts` and `Documentation.svelte` in `frontend/`
+- `src/api/src/openapi.rs`, `src/bin/src/server.rs`: the route lists.
+- `src/data/src/entity/mod.rs`, `src/data/src/lib.rs`, `src/middlewares/Cargo.toml`
+
+**Behaviour on both sides. Decide each one and add a test:**
+
+| Files | Upstream | Ours | Keep |
+|---|---|---|---|
+| `email/mailer.rs`, `rauthy_config.rs` | SMTP checked at startup. **Security:** the recipient is built with `Mailbox::new`, not by formatting the name into a string | the mailer rewrite: SMTP settings live in the DB, the start is never blocked, channels | ours, plus upstream's `recipient()` builder. Our `format!("{} <{}>")` does not panic, but a name like "Doe, John" makes the mail fail. Run the startup check only on values from the file |
+| `api/fed_cm.rs`, `service/oidc/authorize.rs`, `oidc/validation.rs`, `oidc/mod.rs` | consent on the login page and for FedCM, MFA method selection, the passkey `FirstFactor` fix | FedCM gate (group, MFA, required data, access rules, nonce, exact origin), group check before MFA | both: our checks plus upstream's consent grant. Re-run `zzp_fed_cm_gate` and `zzq_fed_cm_attacks` |
+| `entity/auth_providers.rs`, `api_types/auth_providers.rs` | claim mappings to roles and groups, `hide_login`, a new JSONPath matcher | `trust_mfa`, provider pictures, user values from claims | both. Check that a mapped role or group does not fight our `PUT`/`DELETE /users/{id}/groups/{group}` |
+| `entity/users.rs`, `users_values.rs`, `user_values_validator.rs`, `api/users.rs`, `api_types/users.rs` | users can clear their required values, the profile-wipe fix on password change, concurrent-save fixes, name search | gender, typed and verified attributes, `keep_hidden`, the required-data split, E.164 phone | both. Upstream's "clear required values" must respect our per-client required data |
+| `oidc/userinfo.rs`, `token_set.rs`, `jwt/claims.rs` | `preferred_username` fallback, `at_hash` alg fix | real `phone_number_verified`, the new address format, `UserClient::touch` | both |
+| `migration/db_migrate.rs`, `inserts.rs` | new columns (client consent, `actor_same_client`, claim mappings) | our tables in both migration directions | both. Test Hiqlite to Postgres and back with all our tables |
+| `api/events.rs` | refactors | the read marker | ours on top of upstream |
+| `entity/email_jobs.rs` | the "Send" button fix | multi-recipient jobs and channels | ours, plus check upstream's fix |
+| `entity/pictures.rs`, new `data/shutdown.rs` | storage shutdown through a global handler on fatal errors | S3 down at boot no longer stops the start | ours. A fatal error must not come back for an unreachable bucket |
+| `html/mod.rs`, `html/templates.rs`, `api/html.rs` | new pages | our Config pages | both |
+| `entity/user_attr.rs`, `entity/atproto.rs`, `schedulers/user_login_states.rs` | refactors and the cache-race fixes | typed attributes, reminders | both |
+
+**After the merge:**
+
+- [ ] **Use the new cache pattern in our own entities.** Upstream fixed cache invalidation races (#1931) with
+      `DB::cache_delete_delayed(..)` instead of `hql().delete()` / `clear_cache()`. Apply it to our 39 new `.rs` files
+      where they invalidate caches: `client_access_rules`, `client_required_fields`, `settings`, `user_clients` and
+      the others.
+- [ ] **`db_version.rs`:** the guard panics unless the version is `0.37`. Take upstream's version and keep our fork
+      migrations working: `adopt_before_upstream()`, and the `_fork_migrations` table after upstream's migrations
+      38 to 40 and V33 to V35.
+- [ ] **Check our short-cookie fix** (custom.10: a 6-byte length check before decrypting) against upstream's code. Keep
+      it unless upstream fixed the same thing.
+
+### Step 3: tests in the new layout
+
+- [ ] Upstream moved its integration tests into `src/bin/tests/integration/` and runs them with `cargo nextest`
+      (#1967, #2002). Our tests still sit in the old flat layout and will not build there: `zza_` to `zzq_`,
+      `fed_cm_common`, and our changes in `handler_*`. Move them into the new layout.
+- [ ] `cargo fmt` with upstream's extended `rustfmt.toml`, clippy with upstream's new lints, and the unit tests.
+
+### Step 4: port the new upstream UI to `frontend-next`
+
+The image ships `frontend-next` only. Everything upstream added to `frontend/` is missing from our UI until we port it.
+
+**Must be ported before a release.** Without these, users or admins cannot use a 0.38 feature:
+
+- [ ] **Session keep-alive** (`utils/keepAlive.ts`, `GET /auth/v1/keep_alive`, the `x-session-expired` header on the
+      login page). Without it, a login page left open still answers "Invalid credentials".
+- [ ] **MFA method selection** (`MfaSelection.svelte`, `MfaMethod.svelte`, `MfaCredential.svelte`)
+- [ ] **Consent:**
+  - the login consent block (`LoginConsent.svelte`)
+  - the account page (`consents/UserConsents.svelte`)
+  - the admin page (`admin/users/UserConsentsAdmin.svelte`)
+  - the per-client consent source
+
+  Until this is ported, `[consent] enable` must stay `false`.
+- [ ] **Open native app after MFA:** the "Open the App to continue" link on the MFA acknowledged page.
+
+**Admin features:**
+
+- [ ] Provider claim mappings editor (`ProviderClaimMappings.svelte`) and the `hide_login` switch
+- [ ] The Users tab on groups and roles (`GroupUsers`, `RoleUsers`, `AssignedUsers`)
+- [ ] User search by given name, family name and username
+- [ ] The client option "Actor token from this client only" (`actor_same_client`)
+- [ ] Groups when creating a PAM user
+- [ ] Instance label (`instance_label`)
+- [ ] The unsaved-changes guard (`UnsavedGuard.svelte`). We may already cover this.
+
+**Account and registration:**
+
+- [ ] Registration with a password (`danger_reg_acc_init_immediate`)
+- [ ] The "Password forgotten" link always shown (`password_reset_link_always`)
+- [ ] The reset redirect timeout and "Continue to sign in"
+- [ ] The self-service email change switched off (`self_service_email_change_deny`)
+
+**Translations:**
+
+- [ ] New languages `cs`, `pl` and `it` for the shared i18n, if `frontend-next` takes them from `frontend/`
+
+### Step 5: config of our deployments
+
+- [ ] **Hiqlite:**
+  - `wal_size` (now 8 MiB) and `logs_until_snapshot` (now 100k). Keep the defaults unless disk is tight.
+  - `secret_metrics`, for `/metrics` and `/backup` monitoring.
+  - `backup_file_prefix`, if the backup bucket is shared with another app such as the lab MinIO.
+  - `shutdown_delay`: at least the readiness interval + 1 s, and the delay + 10.5 s must stay below the orchestrator's
+    grace period.
+  - `slow_query_threshold`, `saturated_pool_threshold`, `log_slow_queries`
+- [ ] **Rauthy:**
+  - `[consent]`: off until step 4 is done.
+  - `cred_stuff_detection.enable`: set it to false if users share one NAT IP.
+  - `user_registration.reserved_names`: the default list now blocks `admin`, `support` and others for open
+    registration and email changes.
+  - `reject_plus_subaddressing`, `post_reset_redirect_uri`, `password_reset_redirect_timeout`, `logging.log_file`
+- [ ] Add every new key to `config.toml` and to the deployment env with a decision, not just the defaults.
+
+### Step 6: verify
+
+- [ ] Run the full suite on Hiqlite and on Postgres (Postgres needs `postgres18` stopped, see CLAUDE.local.md).
+- [ ] Run the image suite against the built image (UA proxy, bootstrap mount).
+- [ ] **Upgrade chain** (`tools/upgrade/chain_test.py`, Hiqlite and `--db postgres`):
+  - upstream 0.37.2, then custom.4/.6/.7/.8/.10, then the 0.38 candidate, started twice
+  - check the fork migrations, the cache wipe on the first start, and that all data is still there
+- [ ] **Rehearse on a copy of the real production data** with the real `config.toml`. Then try to start the old image on
+      it, and expect it to refuse: that is the "no downgrade" check.
+- [ ] If production is HA: rehearse the cold restart with a node set to the old version, and check the "old node
+      reachable" guard.
+- [ ] Check the new UI pieces in a browser (consent, MFA selection, claim mappings, keep-alive), in light and dark
+      mode and at phone width.
+- [ ] Re-run the FedCM tests and the `tools/signin-lab` checks.
+
+### Step 7: release `v0.38.0-custom.1`
+
+- [ ] Write a `CHANGELOG_CUSTOM.md` section. Put upstream's operator steps under **Breaking**: backup, cold restart,
+      no rollback, invalidate sessions if forward auth is used, the new startup checks. Add our merge decisions and
+      the (i) fix.
+- [ ] Merge `upgrade-0.38` into `custom`.
+- [ ] Tag, build the image, `imgsync push`, push to ghcr, create the GitHub Release.
+
+### Step 8: production
+
+- [ ] **Back up first:** a Hiqlite backup, a snapshot of the data volume, and a `pg_dump` if on Postgres. Keep the
+      0.37 image and the backup until 0.38 has run for a while.
+- [ ] Stop **all** nodes, update them, then start them one by one.
+- [ ] If forward auth is used: invalidate all sessions (Admin UI, Sessions).
+- [ ] Watch the logs for slow-query and saturated-pool warnings, and the cache rebuild.
 
 ## Later
 
@@ -18,7 +200,8 @@ What is planned for the next releases of `julaw-energy/rauthy` (branch `custom`)
   `4_rauthy_github_login`, `1_github_app_create`), a page for the Config pages (New users, Static settings), and the cache
   clear on a build change.
 - **Check the PAM page:** placement of the "Add" button after the table toolbar change.
-- **Production rollout** of the custom releases (see the rollout notes in the maintainer's memory).
+- **Production rollout** of the custom releases (see the rollout notes in the maintainer's memory). Needed before the
+  0.38 upgrade, see step 0.
 - **FedCM / silent sign-in:** stays experimental, not used by our apps for now. Look again when the spec and the browsers
   settle.
 - **Clean up dev leftovers:** `signin-lab`, the Traefik routes `accounts-dev-lab-authorize` and `accounts-dev-fedcm-apex`,

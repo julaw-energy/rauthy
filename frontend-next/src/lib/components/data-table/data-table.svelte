@@ -695,22 +695,30 @@
                                                 onkeydown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); focusCell(rowIndex + (e.key === 'ArrowDown' ? 1 : -1), colId); } else if (e.key === 'Tab' && focusNeighbour(e.currentTarget as HTMLElement, e.shiftKey ? -1 : 1)) e.preventDefault(); }}
                                             >{shownValue(row.original, colId)}</button>
                                         {:else if editingKey === keyOf(row.original, colId) && editable?.columns[colId]?.kind === 'select'}
-                                            <select
-                                                class="dt-input"
-                                                data-edit-table={tableId}
-                                                data-edit-row={rowIndex}
-                                                data-edit-col={colId}
-                                                aria-label={String(cell.column.columnDef.header ?? colId)}
+                                            <!-- our standard dropdown, opened at once; it closes the edit (also on Escape) -->
+                                            <Select.Root
+                                                type="single"
+                                                open={true}
                                                 value={cellValue(row.original, colId)}
-                                                use:focusSelect
-                                                onchange={(e) => { setCell(row.original, colId, (e.currentTarget as HTMLSelectElement).value); leaveSelect(rowIndex, colId, 0, e.currentTarget as HTMLElement); }}
-                                                onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); leaveSelect(rowIndex, colId, 0, e.currentTarget as HTMLElement); } else if (e.key === 'Tab') { e.preventDefault(); leaveSelect(rowIndex, colId, e.shiftKey ? -1 : 1, e.currentTarget as HTMLElement); } }}
-                                                onblur={() => { if (editingKey === keyOf(row.original, colId)) editingKey = null; }}
+                                                onValueChange={(v) => { setCell(row.original, colId, v); leaveSelect(rowIndex, colId, 0, document.body); }}
+                                                onOpenChange={(o) => { if (!o && editingKey === keyOf(row.original, colId)) leaveSelect(rowIndex, colId, 0, document.body); }}
                                             >
-                                                {#each editable?.columns[colId]?.items ?? [] as it (it.value)}
-                                                    <option value={it.value}>{it.label}</option>
-                                                {/each}
-                                            </select>
+                                                <Select.Trigger
+                                                    size="sm"
+                                                    class="w-full"
+                                                    data-edit-table={tableId}
+                                                    data-edit-row={rowIndex}
+                                                    data-edit-col={colId}
+                                                    aria-label={String(cell.column.columnDef.header ?? colId)}
+                                                >
+                                                    {shownValue(row.original, colId)}
+                                                </Select.Trigger>
+                                                <Select.Content>
+                                                    {#each editable?.columns[colId]?.items ?? [] as it (it.value)}
+                                                        <Select.Item value={it.value} label={it.label}>{it.label}</Select.Item>
+                                                    {/each}
+                                                </Select.Content>
+                                            </Select.Root>
                                         {:else if editingKey === keyOf(row.original, colId)}
                                             <input
                                                 class="dt-input"

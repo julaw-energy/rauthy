@@ -1916,6 +1916,10 @@ LIMIT $2"
             DB::pg_execute(sql, &[&lang, &self.id]).await?;
         }
 
+        // FORK: the cached user still has the old language otherwise, and the API, mails and the
+        // next login would keep using it until the entry expires
+        Self::invalidate_cache(&self.id, &self.email).await?;
+
         Ok(())
     }
 

@@ -30,7 +30,7 @@
         PATTERN_STREET,
         PATTERN_USER_NAME,
     } from '$utils/patterns';
-    import Options from '$lib5/Options.svelte';
+    import LabeledOptions from '$lib5/LabeledOptions.svelte';
     import SelectList from '$lib5/select_list/SelectList.svelte';
     import InputDateTimeCombo from '$lib5/form/InputDateTimeCombo.svelte';
     import { slide } from 'svelte/transition';
@@ -555,9 +555,12 @@
                         {isGroupAdmin}
                     />
                     {#if languages}
-                        <LabeledValue label={ta.common.language}>
-                            <Options ariaLabel={t.common.selectI18n} options={languages} bind:value={language} />
-                        </LabeledValue>
+                        <LabeledOptions
+                            label={ta.common.language}
+                            ariaLabel={t.common.selectI18n}
+                            options={languages}
+                            bind:value={language}
+                        />
                     {/if}
                 </div>
 

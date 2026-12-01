@@ -2,6 +2,7 @@
     import { fetchGet } from '$api/fetch.ts';
     import Button from '$lib5/button/Button.svelte';
     import Input from '$lib5/form/Input.svelte';
+    import InputSelect from '$lib5/form/InputSelect.svelte';
     import IconTrash from '$icons/IconTrash.svelte';
     import JsonPathDesc from '$lib5/admin/providers/JsonPathDesc.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte.ts';
@@ -94,20 +95,7 @@
     options: { value: string; label: string }[],
     required = false,
 )}
-    <label class="grid gap-1.5 text-sm">
-        <span class="font-medium">{label}</span>
-        <select
-            class="border-input bg-background focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] dark:border-foreground/20 dark:bg-foreground/[0.07]"
-            {value}
-            onchange={ev => onchange(ev.currentTarget.value)}
-            aria-label={label}
-            {required}
-        >
-            {#each options as o (o.value)}
-                <option value={o.value}>{o.label}</option>
-            {/each}
-        </select>
-    </label>
+    <InputSelect {value} onChange={onchange} {label} items={options} {required} />
 {/snippet}
 
 <div class="grid gap-3">

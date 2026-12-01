@@ -10,7 +10,7 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import type { Language } from '$api/types/i18n.ts';
     import type { NewUserRequest, UserResponse } from '$api/types/user.ts';
-    import Options from '$lib5/Options.svelte';
+    import LabeledOptions from '$lib5/LabeledOptions.svelte';
     import InputCheckbox from '$lib5/form/InputCheckbox.svelte';
     import InputDateTimeCombo from '$lib5/form/InputDateTimeCombo.svelte';
     import { fmtDateInput, fmtTimeInput, unixTsFromLocalDateTime } from '$utils/form';
@@ -20,7 +20,6 @@
     import SelectList from '$lib5/select_list/SelectList.svelte';
     import type { SelectItem } from '$lib5/select_list/props.ts';
     import { untrack } from 'svelte';
-    import LabeledValue from '$lib5/LabeledValue.svelte';
     import { useI18nConfig } from '$state/i18n_config.svelte';
     import type { UserValuesConfig } from '$api/templates/UserValuesConfig';
     import TZSelect from '$lib/TZSelect.svelte';
@@ -157,9 +156,12 @@
 
         <TZSelect bind:value={tz} />
         {#if languages}
-            <LabeledValue label={ta.common.language}>
-                <Options ariaLabel={t.common.selectI18n} options={languages} bind:value={language} />
-            </LabeledValue>
+            <LabeledOptions
+                label={ta.common.language}
+                ariaLabel={t.common.selectI18n}
+                options={languages}
+                bind:value={language}
+            />
         {/if}
 
         {#if !isGroupAdmin}

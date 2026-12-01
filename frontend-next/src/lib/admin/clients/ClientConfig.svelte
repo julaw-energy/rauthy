@@ -33,7 +33,7 @@
     import SelectList from '$lib5/select_list/SelectList.svelte';
     import type { SelectItem } from '$lib5/select_list/props.ts';
     import { slide } from 'svelte/transition';
-    import Options from '$lib5/Options.svelte';
+    import LabeledOptions from '$lib5/LabeledOptions.svelte';
     import InputPassword from '$lib/form/InputPassword.svelte';
     import InputArea from '$lib/form/InputArea.svelte';
     import { parseJsonValue, stringifyJsonValue } from '$utils/jsonValue';
@@ -527,13 +527,11 @@
         </FormSection>
 
         <FormSection title="Consent" desc={ta.clients.consent.desc}>
-            <LabeledValue label={ta.clients.consent.source}>
-                <Options
-                    ariaLabel={ta.clients.consent.source}
-                    options={consentOptions}
-                    bind:value={consentMode}
-                />
-            </LabeledValue>
+            <LabeledOptions
+                label={ta.clients.consent.source}
+                options={consentOptions}
+                bind:value={consentMode}
+            />
             {#if consentMode === consentUrl}
                 <div transition:slide={{ duration: 150 }}>
                     <Input
@@ -600,12 +598,8 @@
             <p class="text-muted-foreground text-sm">{ta.clients.tokenLifetime.p2}</p>
             <p class="text-muted-foreground text-sm">{ta.clients.tokenLifetime.p3}</p>
             <div class="grid gap-3 sm:grid-cols-2">
-                <LabeledValue label="Access Token Algorithm">
-                    <Options ariaLabel="Access Token Algorithm" options={optionsAlgs} bind:value={accessTokenAlg} />
-                </LabeledValue>
-                <LabeledValue label="ID Token Algorithm">
-                    <Options ariaLabel="ID Token Algorithm" options={optionsAlgs} bind:value={idTokenAlg} />
-                </LabeledValue>
+                <LabeledOptions label="Access Token Algorithm" options={optionsAlgs} bind:value={accessTokenAlg} />
+                <LabeledOptions label="ID Token Algorithm" options={optionsAlgs} bind:value={idTokenAlg} />
             </div>
 
             <p class="text-muted-foreground text-sm">{ta.clients.descAuthCode}</p>

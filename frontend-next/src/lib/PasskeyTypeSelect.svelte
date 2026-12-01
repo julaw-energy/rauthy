@@ -1,6 +1,6 @@
 <script lang="ts">
     import LabeledValue from '$lib/LabeledValue.svelte';
-    import Options from '$lib/Options.svelte';
+    import LabeledOptions from '$lib/LabeledOptions.svelte';
     import Template from '$lib5/Template.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import { TPL_PASSKEY_REG_TYPE } from '$utils/constants';
@@ -38,13 +38,11 @@
 
 <Template id={TPL_PASSKEY_REG_TYPE} bind:value={regTypes} />
 
-<LabeledValue label={t.account.passkeys.type}>
-    {#if options.length > 1}
-        <Options {options} bind:value={selected} ariaLabel={t.account.passkeys.type} />
-    {:else}
-        {selected}
-    {/if}
-</LabeledValue>
+{#if options.length > 1}
+    <LabeledOptions label={t.account.passkeys.type} {options} bind:value={selected} />
+{:else}
+    <LabeledValue label={t.account.passkeys.type}>{selected}</LabeledValue>
+{/if}
 <div class="text-muted-foreground grid gap-1 text-sm">
     <p>{t.account.passkeys.typesDesc[residentKey ? 1 : 0]}</p>
     {#if residentKey}

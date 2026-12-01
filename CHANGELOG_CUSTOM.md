@@ -114,6 +114,15 @@ format changes, and the only way back to 0.37 is to restore a backup. Upstream's
 
 ### Bugfix
 
+- **The language chosen in the header of the account page now shows up everywhere at once.** The selector saved it to
+  the database, but the cached user kept the old language for up to 10 minutes: the API, the admin user popup and
+  mails used it. This is an upstream bug, we inherit it from 0.38. The save now drops the user from the cache.
+- **Dropdowns look the same everywhere.** The language field of the user popup, *Access Token Algorithm*, *ID Token
+  Algorithm* and the consent source of a client, the passkey type and the PAM user email sat inside a bordered box
+  (a double border). They are now our standard labeled dropdown. Browser-native `<select>` lists are gone: the
+  attribute type and PAM cells in tables, the claim mapping type and the channel of a verification use the same
+  dropdown too. (The month and year lists inside the date picker are the calendar's own.)
+
 - **The (i) tips with bold or code text** showed as a column of single words in custom.10.
 - **A password change on the account page** now sends the profile along. On 0.38 it would otherwise clear the profile
   or be refused.

@@ -11,10 +11,9 @@
         PamUserResponse,
     } from '$api/types/pam';
     import { PATTERN_LINUX_USERNAME } from '$utils/patterns';
-    import Options from '$lib/Options.svelte';
+    import LabeledOptions from '$lib/LabeledOptions.svelte';
     import { fetchGet, fetchPost } from '$api/fetch';
     import { onMount } from 'svelte';
-    import LabeledValue from '$lib/LabeledValue.svelte';
 
     let {
         onCreate,
@@ -83,18 +82,14 @@
             pattern={PATTERN_LINUX_USERNAME}
         />
 
-        <LabeledValue label={ta.pam.userEmail}>
-            <Options
-                ariaLabel={ta.pam.userEmail}
-                {options}
-                bind:value={user.email}
-                withSearch
-                maxHeight="20rem"
-            />
-            {#snippet button()}
-                <span class="text-destructive">*</span>
-            {/snippet}
-        </LabeledValue>
+        <LabeledOptions
+            label={ta.pam.userEmail}
+            required
+            {options}
+            bind:value={user.email}
+            withSearch
+            maxHeight="20rem"
+        />
 
         <div class="bg-muted/40 grid gap-1 rounded-xl border p-3 text-sm">
             <b class="text-destructive">{ta.common.caution}:</b>

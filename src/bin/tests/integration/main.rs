@@ -32,6 +32,7 @@ mod token_exchange;
 mod users;
 
 // FORK: our own integration tests, `fork_` keeps them apart from upstream's in a merge
+mod fork_account_language;
 mod fork_client_access_rules;
 #[allow(dead_code)]
 mod fork_common;

@@ -3,6 +3,7 @@
     import { Badge } from '$lib/components/ui/badge';
     import Button from '$lib/components/ui/button/button.svelte';
     import { Input } from '$lib/components/ui/input';
+    import * as Select from '$lib/components/ui/select';
     import { fetchGet, fetchPost, fetchPut } from '$api/fetch';
     import type {
         AttrVerificationResponse,
@@ -176,15 +177,16 @@
                 {#if step === 'idle'}
                     {#if canSend}
                         {#if channels.length > 1}
-                            <select
-                                class="border-input bg-background h-8 rounded-md border px-2 text-xs"
-                                aria-label="Send the code through"
-                                bind:value={channel}
-                            >
-                                {#each channels as c (c.name)}
-                                    <option value={c.name}>{c.label}</option>
-                                {/each}
-                            </select>
+                            <Select.Root type="single" bind:value={channel}>
+                                <Select.Trigger size="sm" class="w-auto text-xs" aria-label="Send the code through">
+                                    {channels.find(c => c.name === channel)?.label ?? ''}
+                                </Select.Trigger>
+                                <Select.Content>
+                                    {#each channels as c (c.name)}
+                                        <Select.Item value={c.name} label={c.label}>{c.label}</Select.Item>
+                                    {/each}
+                                </Select.Content>
+                            </Select.Root>
                         {/if}
                         <Button type="button" size="sm" variant="outline" disabled={busy} onclick={start}>
                             {channels.length === 1 ? `Verify by ${channels[0].label}` : 'Verify'}

@@ -15,6 +15,7 @@
     import { genKey } from '$utils/helpers';
     import ProviderConfigURLs from '$lib/admin/providers/blocks/ProviderConfigURLs.svelte';
     import ProviderConfigClientInfo from '$lib/admin/providers/blocks/ProviderConfigClientInfo.svelte';
+    import ProviderClaimMappings from '$lib/admin/providers/blocks/ProviderClaimMappings.svelte';
     import { slide } from 'svelte/transition';
 
     let {
@@ -94,8 +95,7 @@
             auto_link: provider.auto_link,
             trust_mfa: provider.trust_mfa,
             hide_login: provider.hide_login,
-            // sent back as they are: an update without them would delete the provider's mappings
-            claim_mappings: provider.claim_mappings,
+            claim_mappings: provider.claim_mappings?.length ? provider.claim_mappings : undefined,
 
             client_id: provider.client_id,
             client_secret: provider.client_secret || undefined,
@@ -142,6 +142,14 @@
                     <p class="text-destructive">{ta.providers.config.autoLinkDesc2}</p>
                 </div>
             {/if}
+            <InputCheckbox ariaLabel={ta.providers.config.hideLogin} bind:checked={provider.hide_login}>
+                {ta.providers.config.hideLogin}
+            </InputCheckbox>
+            {#if provider.hide_login}
+                <p class="text-muted-foreground text-sm" transition:slide={{ duration: 150 }}>
+                    {ta.providers.config.hideLoginDesc}
+                </p>
+            {/if}
             <InputCheckbox ariaLabel="Trust MFA of this provider" bind:checked={provider.trust_mfa}>
                 Trust MFA of this provider
             </InputCheckbox>
@@ -186,6 +194,10 @@
                 usePKCE={provider.use_pkce}
                 {inputWidth}
             />
+        </FormSection>
+
+        <FormSection title={ta.providers.config.sections?.roleGroupMapping ?? 'Roles and Groups'}>
+            <ProviderClaimMappings bind:claimMappings={provider.claim_mappings} {inputWidth} />
         </FormSection>
 
         <FormSection title="Logo">

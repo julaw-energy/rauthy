@@ -190,6 +190,7 @@
                         label={t.common.email}
                         placeholder={t.common.email}
                         value={user.email}
+                        disabled={config.self_service_email_change_deny}
                         required
                     />
                     <ContactVerify userId={user.id} kind="email" current={user.email} />

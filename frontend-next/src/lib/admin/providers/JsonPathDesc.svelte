@@ -4,12 +4,20 @@
     let ta = useI18nAdmin();
 </script>
 
-<div class="bg-muted/40 grid gap-2 rounded-xl border p-4 text-sm">
-    <h4 class="font-semibold">ID token claim mappings</h4>
-    <p>{ta.providers.config.jsonPath.p1}</p>
-    <p class="text-muted-foreground">{@html ta.providers.config.jsonPath.p2}</p>
-    <p class="text-muted-foreground">{@html ta.providers.config.jsonPath.p3}</p>
-    <p class="text-muted-foreground">{@html ta.providers.config.jsonPath.p4}</p>
-    <p class="text-muted-foreground">{@html ta.providers.config.jsonPath.p5}</p>
-    <p class="text-muted-foreground">{@html ta.providers.config.jsonPath.p6}</p>
-</div>
+<!-- v0.38.0: a collapsed help with the reduced JSONPath grammar and the value sigils (p7, p8) -->
+<details class="bg-muted/40 rounded-xl border p-3 text-sm">
+    <summary class="cursor-pointer font-medium">
+        {ta.providers.config.sections?.claimHelp ?? 'JSONPath syntax and examples'}
+    </summary>
+    <div class="text-muted-foreground mt-2 grid gap-2">
+        <p>{@html ta.providers.config.jsonPath.p2}</p>
+        <ul class="list-disc space-y-1 ps-5">
+            <li>{@html ta.providers.config.jsonPath.p3}</li>
+            <li>{@html ta.providers.config.jsonPath.p4}</li>
+            <li>{@html ta.providers.config.jsonPath.p5}</li>
+            <li>{@html ta.providers.config.jsonPath.p6}</li>
+            <li>{@html ta.providers.config.jsonPath.p7}</li>
+            <li>{@html ta.providers.config.jsonPath.p8}</li>
+        </ul>
+    </div>
+</details>

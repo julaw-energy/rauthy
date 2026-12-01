@@ -1,8 +1,9 @@
 //! Helpers shared by the FedCM integration tests (`zzp_fed_cm_gate`, `zzq_fed_cm_attacks`).
-#![allow(dead_code)]
 
+
+use crate::fork_common::check_status;
 use crate::common::{
-    CLIENT_ID, PASSWORD, USERNAME, check_status, cookie_csrf_headers_from_res, get_auth_headers,
+    CLIENT_ID, PASSWORD, USERNAME, cookie_csrf_headers_from_res, get_auth_headers,
     get_backend_url, get_solved_pow,
 };
 use rauthy_api_types::oidc::LoginRequest;
@@ -43,7 +44,65 @@ pub async fn make_client(id: &str, tweak: impl FnOnce(&mut Value)) -> Result<(),
         .send()
         .await?;
     check_status(res, 200).await?;
+    // With `consent.enable` (on in `config-test.toml` since 0.38), FedCM needs a consent grant from
+    // an earlier login. A client that refuses the test user on purpose gets none, and its FedCM
+    // checks refuse before the consent check is reached.
+    grant_consent(id).await;
     Ok(())
+}
+
+/// Logs the test user in to `client_id` once on the login page and accepts its consent screen.
+/// Best effort: a client that refuses the user simply has no grant afterwards.
+pub async fn grant_consent(client_id: &str) {
+    let backend = get_backend_url();
+    let http = reqwest::Client::new();
+    let challenge = "fedcmgateconsentchallengefedcmgateconsentchallenge0123456789";
+    let url = format!(
+        "{backend}/oidc/authorize?client_id={client_id}&redirect_uri={REDIRECT}\
+        &response_type=code&code_challenge={challenge}&code_challenge_method=plain"
+    );
+    let Ok(res) = http.post(format!("{backend}/oidc/session")).send().await else {
+        return;
+    };
+    let Ok(headers) = crate::common::cookie_csrf_headers_from_res_direct(res).await else {
+        return;
+    };
+    let mut login = LoginRequest {
+        email: Some(USERNAME.to_string()),
+        password: Some(PASSWORD.to_string()),
+        pow: get_solved_pow().await,
+        client_id: client_id.to_string(),
+        redirect_uri: REDIRECT.to_string(),
+        scopes: None,
+        state: None,
+        nonce: Some("MySuperNonce".to_string()),
+        code_challenge: Some(challenge.to_string()),
+        code_challenge_method: Some("plain".to_string()),
+        resource: None,
+        resident_key_token: None,
+        fwda: None,
+        consent: None,
+    };
+    let send = async |login: &LoginRequest| {
+        http.post(&url).headers(headers.clone()).json(login).send().await
+    };
+    let Ok(res) = send(&login).await else {
+        return;
+    };
+    if res.status() != 400 {
+        return;
+    }
+    // only a consent screen is answered, any other refusal is the client's business
+    let Ok(err) = res.json::<rauthy_error::ErrorResponse>().await else {
+        return;
+    };
+    if err.error != rauthy_error::ErrorResponseType::ConsentRequired {
+        return;
+    }
+    let content = crate::common::consent_content(&err.message);
+    login.consent = Some(crate::common::accept_all(&content));
+    login.pow = get_solved_pow().await;
+    let _ = send(&login).await;
 }
 
 pub async fn put_for(client: &str, what: &str, body: Value) -> Result<(), Box<dyn Error>> {
@@ -113,6 +172,7 @@ pub async fn fed_cm_cookie() -> Result<String, Box<dyn Error>> {
         resource: None,
         resident_key_token: None,
         fwda: None,
+        consent: None,
     };
     let res = reqwest::Client::new()
         .post(&url)

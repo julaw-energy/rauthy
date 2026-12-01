@@ -1,5 +1,6 @@
+use crate::fork_common::check_status;
 use crate::common::{
-    check_status, get_auth_headers, get_backend_url, get_solved_pow, session_headers,
+    get_auth_headers, get_backend_url, get_solved_pow, session_headers,
 };
 use rauthy_api_types::users::NewUserRegistrationRequest;
 use reqwest::Method;
@@ -7,7 +8,6 @@ use reqwest::header::HeaderMap;
 use serde_json::{Value, json};
 use std::error::Error;
 
-mod common;
 
 async fn send(
     method: Method,
@@ -120,6 +120,7 @@ async fn run(admin: &HeaderMap) -> Result<(), Box<dyn Error>> {
         user_values: None,
         pow: get_solved_pow().await,
         redirect_uri: None,
+        password: None,
     };
     let res = send(
         POST,
@@ -286,7 +287,7 @@ async fn run(admin: &HeaderMap) -> Result<(), Box<dyn Error>> {
     // the test mail goes to the admin and to nobody else
     let res = send(POST, "/settings/reminders/test", admin.clone(), None).await?;
     let body: Value = check_status(res, 200).await?.json().await?;
-    assert!(body["message"].as_str().unwrap().contains(common::USERNAME));
+    assert!(body["message"].as_str().unwrap().contains(crate::common::USERNAME));
 
     // only an admin may read or change it
     for (m, p) in [(GET, "/settings/reminders"), (GET, "/settings/new_users")] {

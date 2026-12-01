@@ -96,6 +96,8 @@ pub struct ProviderRequest {
     pub trust_mfa: bool,
     /// The provider is not rendered as a login button on the login and registration pages.
     /// A login via the `idp_hint` query parameter still works.
+    /// FORK: optional for older API clients, absent means `false`.
+    #[serde(default)]
     pub hide_login: bool,
 
     // This validation is pretty loose, but if we make it too strict,

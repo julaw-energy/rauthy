@@ -8,13 +8,11 @@
 //! The test backend must run with `EXPERIMENTAL_FED_CM_ENABLE=true` (the `justfile` sets it).
 
 use crate::common::get_backend_url;
-use fed_cm_common::*;
+use crate::fork_fed_cm_common::*;
 use reqwest::header::{COOKIE, HeaderMap, ORIGIN};
 use serde_json::{Value, json};
 use std::error::Error;
 
-mod common;
-mod fed_cm_common;
 
 const CLIENTS: &[&str] = &["fedcm_atk_a", "fedcm_atk_b"];
 
@@ -38,7 +36,7 @@ async fn raw_token(
 }
 
 /// The headers of a request the browser would send
-fn browser<'a>(origin: &'a str) -> Vec<(&'a str, &'a str)> {
+fn browser(origin: &str) -> Vec<(&str, &str)> {
     vec![("sec-fetch-dest", "webidentity"), ("origin", origin)]
 }
 
@@ -344,9 +342,9 @@ async fn test_fed_cm_attacks() -> Result<(), Box<dyn Error>> {
     assert_eq!(a.0, 200);
     assert_eq!(b.0, 200);
     let body_a: Value = serde_json::from_str(&a.2)?;
-    let claims_a = common::decode_claims(body_a["token"].as_str().unwrap());
+    let claims_a = crate::common::decode_claims(body_a["token"].as_str().unwrap());
     let body_b: Value = serde_json::from_str(&b.2)?;
-    let claims_b = common::decode_claims(body_b["token"].as_str().unwrap());
+    let claims_b = crate::common::decode_claims(body_b["token"].as_str().unwrap());
     assert_eq!(claims_a["aud"], "fedcm_atk_a");
     assert_eq!(claims_b["aud"], "fedcm_atk_b");
     assert_eq!(claims_a["nonce"], "bind-a");

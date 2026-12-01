@@ -1,9 +1,9 @@
-use crate::common::{USERNAME, check_status, get_backend_url, session_headers};
+use crate::fork_common::check_status;
+use crate::common::{USERNAME, get_backend_url, session_headers};
 use reqwest::header::HeaderMap;
 use serde_json::{Value, json};
 use std::error::Error;
 
-mod common;
 
 async fn send(
     method: reqwest::Method,
@@ -82,13 +82,16 @@ async fn test_hidden_profile_field_survives_a_self_update() -> Result<(), Box<dy
         .expect("the admin exists");
     let id = me["id"].as_str().unwrap().to_string();
     let email = me["email"].as_str().unwrap().to_string();
+    // since 0.38 a self-update replaces the profile: a required name left out would be cleared
+    let given_name = me["given_name"].as_str().unwrap_or("Admin").to_string();
+    let family_name = me["family_name"].clone();
 
     let update = async |user_values: Value| -> Result<Value, Box<dyn Error>> {
         let res = send(
             reqwest::Method::PUT,
             &format!("/users/{id}/self"),
             &admin,
-            Some(json!({"email": email, "user_values": user_values})),
+            Some(json!({"email": email, "given_name": given_name, "family_name": family_name, "user_values": user_values})),
         )
         .await?;
         Ok(check_status(res, 200).await?.json().await?)
@@ -105,7 +108,7 @@ async fn test_hidden_profile_field_survives_a_self_update() -> Result<(), Box<dy
             reqwest::Method::PUT,
             &format!("/users/{id}/self"),
             &admin,
-            Some(json!({"email": email, "user_values": {"tz": bad}})),
+            Some(json!({"email": email, "given_name": given_name, "family_name": family_name, "user_values": {"tz": bad}})),
         )
         .await?;
         assert_eq!(res.status(), 400, "{bad} is not a time zone id");

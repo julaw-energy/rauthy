@@ -2,7 +2,6 @@ use crate::common::{get_auth_headers, get_backend_url};
 use pretty_assertions::assert_eq;
 use std::error::Error;
 
-mod common;
 
 /// `trust_mfa` is optional in a request (older API clients do not send it), defaults to `false`,
 /// and survives an update.

@@ -22,7 +22,7 @@ file_test_pid := ".test_pid"
 # The API key itself lives in `config-test.toml`. The test process needs the secret to use it, and
 # its presence is what makes the suites that need it run instead of skipping themselves.
 test_api_key_secret := "BOOTSTRAP_API_KEY_SECRET=MfaAssuranceRegressionSecret0123456789_mfaAssuranceRegressionSec"
-test_env_vars := "PUB_URL=localhost:8081 RP_ORIGIN=http://localhost:8081 EXPERIMENTAL_FED_CM_ENABLE=true FED_CM_CONFIDENTIAL_CLIENT_IDS=fedcm_gate_conf_ok FED_CM_SILENT_CLIENT_IDS=fedcm_gate_silent"
+test_env_vars := "PUB_URL=localhost:8081 RP_ORIGIN=http://localhost:8081 OPEN_USER_REG=true EXPERIMENTAL_FED_CM_ENABLE=true FED_CM_CONFIDENTIAL_CLIENT_IDS=fedcm_gate_conf_ok FED_CM_SILENT_CLIENT_IDS=fedcm_gate_silent"
 jemalloc_conf := "MALLOC_CONF=abort_conf:true,narenas:8,tcache_max:4096,dirty_decay_ms:5000,muzzy_decay_ms:5000"
 postgres := "HIQLITE=false"
 

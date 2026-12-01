@@ -7,16 +7,15 @@
 //!
 //! The test backend must run with `EXPERIMENTAL_FED_CM_ENABLE=true` (the `justfile` sets it).
 
-use crate::common::{USERNAME, check_status, get_auth_headers, get_backend_url};
+use crate::fork_common::check_status;
+use crate::common::{USERNAME, get_auth_headers, get_backend_url};
 use rauthy_api_types::oidc::LogoutRequest;
 use reqwest::header::{COOKIE, ORIGIN};
 use serde_json::{Value, json};
 use std::error::Error;
 
-mod common;
-mod fed_cm_common;
 
-use fed_cm_common::*;
+use crate::fork_fed_cm_common::*;
 
 /// every client this test creates, so the cleanup can remove them
 const CLIENTS: &[&str] = &[
@@ -70,7 +69,7 @@ async fn test_fed_cm_applies_client_checks() -> Result<(), Box<dyn Error>> {
     assert_eq!(res.0, 200, "baseline: {}", res.1);
     let body: Value = serde_json::from_str(&res.1)?;
     let token = body["token"].as_str().expect("an ID token");
-    let claims = common::decode_claims(token);
+    let claims = crate::common::decode_claims(token);
     assert_eq!(claims["aud"], "fedcm_gate_ok");
     assert_eq!(claims["sub"], user_id.as_str());
     // the client asked for `email` by default, so the token carries it
@@ -194,11 +193,19 @@ async fn test_fed_cm_applies_client_checks() -> Result<(), Box<dyn Error>> {
         .send()
         .await?;
     check_status(res, 200).await?;
+    // since 0.38 a consent revoke also ends every session of the user, the FedCM one included
+    let res = fed_cm_token(&cookie, "fedcm_gate_ok", &user_id, ORIGIN_OK).await?;
+    assert_refused(&res, 401, "the FedCM cookie after the consent revoke");
+    let cookie = fed_cm_cookie().await?;
     let approved = approved_clients(&cookie).await?;
     assert!(
         !approved.contains(&"fedcm_gate_silent".to_string()),
         "a revoked app is not approved any more: {approved:?}"
     );
+    // and FedCM needs the consent again, from the login page
+    let res = fed_cm_token(&cookie, "fedcm_gate_silent", &user_id, ORIGIN_OK).await?;
+    assert_refused(&res, 401, "FedCM after the consent revoke, before a new consent");
+    grant_consent("fedcm_gate_silent").await;
 
     // 7c. newer browsers send the nonce inside `params`; it counts, and empty params do not
     for (params, want) in [

@@ -1,5 +1,6 @@
+use crate::fork_common::check_status;
 use crate::common::{
-    check_status, get_auth_headers, get_backend_url, get_solved_pow, session_headers,
+    get_auth_headers, get_backend_url, get_solved_pow, session_headers,
 };
 use rauthy_api_types::users::NewUserRegistrationRequest;
 use reqwest::Method;
@@ -8,7 +9,6 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::error::Error;
 
-mod common;
 
 async fn send(
     method: Method,
@@ -33,7 +33,7 @@ fn groups_of(user: &Value) -> BTreeSet<String> {
 }
 
 fn set(names: &[&str]) -> BTreeSet<String> {
-    names.iter().map(|s| s.to_string()).collect()
+    names.iter().map(std::string::ToString::to_string).collect()
 }
 
 /// Adding and removing ONE group: no list is sent, other groups stay, repeats change nothing.
@@ -52,6 +52,7 @@ async fn test_add_and_remove_one_group() -> Result<(), Box<dyn Error>> {
         user_values: None,
         pow: get_solved_pow().await,
         redirect_uri: None,
+        password: None,
     };
     let res = send(
         Method::POST,

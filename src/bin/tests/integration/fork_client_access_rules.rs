@@ -1,5 +1,6 @@
+use crate::fork_common::check_status;
 use crate::common::{
-    CLIENT_ID, PASSWORD, USERNAME, check_status, cookie_csrf_headers_from_res, get_auth_headers,
+    PASSWORD, USERNAME, cookie_csrf_headers_from_res, get_auth_headers,
     get_backend_url, get_solved_pow, session_headers,
 };
 use rauthy_api_types::oidc::{GrantType, LoginRequest, TokenRequest};
@@ -7,10 +8,57 @@ use rauthy_service::token_set::TokenSet;
 use serde_json::{Value, json};
 use std::error::Error;
 
-mod common;
+
+/// The client of this test. Since 0.38 all integration tests run at the same time against one
+/// backend, so the rules and required data live on a client of their own, never on the shared
+/// `init_client` that every other test logs in to.
+const RULES_CLIENT: &str = "fork_access_rules";
+
+async fn create_rules_client() -> Result<(), Box<dyn Error>> {
+    let url = format!("{}/clients", get_backend_url());
+    let headers = get_auth_headers().await?;
+    // a run that was killed could have left it behind
+    let _ = reqwest::Client::new()
+        .delete(format!("{url}/{RULES_CLIENT}"))
+        .headers(headers.clone())
+        .send()
+        .await;
+    let res = reqwest::Client::new()
+        .post(&url)
+        .headers(headers.clone())
+        .json(&json!({
+            "id": RULES_CLIENT,
+            "name": "Access rules test",
+            "confidential": true,
+            "redirect_uris": ["http://localhost:3000/oidc/callback"],
+        }))
+        .send()
+        .await?;
+    let mut client: Value = check_status(res, 200).await?.json().await?;
+    client["challenges"] = json!(["S256", "plain"]);
+    client["flows_enabled"] = json!(["authorization_code", "password", "refresh_token"]);
+    let res = reqwest::Client::new()
+        .put(format!("{url}/{RULES_CLIENT}"))
+        .headers(headers)
+        .json(&client)
+        .send()
+        .await?;
+    check_status(res, 200).await?;
+    Ok(())
+}
+
+async fn delete_rules_client() {
+    if let Ok(headers) = get_auth_headers().await {
+        let _ = reqwest::Client::new()
+            .delete(format!("{}/clients/{RULES_CLIENT}", get_backend_url()))
+            .headers(headers)
+            .send()
+            .await;
+    }
+}
 
 async fn put_rules(rules: Value) -> Result<reqwest::Response, Box<dyn Error>> {
-    let url = format!("{}/clients/{CLIENT_ID}/access_rules", get_backend_url());
+    let url = format!("{}/clients/{RULES_CLIENT}/access_rules", get_backend_url());
     Ok(reqwest::Client::new()
         .put(&url)
         .headers(get_auth_headers().await?)
@@ -20,7 +68,7 @@ async fn put_rules(rules: Value) -> Result<reqwest::Response, Box<dyn Error>> {
 }
 
 async fn put_required(fields: Value) -> Result<reqwest::Response, Box<dyn Error>> {
-    let url = format!("{}/clients/{CLIENT_ID}/required_fields", get_backend_url());
+    let url = format!("{}/clients/{RULES_CLIENT}/required_fields", get_backend_url());
     Ok(reqwest::Client::new()
         .put(&url)
         .headers(get_auth_headers().await?)
@@ -49,7 +97,13 @@ async fn set_country(country: Option<&str>) -> Result<(), Box<dyn Error>> {
     let res = reqwest::Client::new()
         .put(format!("{}/users/{id}/self", get_backend_url()))
         .headers(session)
-        .json(&json!({"email": USERNAME, "user_values": values}))
+        .json(&json!({
+            "email": USERNAME,
+            // since 0.38 a self-update replaces the profile: a required name left out is cleared
+            "given_name": me["given_name"].as_str().unwrap_or("Admin"),
+            "family_name": me["family_name"],
+            "user_values": values
+        }))
         .send()
         .await?;
     check_status(res, 200).await?;
@@ -99,7 +153,7 @@ async fn delete_group_client() {
 }
 
 async fn get_rules() -> Result<Value, Box<dyn Error>> {
-    let url = format!("{}/clients/{CLIENT_ID}/access_rules", get_backend_url());
+    let url = format!("{}/clients/{RULES_CLIENT}/access_rules", get_backend_url());
     let res = reqwest::Client::new()
         .get(&url)
         .headers(get_auth_headers().await?)
@@ -108,9 +162,9 @@ async fn get_rules() -> Result<Value, Box<dyn Error>> {
     Ok(check_status(res, 200).await?.json().await?)
 }
 
-/// The client secret as it is now: an earlier test of the suite rotates the one in `common`
+/// The secret of the test client, read back from the server
 async fn current_secret() -> Result<String, Box<dyn Error>> {
-    let url = format!("{}/clients/{CLIENT_ID}/secret", get_backend_url());
+    let url = format!("{}/clients/{RULES_CLIENT}/secret", get_backend_url());
     // `POST` reads the secret, `PUT` would rotate it
     let res = reqwest::Client::new()
         .post(&url)
@@ -132,7 +186,7 @@ async fn token_request(req: &TokenRequest) -> Result<reqwest::Response, Box<dyn 
 fn password_grant(secret: &str) -> TokenRequest {
     TokenRequest {
         grant_type: GrantType::Password,
-        client_id: Some(CLIENT_ID.to_string()),
+        client_id: Some(RULES_CLIENT.to_string()),
         client_secret: Some(secret.to_string()),
         username: Some(USERNAME.to_string()),
         password: Some(PASSWORD.to_string()),
@@ -148,7 +202,7 @@ async fn authorize_status() -> Result<u16, Box<dyn Error>> {
 
 /// The same login, with what the server said besides the status
 async fn authorize_login() -> Result<(u16, String), Box<dyn Error>> {
-    authorize_login_for(CLIENT_ID).await
+    authorize_login_for(RULES_CLIENT).await
 }
 
 async fn authorize_login_for(client_id: &str) -> Result<(u16, String), Box<dyn Error>> {
@@ -176,15 +230,37 @@ async fn authorize_login_for(client_id: &str) -> Result<(u16, String), Box<dyn E
         resource: None,
         resident_key_token: None,
         fwda: None,
+        consent: None,
     };
+    let mut login = login;
     let res = reqwest::Client::new()
         .post(&url)
-        .headers(headers)
+        .headers(headers.clone())
         .json(&login)
         .send()
         .await?;
     let status = res.status().as_u16();
-    Ok((status, res.text().await?))
+    let text = res.text().await?;
+    // since 0.38 the test backend runs with `consent.enable`: the first login to a client shows the
+    // consent screen, which the user accepts here like on the login page
+    if status == 400
+        && let Ok(err) = serde_json::from_str::<rauthy_error::ErrorResponse>(&text)
+        && err.error == rauthy_error::ErrorResponseType::ConsentRequired
+    {
+        login.consent = Some(crate::common::accept_all(&crate::common::consent_content(
+            &err.message,
+        )));
+        login.pow = get_solved_pow().await;
+        let res = reqwest::Client::new()
+            .post(&url)
+            .headers(headers)
+            .json(&login)
+            .send()
+            .await?;
+        let status = res.status().as_u16();
+        return Ok((status, res.text().await?));
+    }
+    Ok((status, text))
 }
 
 /// Takes the rules off the client when the test ends, also when an assertion panics: they would
@@ -203,16 +279,17 @@ impl Drop for Cleanup {
                     let _ = put_required(json!([])).await;
                     let _ = set_country(None).await;
                     delete_group_client().await;
+                    delete_rules_client().await;
                 });
         })
         .join();
     }
 }
 
-/// One test, on purpose: the rules belong to one shared client, tests running in parallel would
-/// see each other's rules.
+/// One test, on purpose: the rules and the user's country are shared by its steps.
 #[tokio::test]
 async fn test_client_access_rules() -> Result<(), Box<dyn Error>> {
+    create_rules_client().await?;
     let _cleanup = Cleanup;
     let secret = current_secret().await?;
     // start clean, a run that was killed could have left rules behind
@@ -363,7 +440,7 @@ async fn test_client_access_rules() -> Result<(), Box<dyn Error>> {
     // ... and so is a refresh, while the rule stays unmet
     let refresh = TokenRequest {
         grant_type: GrantType::RefreshToken,
-        client_id: Some(CLIENT_ID.to_string()),
+        client_id: Some(RULES_CLIENT.to_string()),
         client_secret: Some(secret.clone()),
         refresh_token: Some(refresh_token),
         ..Default::default()

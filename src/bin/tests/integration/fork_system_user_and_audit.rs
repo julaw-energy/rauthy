@@ -1,5 +1,6 @@
+use crate::fork_common::check_status;
 use crate::common::{
-    USERNAME, check_status, get_auth_headers, get_backend_url, get_solved_pow, session_headers,
+    USERNAME, get_auth_headers, get_backend_url, get_solved_pow, session_headers,
 };
 use rauthy_api_types::users::NewUserRegistrationRequest;
 use reqwest::Method;
@@ -7,7 +8,6 @@ use reqwest::header::HeaderMap;
 use serde_json::{Value, json};
 use std::error::Error;
 
-mod common;
 
 async fn send(
     method: Method,
@@ -202,6 +202,7 @@ async fn test_system_user_and_audit_log() -> Result<(), Box<dyn Error>> {
         user_values: None,
         pow: get_solved_pow().await,
         redirect_uri: None,
+        password: None,
     };
     let res = send(
         Method::POST,
@@ -312,6 +313,7 @@ async fn register(email: &str, name: Option<&str>) -> u16 {
         user_values: None,
         pow: get_solved_pow().await,
         redirect_uri: None,
+        password: None,
     };
     send(
         Method::POST,

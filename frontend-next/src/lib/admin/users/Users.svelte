@@ -1,6 +1,6 @@
 <script lang="ts">
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
-    import { onMount } from 'svelte';
+    import { onMount, untrack } from 'svelte';
     import { toast } from 'svelte-sonner';
     import type { PaginationState } from '@tanstack/svelte-table';
     import { fetchDelete, fetchGet } from '$api/fetch';
@@ -75,9 +75,18 @@
     let isSearchedServer = $state(false);
     let fetching = $state(false);
 
-    const searchOptions = ['E-Mail', 'ID'];
+    // v0.38.0: name and username search. 'Name' is filtered in memory while the whole list is loaded,
+    // 'Username' is not part of the list and always asks the server.
+    const SEARCH_NAME = ta.users.searchName ?? 'Name';
+    const SEARCH_USERNAME = ta.users.searchUsername ?? 'Username';
+    const searchOptions = ['E-Mail', 'ID', SEARCH_NAME, SEARCH_USERNAME];
     let searchOption = $state(searchOptions[0]);
     let searchValue = $state('');
+    // the server's answer for a username search while the whole list is loaded
+    let usernameResults: undefined | UserResponseSimple[] = $state();
+    // limit how often typing can trigger a server search
+    const SERVER_SEARCH_THROTTLE_MS = 250;
+    let serverSearchId = 0;
 
     const columns: FeaturedColumnDef<UserResponseSimple>[] = [
         textCol<UserResponseSimple>('id', 'ID', { size: 230 }),
@@ -95,6 +104,14 @@
         if (useServerSide) return users;
         const q = searchValue.toLowerCase();
         if (!q) return users;
+        if (searchOption === SEARCH_USERNAME) return usernameResults ?? [];
+        if (searchOption === SEARCH_NAME) {
+            return users.filter(
+                (u) =>
+                    u.given_name?.toLowerCase().includes(q) ||
+                    u.family_name?.toLowerCase().includes(q),
+            );
+        }
         return searchOption === searchOptions[0]
             ? users.filter((u) => u.email?.toLowerCase().includes(q))
             : users.filter((u) => u.id.toLowerCase().includes(q));
@@ -125,24 +142,42 @@
 
     $effect(() => {
         const q = searchValue.toLowerCase();
-        if (useServerSide) {
-            if (q.length < 3) {
-                if (isSearchedServer) {
-                    fetchUsers('page_size=' + sspPageSize);
-                    isSearchedServer = false;
-                }
-            } else {
-                searchServer(q);
-            }
+        const option = searchOption;
+        const paginated = useServerSide;
+        if (!paginated && option !== SEARCH_USERNAME) {
+            return;
         }
+        if (paginated && q.length < 3) {
+            if (isSearchedServer) {
+                untrack(() => fetchUsers('page_size=' + sspPageSize));
+                isSearchedServer = false;
+            }
+            return;
+        }
+        if (!q) {
+            usernameResults = undefined;
+            return;
+        }
+        const id = ++serverSearchId;
+        const timer = setTimeout(() => searchServer(q, option, paginated, id), SERVER_SEARCH_THROTTLE_MS);
+        return () => clearTimeout(timer);
     });
 
-    async function searchServer(q: string) {
-        isSearchedServer = true;
-        const idx: SearchParamsIdxUser = searchOption === searchOptions[0] ? 'email' : 'id';
+    async function searchServer(q: string, option: string, paginated: boolean, id: number) {
+        isSearchedServer = paginated;
+        const idx: SearchParamsIdxUser =
+            option === searchOptions[0]
+                ? 'email'
+                : option === 'ID'
+                  ? 'id'
+                  : option === SEARCH_NAME
+                    ? 'name'
+                    : 'username';
         let res = await fetchSearchServer<UserResponseSimple[]>({ ty: 'user', idx, q });
+        if (id !== serverSearchId) return;
         if (res.body) {
-            users = res.body;
+            if (paginated) users = res.body;
+            else usernameResults = res.body;
         } else {
             console.error(res.error);
         }

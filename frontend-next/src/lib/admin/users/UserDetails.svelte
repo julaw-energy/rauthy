@@ -65,7 +65,8 @@
         isSystem
             ? [TAB_INFO, HISTORY_TAB]
             : isGroupAdmin
-              ? [TAB_INFO, TAB_PASSWORD, TAB_MFA, TAB_LOGOUT]
+              ? // v0.38.0: a group admin may manage the consents of the users it manages
+                [TAB_INFO, TAB_PASSWORD, TAB_MFA, TAB_APPS, TAB_LOGOUT]
               : [
                     TAB_INFO,
                     TAB_ATTR,
@@ -173,7 +174,11 @@
         {:else if selected === TAB_DEVICES}
             <Devices {userId} />
         {:else if selected === TAB_APPS}
-            <UserClients {userId} />
+            <UserClients
+                {userId}
+                sessionsWarning={ta.users.consents.sessionsWarning}
+                loginState={session.get()?.user_id === userId ? 'admin' : undefined}
+            />
         {:else if selected === TAB_LOGOUT}
             <UserForceLogout {userId} />
         {:else if selected === TAB_DELETE}

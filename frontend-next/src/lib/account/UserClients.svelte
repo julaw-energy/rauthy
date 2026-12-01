@@ -5,6 +5,7 @@
     import Button from '$lib5/button/Button.svelte';
     import ErrorAlert from '$lib/ErrorAlert.svelte';
     import { formatIsoDate } from '$lib5/dateFormat.svelte';
+    import { redirectToLogin } from '$utils/helpers';
 
     interface UserClientResponse {
         client_id: string;
@@ -15,7 +16,18 @@
         logins: number;
     }
 
-    let { userId }: { userId: string } = $props();
+    let {
+        userId,
+        sessionsWarning = 'You are logged out everywhere as well, this page included.',
+        loginState,
+    }: {
+        userId: string;
+        // since 0.38 a revoke deletes all sessions of the user, the confirmation says so
+        sessionsWarning?: string;
+        // set when the revoke ends the session of the viewer itself: the next request would fail
+        // with a 401, so the viewer is sent to this login instead (upstream `UserConsents`)
+        loginState?: 'account' | 'admin';
+    } = $props();
 
     let t = useI18n();
 
@@ -77,6 +89,10 @@
         );
         if (res.error) {
             err = res.error.message;
+        } else if (loginState) {
+            // the revoke deleted the viewer's own sessions
+            redirectToLogin(loginState);
+            return;
         } else {
             confirming = '';
             await loadConsents(userId);
@@ -119,6 +135,7 @@
             </div>
             {#if confirming === consentKey(c)}
                 <p class="text-muted-foreground text-xs">{t.account.privacy.revokeDesc}</p>
+                <p class="text-destructive text-xs">{sessionsWarning}</p>
             {/if}
         </div>
     {/each}

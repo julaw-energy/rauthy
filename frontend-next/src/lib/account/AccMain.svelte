@@ -177,7 +177,7 @@
     {:else if selected === t.account.other}
         <AccOther {user} />
     {:else if selected === t.account.connectedApps}
-        <UserClients userId={user.id} />
+        <UserClients userId={user.id} loginState="account" />
     {:else if selected === t.account.devices}
         {#if phone}
             <Devices userId={user.id} />

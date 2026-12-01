@@ -17,6 +17,7 @@
         PATTERN_GROUP,
         PATTERN_ORIGIN,
         PATTERN_RESOURCE,
+        PATTERN_CONSENT_URL,
         PATTERN_URI,
     } from '$utils/patterns';
     import {
@@ -92,6 +93,21 @@
     );
     let defaultAud: string[] = $state(client.default_aud ? Array.from(client.default_aud) : []);
 
+    // v0.38.0: the consent source of this client and the RFC 8693 actor binding. A save without them
+    // would reset the source to the built-in one and switch the binding off.
+    const consentUrl = 'URL';
+    let consentOptions = $derived([ta.clients.consent.builtIn, consentUrl]);
+    function isConsentUrl(consent?: string) {
+        return !!consent && consent !== 'local';
+    }
+    let consentMode: string = $state(
+        untrack(() => (isConsentUrl(client.consent) ? consentUrl : ta.clients.consent.builtIn)),
+    );
+    let consentSourceUrl: string = $state(
+        untrack(() => (isConsentUrl(client.consent) ? client.consent || '' : '')),
+    );
+    let actorSameClient = $state(untrack(() => client.actor_same_client));
+
     let scimEnabled = $state(client.scim !== undefined);
     let scim: ScimClientRequestResponse = $state({
         base_uri: client.scim?.base_uri || '',
@@ -160,6 +176,9 @@
             origins = client.allowed_origins ? Array.from(client.allowed_origins) : [];
             allowedResources = client.allowed_resources ? Array.from(client.allowed_resources) : [];
             defaultAud = client.default_aud ? Array.from(client.default_aud) : [];
+            consentMode = isConsentUrl(client.consent) ? consentUrl : ta.clients.consent.builtIn;
+            consentSourceUrl = isConsentUrl(client.consent) ? client.consent || '' : '';
+            actorSameClient = client.actor_same_client;
             redirectURIs = Array.from(client.redirect_uris);
             postLogoutRedirectURIs = client.post_logout_redirect_uris
                 ? Array.from(client.post_logout_redirect_uris)
@@ -281,6 +300,8 @@
             claims_at_root: claimsAtRoot,
             allowed_resources: allowedResources.length > 0 ? allowedResources : undefined,
             default_aud: defaultAud.length > 0 ? defaultAud : undefined,
+            consent: consentMode === consentUrl ? consentSourceUrl.trim() || undefined : undefined,
+            actor_same_client: actorSameClient,
         };
 
         if (flows.authorizationCode) {
@@ -443,6 +464,14 @@
                     {ta.clients.passwordFlowMfaWarn}
                 </p>
             {/if}
+            {#if flows.tokenExchange}
+                <div class="grid gap-1" transition:slide={{ duration: 150 }}>
+                    <InputCheckbox ariaLabel={ta.clients.actorSameClient} bind:checked={actorSameClient}>
+                        {ta.clients.actorSameClient}
+                    </InputCheckbox>
+                    <p class="text-muted-foreground text-sm">{ta.clients.descActorSameClient}</p>
+                </div>
+            {/if}
         </FormSection>
 
         <FormSection title="PKCE">
@@ -494,6 +523,30 @@
                 <p class="text-destructive text-sm" transition:slide={{ duration: 150 }}>
                     {postLogoutRedirectURIsErr}
                 </p>
+            {/if}
+        </FormSection>
+
+        <FormSection title="Consent" desc={ta.clients.consent.desc}>
+            <LabeledValue label={ta.clients.consent.source}>
+                <Options
+                    ariaLabel={ta.clients.consent.source}
+                    options={consentOptions}
+                    bind:value={consentMode}
+                />
+            </LabeledValue>
+            {#if consentMode === consentUrl}
+                <div transition:slide={{ duration: 150 }}>
+                    <Input
+                        typ="url"
+                        bind:value={consentSourceUrl}
+                        autocomplete="off"
+                        label={ta.clients.consent.source}
+                        placeholder="https://"
+                        maxLength={1024}
+                        pattern={PATTERN_CONSENT_URL}
+                        required
+                    />
+                </div>
             {/if}
         </FormSection>
 

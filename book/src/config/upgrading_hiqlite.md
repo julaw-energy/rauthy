@@ -20,14 +20,30 @@ That is what the upgrade guard is for.
 ### The Upgrade Guard
 
 Before Hiqlite opens a file, Rauthy reads which version wrote the data (read-only). When the data is of an older minor
-version, it does not start until you choose how to keep a way back. Every step is in the log, starting with
-`Upgrade guard:`.
+version, it does not start until there is a way back. Every step is in the log, starting with `Upgrade guard:`. The
+first that applies wins:
 
-| Setting | What happens |
-|---|---|
-| nothing | **The start is refused, nothing is changed.** The log says which version the data is from and what to set. |
-| `UPGRADE_BACKUP_DIR=/backup` | The whole data dir is copied to `/backup/rauthy-data-<old version>-<time>/data`, the copy is read back, a `RESTORE.txt` is written next to it, then the upgrade runs. If the copy fails (no space, no permission), the start is refused and the half copy is removed. |
-| `UPGRADE_WITHOUT_BACKUP=true` | Upgrades without a copy, with a warning. Only for when you made a backup or volume snapshot yourself. |
+| # | When | What happens |
+|---|---|---|
+| 1 | `UPGRADE_BACKUP_DIR=/backup` is set | The whole data dir is copied to `/backup/rauthy-data-<old version>-<time>/data`, the copy is read back, a `RESTORE.txt` is written next to it, then the upgrade runs. If the copy fails (no space, no permission), the start is refused and the half copy is removed. |
+| 2 | Hiqlite's S3 backups are configured (`s3_url`, `s3_bucket`, ... in `[cluster]`, or `HQL_S3_*`) | A backup in Hiqlite's own format goes into **the same bucket as the daily backups**, encrypted like them, named `backup_node-pre-upgrade-<new version>_<node id>_<time>.sqlite`. It is downloaded again and compared before the upgrade runs. A local copy stays in `state_machine/backups/`. If the upload or the check fails, the start is refused and the local file is removed. |
+| 3 | `UPGRADE_WITHOUT_BACKUP=true` | Upgrades without a copy, with a warning. Only for when you made a backup or volume snapshot yourself. |
+| 4 | none of these | **The start is refused, nothing is changed.** The log says which version the data is from and what to set. |
+
+In the bucket the pre-upgrade backup sorts right next to the daily ones:
+
+```text
+backup_node-pre-upgrade-0.38.0-custom.1-rc.3_1_1796151759.sqlite   <- the last state of 0.37, before the upgrade
+backup_node_1_1796151751.sqlite                                     <- a daily backup
+```
+
+Hiqlite's cleanup only deletes names of the exact daily pattern (`backup_node_<id>_<time>.sqlite`), so the pre-upgrade
+backup is **never deleted automatically**. Delete it yourself once 0.38 has run long enough.
+
+> [!WARNING]
+> With S3 settings, 0.38 tests the bucket at startup (new in Hiqlite 0.17) and **does not start at all when the bucket is
+> unreachable** or the keys are wrong. The data dir is not touched in that case, but check that the bucket answers
+> before you upgrade. custom.10 did not test it.
 
 - The directory must be a **mounted volume** outside the data dir, writable by the container user (`10001` in our
   image), with about as much free space as the data dir.
@@ -73,7 +89,8 @@ INFO Upgrade guard: the data in /app/data is from 0.38.0-custom.1-rc.2, this is 
    0.38 starts with an empty blacklist.
 3. **Check the config** against the new startup checks in `CHANGELOG_CUSTOM.md` (Breaking), and switch anything that
    calls the Hiqlite API to `Authorization: Bearer <secret>`.
-4. **Mount a backup volume** and set `UPGRADE_BACKUP_DIR` (or `UPGRADE_WITHOUT_BACKUP=true` after your own snapshot).
+4. **Choose the backup:** mount a backup volume and set `UPGRADE_BACKUP_DIR`, or rely on the S3 bucket of your daily
+   backups (check that it answers), or set `UPGRADE_WITHOUT_BACKUP=true` after your own snapshot.
 5. **Stop every node** (`docker stop -t 30`), switch the image, start the nodes one by one. A 0.38 node refuses to
    start while an old one is reachable.
 6. Watch the log for the `Upgrade guard:` lines and the migrations 38 to 40, log in, check the admin UI.
@@ -82,7 +99,7 @@ INFO Upgrade guard: the data in /app/data is from 0.38.0-custom.1-rc.2, this is 
 
 ### Going Back to 0.37
 
-`RESTORE.txt` in the backup has the exact steps and the image to use:
+**From the copy in `UPGRADE_BACKUP_DIR`** (`RESTORE.txt` in the backup has the exact steps and the image to use):
 
 1. Stop Rauthy (every node).
 2. Move the upgraded data dir away. Keep it until the rollback works.
@@ -90,7 +107,17 @@ INFO Upgrade guard: the data in /app/data is from 0.38.0-custom.1-rc.2, this is 
    (`cp -a`, or `chown -R 10001:10001`).
 4. Start the old image (for example `ghcr.io/julaw-energy/rauthy:0.37.2-custom.10`) with the same config.
 
-Everything written after the upgrade (logins, new users, changes) is not in the backup.
+**From the S3 backup** (the log of the upgrade names it, so does the bucket):
+
+1. Stop Rauthy (every node).
+2. Move the upgraded data dir away and create an empty one (owned by the container user).
+3. Start the old image once with `HQL_BACKUP_RESTORE=s3:backup_node-pre-upgrade-..._1_<time>.sqlite`, with the same S3
+   settings and encryption keys as before. Hiqlite downloads it, checks it and puts it in place.
+4. Remove `HQL_BACKUP_RESTORE` again and restart, otherwise the backup is restored at every start.
+
+Either way, everything written after the upgrade (logins, new users, changes) is not in the backup. An S3 backup holds
+the database only: the IP blacklist of 0.37, which lived in the cache, is empty after that rollback. The data dir copy
+keeps it.
 
 ### What Was Tested
 
@@ -104,6 +131,13 @@ Everything written after the upgrade (logins, new users, changes) is not in the 
   - With `UPGRADE_BACKUP_DIR`, the backup is byte for byte the data dir before the upgrade, and the second start makes
     no new copy.
   - After a rollback from that backup, custom.10 starts with the same rows and the same admin answers.
+- **The S3 path and the rollback from S3** (`tools/upgrade/s3_guard_test.py`, a throw-away MinIO):
+  - The pre-upgrade backup lands next to a regular custom.10 backup.
+  - It carries the same Hiqlite metadata row as a backup made by custom.10.
+  - custom.10 restored it from S3 into an empty data dir. Hiqlite's validation passed (metadata and integrity check),
+    and every table had the same row count and the same admin answers. The one exception is the IP blacklist, see
+    above.
+  - With an unreachable bucket, 0.38 refused to start and the data dir stayed unchanged.
 - **A restore of a real 0.37 Hiqlite backup** into 0.38 (`HQL_BACKUP_RESTORE=file:...`).
 
 Before the production upgrade, rehearse on a **copy of the production data dir** with the real config

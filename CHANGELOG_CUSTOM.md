@@ -25,7 +25,12 @@ format changes, and the only way back to 0.37 is to restore a backup. Upstream's
    - `UPGRADE_BACKUP_DIR=/backup`, a mounted volume that the container user can write to, with about as much free
      space as the data dir. Before Hiqlite opens anything, Rauthy copies the whole data dir there
      (`rauthy-data-<old version>-<time>/data`), reads the copy back and writes a `RESTORE.txt` with the way back.
+   - Or nothing extra, if Hiqlite's **S3 backups** are configured: Rauthy then pushes a backup to that bucket,
+     named `backup_node-pre-upgrade-<version>_<node>_<time>.sqlite` next to the daily ones, and checks it. It is
+     never deleted automatically. Roll back with `HQL_BACKUP_RESTORE=s3:<name>` on the old image.
    - `UPGRADE_WITHOUT_BACKUP=true`, if you made a backup or volume snapshot yourself.
+
+   With S3 settings, 0.38 does not start at all while the bucket is unreachable (Hiqlite 0.17 tests it at startup).
 
    A hand-made copy of `hiqlite.db` alone is **not** a backup: restoring one makes the node fail. The guard copies the
    whole data dir while nothing runs, which is. A Hiqlite backup (`state_machine/backups/backup_node_*.sqlite`, or S3)
@@ -88,7 +93,8 @@ format changes, and the only way back to 0.37 is to restore a backup. Upstream's
 
 - **Upgrade guard: a way back before the storage upgrade.** When the data dir holds data of an older minor version
   (0.37), Rauthy checks this before Hiqlite opens a file, and logs every step with `Upgrade guard:`. With
-  `UPGRADE_BACKUP_DIR` it copies the whole data dir, checks the copy and writes `RESTORE.txt`. The file names the image
+  `UPGRADE_BACKUP_DIR` it copies the whole data dir, checks the copy and writes `RESTORE.txt`. Without it, but with
+  Hiqlite's S3 backups configured, it pushes a checked pre-upgrade backup into that bucket. The file names the image
   to go back to, for example `ghcr.io/julaw-energy/rauthy:0.37.2-custom.10`. Without a setting it refuses to start and
   changes nothing. From the second start on, the data is 0.38 and the guard only logs one line. The way back: stop
   Rauthy, put the `data` directory of the backup in place of the data dir, start the old image.

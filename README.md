@@ -20,7 +20,8 @@ Management via OpenID Connect, OAuth 2, and PAM
 > - What comes next: [`ROADMAP_CUSTOM.md`](ROADMAP_CUSTOM.md)
 > - Upgrading, including to 0.38 and back:
 >   [book: Upgrading a Hiqlite Instance](book/src/config/upgrading_hiqlite.md). 0.38 refuses to start on 0.37 data
->   until you set `UPGRADE_BACKUP_DIR` or `UPGRADE_WITHOUT_BACKUP=true`.
+>   until it has a way back: `UPGRADE_BACKUP_DIR`, the S3 bucket of Hiqlite's backups, or
+>   `UPGRADE_WITHOUT_BACKUP=true`.
 > - Building and releasing: [book: Building and Releasing This Fork](book/src/config/building_the_image.md),
 >   upgrade tests in [`tools/upgrade/`](tools/upgrade/README.md)
 

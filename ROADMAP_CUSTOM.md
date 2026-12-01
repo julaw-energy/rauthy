@@ -239,6 +239,11 @@ with our additions on top and shadcn markup:
       `UPGRADE_BACKUP_DIR` (copy of the whole data dir, checked, `RESTORE.txt`) or `UPGRADE_WITHOUT_BACKUP=true`,
       otherwise the start is refused with nothing changed. Logs every step with `Upgrade guard:`.
 - [x] Tested with `tools/upgrade/upgrade_guard_test.py`, including the rollback to custom.10 (see the book page).
+- [x] S3 path (2026-12-01): without `UPGRADE_BACKUP_DIR`, but with Hiqlite's S3 backups configured, a checked
+      pre-upgrade backup goes into that bucket (`backup_node-pre-upgrade-<version>_<node>_<ts>.sqlite`, never cleaned
+      up automatically). Tested with `tools/upgrade/s3_guard_test.py`, including the restore from S3 by custom.10.
+- [ ] **Production:** 0.38 does not start while the backup bucket is unreachable (Hiqlite 0.17 tests it at startup).
+      Check the bucket answers before the upgrade.
 - [x] Docs: book *Upgrading a Hiqlite Instance* (0.38 part), *Building and Releasing This Fork*, README fork note,
       `tools/upgrade/README.md`, `CHANGELOG_CUSTOM.md`.
 
@@ -255,7 +260,7 @@ with our additions on top and shadcn markup:
 - [ ] **Back up first:** mount a backup volume and set `UPGRADE_BACKUP_DIR`. The upgrade guard copies the whole data
       dir before Hiqlite opens it and writes `RESTORE.txt`; without a setting 0.38 refuses to start. Add a volume
       snapshot if you can. Keep the 0.37 image and the backup until 0.38 has run for a while.
-- [ ] **Staging first:** `rauthy-custom:0.38.0-custom.1-rc.2` via `imgsync pull`, on a copy of the production data.
+- [ ] **Staging first:** `rauthy-custom:0.38.0-custom.1-rc.3` via `imgsync pull`, on a copy of the production data.
 - [ ] Stop **all** nodes, update them, then start them one by one.
 - [ ] If forward auth is used: invalidate all sessions (Admin UI, Sessions).
 - [ ] Watch the logs for slow-query and saturated-pool warnings, and the cache rebuild.

@@ -119,6 +119,7 @@ def run(a, work, data):
     healthy, exited, code, text = g.run_until_exit(a.new_image, work, bad)
     b.log("      | " + "\n      | ".join(l.strip()[:200] for l in (text or "").splitlines()
                                        if "Upgrade guard" in l or "S3" in l)[-1200:])
+    # Hiqlite 0.17 tests the bucket while it reads the config, before the guard runs: the start aborts there
     check(exited and code != 0, f"refused to start (exit code {code})")
     check(g.hashes(data) == h0, "every file of the data dir is unchanged")
 
@@ -150,8 +151,9 @@ def run(a, work, data):
     skip = ("audit_log", "events", "_metadata", "sessions", "login_locations", "user_login_states")
     diff = {t: (n, c_rb.get(t)) for t, n in c_before.items() if c_rb.get(t) != n and t not in skip}
     check(not diff, f"the same row count in every table {diff or ''}")
-    d = b.compare(snap_before, snap_rb)
-    check(not d, f"the same admin answers as before the upgrade {d[:3] if d else ''}")
+    # an S3 backup holds the database only; the IP blacklist of 0.37 lived in Hiqlite's cache
+    d = [x for x in b.compare(snap_before, snap_rb) if not x.startswith("/blacklist")]
+    check(not d, f"the same admin answers as before the upgrade, except the IP blacklist {d[:3] if d else ''}")
 
 
 def run_net(image, work, env):

@@ -43,9 +43,9 @@ impl ClientRequiredFields {
 
     /// Forgets the cached list of a client, after it changed or when the client is deleted.
     pub async fn delete_cache(client_id: &str) -> Result<(), ErrorResponse> {
-        DB::hql()
-            .delete(Cache::App, Self::cache_idx(client_id))
-            .await?;
+        // delayed like upstream's caches since 0.38: a read that started before this write cannot
+        // put the old value back after the invalidation
+        DB::cache_delete_delayed([(Cache::App, Some(Self::cache_idx(client_id)))]).await?;
         Ok(())
     }
 

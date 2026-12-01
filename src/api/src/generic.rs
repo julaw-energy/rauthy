@@ -134,7 +134,7 @@ pub async fn get_keep_alive(principal: ReqPrincipal) -> Result<HttpResponse, Err
     let session = principal.get_session()?;
     let timeout = OffsetDateTime::from_unix_timestamp(session.last_seen)
         .expect("session.last_seen is a unix timestamp from our own DB")
-        .add(RauthyConfig::get().vars.lifetimes.session_timeout);
+        .add(rauthy_data::settings::lifetimes().session_timeout);
 
     Ok(HttpResponse::Ok().json(KeepAliveResponse { timeout }))
 }

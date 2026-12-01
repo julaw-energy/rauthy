@@ -43,8 +43,19 @@ Unchanged upstream `ghcr.io/sebadob/rauthy:0.38.0` was started on data written b
   - Upstream applied its migrations 38 to 40, and our `_fork_migrations` (1 to 15) and fork tables are untouched.
   - Hiqlite dropped the old cache once, as announced ("Dropping the cache data of an older version").
 
-So the storage upgrade and upstream's new migrations work on our data. Still to check: **our own** 0.38 build on the
-same data (after step 2), and a copy of the production data.
+So the storage upgrade and upstream's new migrations work on our data.
+
+- **Our own 0.38 build** (branch `upgrade-0.38`, 2026-12-01): it restored the dev node's real Hiqlite backup
+  (`HQL_BACKUP_RESTORE=file:`) into an empty data dir, with its own ports and Hiqlite secrets.
+  - All tables kept their row counts. The only changes: `_migrations` 37 to 40, and one expired session cleaned up.
+  - The 4 JWKs decrypt, and the service name comes from our DB settings ("Julaw Accounts").
+  - The fork migrations are already applied, and the fork cache is cleared on the build change.
+  - The second start replays its committed logs and runs cleanly.
+  - This is also the production path: **a 0.37 backup restores into 0.38.**
+- **Still to check:** a copy of the production data, with the real `config.toml`.
+- **A hand-made copy of the SQLite file is not a backup.** Restoring one made openraft panic ("vote must be greater
+  than the leader id of last_log_id"), and the process kept running without serving. Only restore files that Hiqlite
+  wrote itself (`state_machine/backups/backup_node_*.sqlite`, or S3).
 
 **Found on the way:**
 
@@ -116,7 +127,8 @@ same data (after step 2), and a copy of the production data.
 
 **After the merge:**
 
-- [ ] **Use the new cache pattern in our own entities.** Upstream fixed cache invalidation races (#1931) with
+- [x] **Use the new cache pattern in our own entities.** Done for `client_access_rules` and `client_required_fields`,
+      the caches filled from a DB read. Upstream fixed cache invalidation races (#1931) with
       `DB::cache_delete_delayed(..)` instead of `hql().delete()` / `clear_cache()`. Apply it to our 39 new `.rs` files
       where they invalidate caches: `client_access_rules`, `client_required_fields`, `settings`, `user_clients` and
       the others.
@@ -128,7 +140,7 @@ same data (after step 2), and a copy of the production data.
 
 ### Step 3: tests in the new layout
 
-- [ ] Upstream moved its integration tests into `src/bin/tests/integration/` and runs them with `cargo nextest`
+- [x] Upstream moved its integration tests into `src/bin/tests/integration/` and runs them with `cargo nextest`
       (#1967, #2002). Our tests still sit in the old flat layout and will not build there: `zza_` to `zzq_`,
       `fed_cm_common`, and our changes in `handler_*`. Move them into the new layout.
 - [ ] `cargo fmt` with upstream's extended `rustfmt.toml`, clippy with upstream's new lints, and the unit tests.

@@ -441,7 +441,7 @@ async fn exchange_id_jag(
         ));
     };
     // An id token cannot be revoked, so it is only accepted while its session is valid.
-    let session_timeout = RauthyConfig::get().vars.lifetimes.session_timeout.as_secs() as i64;
+    let session_timeout = rauthy_data::settings::lifetimes().session_timeout.as_secs() as i64;
     let session = match subject.sid {
         Some(sid) => match Session::find(sid.to_string()).await {
             Ok(session) => Some(session),

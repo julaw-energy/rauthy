@@ -1,14 +1,11 @@
+use crate::common::{get_auth_headers, get_backend_url, get_solved_pow, session_headers};
 use crate::fork_common::check_status;
-use crate::common::{
-    get_auth_headers, get_backend_url, get_solved_pow, session_headers,
-};
 use rauthy_api_types::users::NewUserRegistrationRequest;
 use reqwest::Method;
 use reqwest::header::HeaderMap;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::error::Error;
-
 
 async fn send(
     method: Method,

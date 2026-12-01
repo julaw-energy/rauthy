@@ -13,7 +13,6 @@ use reqwest::header::{COOKIE, HeaderMap, ORIGIN};
 use serde_json::{Value, json};
 use std::error::Error;
 
-
 const CLIENTS: &[&str] = &["fedcm_atk_a", "fedcm_atk_b"];
 
 /// A request to `/fed_cm/token` that lets the test choose every header and form field

@@ -149,8 +149,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7)";
         }
     }
 
-    /// The newest entries first, older than `before` (a timestamp in milliseconds). With `target_id`,
-    /// only those about that user, client, ...
+    /// The newest entries first, older than `before` (a timestamp in milliseconds). With
+    /// `target_id`, only those about that user, client, ...
     pub async fn find(
         target_id: Option<&str>,
         before: i64,

@@ -1,6 +1,7 @@
-//! English names of the countries `validate_country` knows, for text a person reads (the `formatted`
-//! address). Generated once from the CLDR region names of Node's ICU (`Intl.DisplayNames`, `en`), in the
-//! order of `COUNTRY_CODES`. Programs get the code, never this name.
+//! English names of the countries `validate_country` knows, for text a person reads (the
+//! `formatted` address). Generated once from the CLDR region names of Node's ICU
+//! (`Intl.DisplayNames`, `en`), in the order of `COUNTRY_CODES`. Programs get the code, never this
+//! name.
 
 /// `(ISO 3166-1 alpha-2 code, English name)`, sorted by code.
 const COUNTRY_NAMES: &[(&str, &str)] = &[

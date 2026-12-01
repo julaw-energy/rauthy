@@ -60,7 +60,9 @@ impl From<AddressClaim<'_>> for rauthy_api_types::oidc::AddressClaim {
 
 /// The value if it is filled in: spaces around it are removed, blank counts as nothing.
 fn filled(v: Option<&String>) -> Option<&str> {
-    v.map(String::as_str).map(str::trim).filter(|s| !s.is_empty())
+    v.map(String::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
 }
 
 impl AddressClaim<'_> {
@@ -68,8 +70,8 @@ impl AddressClaim<'_> {
     ///
     /// `formatted` is the address as it is written on a letter, one line per part, without the
     /// recipient's name (the `name` claim has it) and without a trailing newline:
-    /// the street, then the postal code with the city, then the country by its English name. A part the user did not
-    /// fill in is left out; an empty or blank value counts as not filled in.
+    /// the street, then the postal code with the city, then the country by its English name. A part
+    /// the user did not fill in is left out; an empty or blank value counts as not filled in.
     pub fn try_build(values: &UserValues) -> Option<AddressClaim<'_>> {
         let mut slf = AddressClaim {
             formatted: String::new(),

@@ -321,8 +321,9 @@ pub async fn post_fed_cm_token(
         &client,
         &RauthyConfig::get().vars.fedcm.confidential_client_ids,
     )?;
-    // Fork: the same checks as the normal login (group, MFA, required data, access rules). FedCM has
-    // no page to send the user to, so anything the login would turn into a step is a refusal here.
+    // Fork: the same checks as the normal login (group, MFA, required data, access rules). FedCM
+    // has no page to send the user to, so anything the login would turn into a step is a refusal
+    // here.
     rauthy_service::oidc::client_gate::validate_user_for_client(&client, &user, session.is_mfa)
         .await?;
     // FedCM has no consent step: with `consent.enable`, the user must have consented to the
@@ -337,8 +338,8 @@ pub async fn post_fed_cm_token(
     // - `auth_time` is when this session was opened, not the user's last login anywhere
     // - `sid` ties the token to the session, so an RP-initiated logout with this token as
     //   `id_token_hint` ends the right session
-    // - `amr` is the one of the normal login when the session was opened with a second factor,
-    //   and `pwd` otherwise
+    // - `amr` is the one of the normal login when the session was opened with a second factor, and
+    //   `pwd` otherwise
     let amr_flow = if session.is_mfa {
         AuthCodeFlow::Yes
     } else {

@@ -1,6 +1,5 @@
 use crate::ReqPrincipal;
-use actix_web::web::Path;
-use actix_web::web::{Json, Query};
+use actix_web::web::{Json, Path, Query};
 use actix_web::{HttpRequest, HttpResponse, Responder, delete, get, post, put};
 use actix_web_lab::sse;
 use chrono::Utc;

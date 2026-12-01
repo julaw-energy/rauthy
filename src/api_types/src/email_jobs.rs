@@ -6,7 +6,8 @@ use validator::{Validate, ValidationError};
 const MAX_TARGET_ENTRIES: usize = 200;
 
 /// Multi-select recipient filter. A user receives the email if it matches at least one entry of
-/// `roles`, `groups` or `users` (OR) - or any user, if all three are empty - and does not match any entry of `not_roles` / `not_groups`.
+/// `roles`, `groups` or `users` (OR) - or any user, if all three are empty - and does not match any
+/// entry of `not_roles` / `not_groups`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema, Validate)]
 pub struct EmailTargets {
     /// Role names, any user with one of these roles is included
@@ -54,7 +55,8 @@ fn validate_target_names(names: &[String]) -> Result<(), ValidationError> {
     Ok(())
 }
 
-/// The name of a message channel. `email` and `sms` always exist, an admin can add more. Lowercase letters, digits and `_`, starting with a letter, 32 characters at most.
+/// The name of a message channel. `email` and `sms` always exist, an admin can add more. Lowercase
+/// letters, digits and `_`, starting with a letter, 32 characters at most.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(try_from = "String", into = "String")]
 #[schema(value_type = String, example = "sms")]

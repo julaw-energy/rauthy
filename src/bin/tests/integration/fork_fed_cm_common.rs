@@ -1,11 +1,10 @@
 //! Helpers shared by the FedCM integration tests (`zzp_fed_cm_gate`, `zzq_fed_cm_attacks`).
 
-
-use crate::fork_common::check_status;
 use crate::common::{
-    CLIENT_ID, PASSWORD, USERNAME, cookie_csrf_headers_from_res, get_auth_headers,
-    get_backend_url, get_solved_pow,
+    CLIENT_ID, PASSWORD, USERNAME, cookie_csrf_headers_from_res, get_auth_headers, get_backend_url,
+    get_solved_pow,
 };
+use crate::fork_common::check_status;
 use rauthy_api_types::oidc::LoginRequest;
 use reqwest::header::{COOKIE, ORIGIN};
 use serde_json::{Value, json};
@@ -84,7 +83,11 @@ pub async fn grant_consent(client_id: &str) {
         consent: None,
     };
     let send = async |login: &LoginRequest| {
-        http.post(&url).headers(headers.clone()).json(login).send().await
+        http.post(&url)
+            .headers(headers.clone())
+            .json(login)
+            .send()
+            .await
     };
     let Ok(res) = send(&login).await else {
         return;

@@ -361,8 +361,7 @@ pub async fn migrate_from_sqlite(db_from: &str) -> Result<(), ErrorResponse> {
 
     // CLIENT ACCESS RULES
     debug!("Migrating table: client_access_rules");
-    let before =
-        query_sqlite::<ClientAccessRulesRow>(&conn, "SELECT * FROM client_access_rules")?;
+    let before = query_sqlite::<ClientAccessRulesRow>(&conn, "SELECT * FROM client_access_rules")?;
     inserts::client_access_rules(before).await?;
 
     // INACTIVITY REMINDERS
@@ -373,8 +372,7 @@ pub async fn migrate_from_sqlite(db_from: &str) -> Result<(), ErrorResponse> {
 
     // CONTACT VERIFICATIONS
     debug!("Migrating table: contact_verifications");
-    let before =
-        query_sqlite::<ContactVerification>(&conn, "SELECT * FROM contact_verifications")?;
+    let before = query_sqlite::<ContactVerification>(&conn, "SELECT * FROM contact_verifications")?;
     inserts::contact_verifications(before).await?;
 
     // SETTINGS

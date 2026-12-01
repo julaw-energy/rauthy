@@ -11,8 +11,8 @@
 //! The comparison itself is a pure function ([`holds`]), so it is tested without a database.
 //!
 //! A value that is missing never satisfies a rule, except for `not_set` and the negations `ne` and
-//! `not_in`. That makes the rules deny by default: "country in UG" does not let in a user who has no
-//! country. A negation holds for nothing: a user without groups is not in "admin".
+//! `not_in`. That makes the rules deny by default: "country in UG" does not let in a user who has
+//! no country. A negation holds for nothing: a user without groups is not in "admin".
 
 use crate::database::{Cache, DB};
 use crate::entity::groups::Group;
@@ -393,8 +393,7 @@ fn actual_from_json(bytes: &[u8]) -> Actual {
 }
 
 fn opt_text(v: Option<&String>) -> Actual {
-    v
-        .map(|s| Actual::Text(s.clone()))
+    v.map(|s| Actual::Text(s.clone()))
         .unwrap_or(Actual::Missing)
 }
 

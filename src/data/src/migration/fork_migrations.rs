@@ -10,7 +10,8 @@
 //! removed from upstream's table, so upstream's numbers 36+ are free again.
 
 use crate::database::DB;
-use hiqlite::macros::{FromRow, embed::*, params};
+use hiqlite::macros::embed::*;
+use hiqlite::macros::{FromRow, params};
 use rauthy_common::is_hiqlite;
 use rauthy_derive::FromPgRow;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
@@ -531,7 +532,7 @@ mod tests {
 
     #[test]
     fn legacy_names_match_the_files() {
-        for (idx, (name, _, _)) in LEGACY.iter().enumerate() {
+        for (idx, (name, ..)) in LEGACY.iter().enumerate() {
             assert_eq!(load::<ForkHiqlite>()[idx].name, *name);
             assert_eq!(load::<ForkPostgres>()[idx].name, *name);
         }
@@ -539,7 +540,7 @@ mod tests {
 
     #[test]
     fn late_names_match_the_files() {
-        for (name, _, _) in LATE {
+        for (name, ..) in LATE {
             assert!(load::<ForkHiqlite>().iter().any(|m| m.name == name));
             assert!(load::<ForkPostgres>().iter().any(|m| m.name == name));
         }

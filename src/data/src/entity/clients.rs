@@ -402,8 +402,8 @@ VALUES ($1, $2, $3, $4)";
         }
 
         self.delete_cache().await?;
-        // the rows of our own tables go with the client (foreign key cascade); their cache entries do not,
-        // and a client created again under the same id must not inherit them
+        // the rows of our own tables go with the client (foreign key cascade); their cache entries
+        // do not, and a client created again under the same id must not inherit them
         crate::entity::client_required_fields::ClientRequiredFields::delete_cache(&self.id).await?;
         crate::entity::client_access_rules::ClientAccessRules::delete_cache(&self.id).await?;
 

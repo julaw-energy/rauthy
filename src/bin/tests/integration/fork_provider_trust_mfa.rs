@@ -2,7 +2,6 @@ use crate::common::{get_auth_headers, get_backend_url};
 use pretty_assertions::assert_eq;
 use std::error::Error;
 
-
 /// `trust_mfa` is optional in a request (older API clients do not send it), defaults to `false`,
 /// and survives an update.
 #[tokio::test]
@@ -57,7 +56,10 @@ async fn test_provider_trust_mfa() -> Result<(), Box<dyn Error>> {
         .await?;
     assert_eq!(res.status(), 200);
     let all = res.json::<Vec<serde_json::Value>>().await?;
-    let found = all.iter().find(|p| p["id"] == id.as_str()).expect("the provider");
+    let found = all
+        .iter()
+        .find(|p| p["id"] == id.as_str())
+        .expect("the provider");
     assert_eq!(found["trust_mfa"], true);
 
     let res = http

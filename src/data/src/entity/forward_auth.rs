@@ -75,7 +75,10 @@ impl ForwardAuthSession {
     pub async fn from_cookie(req: &HttpRequest, danger_insecure: bool) -> Option<Self> {
         let cookie = req.cookie(Self::cookie_name(danger_insecure))?;
         let decoded = base64_decode(cookie.value()).ok()?;
-        let decrypted = crate::api_cookie::enc_value_from_untrusted(decoded).ok()?.decrypt().ok()?;
+        let decrypted = crate::api_cookie::enc_value_from_untrusted(decoded)
+            .ok()?
+            .decrypt()
+            .ok()?;
         let plain = String::from_utf8_lossy(decrypted.as_ref());
         // an untagged value is a main session cookie, which is never accepted here
         let (client_id, sid) = untag_sid(&plain)?;

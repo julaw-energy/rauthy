@@ -1,10 +1,11 @@
-//! Fork file. The checks a user must pass before ANY way of signing in hands out a token for a client.
+//! Fork file. The checks a user must pass before ANY way of signing in hands out a token for a
+//! client.
 //!
-//! The browser login (`finish_authorize`) runs these checks inline, in its own order, because it can
-//! also send the user to set up MFA or to complete the profile. Ways of signing in that have no page
-//! to send the user to (FedCM) call this instead. They fail closed: whatever the normal login would
-//! have turned into a "do this first" step becomes a refusal here, and the app falls back to the
-//! normal login, which can handle it.
+//! The browser login (`finish_authorize`) runs these checks inline, in its own order, because it
+//! can also send the user to set up MFA or to complete the profile. Ways of signing in that have no
+//! page to send the user to (FedCM) call this instead. They fail closed: whatever the normal login
+//! would have turned into a "do this first" step becomes a refusal here, and the app falls back to
+//! the normal login, which can handle it.
 //!
 //! Keep the order and the rules in line with `finish_authorize`, so that no way of signing in is
 //! weaker than another.
@@ -17,8 +18,8 @@ use rauthy_data::entity::users::User;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 
 /// `session_used_mfa` is whether the session the user signs in with was itself opened with a second
-/// factor. Having one set up is not enough: a session opened with the password only must not satisfy
-/// `force_mfa` just because the account also has a passkey.
+/// factor. Having one set up is not enough: a session opened with the password only must not
+/// satisfy `force_mfa` just because the account also has a passkey.
 pub async fn validate_user_for_client(
     client: &Client,
     user: &User,
@@ -59,8 +60,8 @@ pub async fn validate_user_for_client(
     Ok(())
 }
 
-/// When the session was opened, in seconds since the epoch: the `auth_time` of a token that is issued
-/// without a new login. Same calculation as the `max_age` check of the authorize endpoint.
+/// When the session was opened, in seconds since the epoch: the `auth_time` of a token that is
+/// issued without a new login. Same calculation as the `max_age` check of the authorize endpoint.
 pub fn session_auth_time(session: &Session) -> i64 {
     let lifetime = rauthy_data::settings::lifetimes()
         .session_lifetime
@@ -69,10 +70,11 @@ pub fn session_auth_time(session: &Session) -> i64 {
     (session.exp - lifetime).min(chrono::Utc::now().timestamp())
 }
 
-/// A confidential client proves itself with a secret when it exchanges a code. FedCM hands the token
-/// to the browser page, with nothing that proves the receiver is the client's backend. So FedCM is
-/// for public clients, and a confidential one only gets it when the server operator lists it in
-/// `[fedcm] confidential_client_ids`. A client's own admin cannot switch it on for themselves.
+/// A confidential client proves itself with a secret when it exchanges a code. FedCM hands the
+/// token to the browser page, with nothing that proves the receiver is the client's backend. So
+/// FedCM is for public clients, and a confidential one only gets it when the server operator lists
+/// it in `[fedcm] confidential_client_ids`. A client's own admin cannot switch it on for
+/// themselves.
 pub fn validate_fed_cm_client(
     client: &Client,
     confidential_allowed: &[String],

@@ -4890,9 +4890,9 @@ impl Vars {
             );
         }
 
-        // FORK: upstream's SMTP startup check (v0.38.0, #1978) is held. Our SMTP settings can come from
-        // the DB (Admin UI > Config > Email) and override the file, and our mailer never stops the start
-        // on a bad SMTP config. See ROADMAP_CUSTOM.md.
+        // FORK: upstream's SMTP startup check (v0.38.0, #1978) is held. Our SMTP settings can come
+        // from the DB (Admin UI > Config > Email) and override the file, and our mailer never stops
+        // the start on a bad SMTP config. See ROADMAP_CUSTOM.md.
         // self.validate_smtp();
 
         if let Err(err) = chrono_tz::Tz::from_str(&self.email.tz_fmt.tz_fallback) {

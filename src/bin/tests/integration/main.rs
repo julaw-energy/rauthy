@@ -33,14 +33,14 @@ mod users;
 
 // FORK: our own integration tests, `fork_` keeps them apart from upstream's in a merge
 mod fork_client_access_rules;
-mod fork_new_users_and_reminders;
-mod fork_system_user_and_audit;
-mod fork_hidden_profile_fields;
-mod fork_user_groups;
-mod fork_provider_trust_mfa;
-mod fork_fed_cm_gate;
-mod fork_fed_cm_attacks;
 #[allow(dead_code)]
 mod fork_common;
+mod fork_fed_cm_attacks;
 #[allow(dead_code)]
 mod fork_fed_cm_common;
+mod fork_fed_cm_gate;
+mod fork_hidden_profile_fields;
+mod fork_new_users_and_reminders;
+mod fork_provider_trust_mfa;
+mod fork_system_user_and_audit;
+mod fork_user_groups;

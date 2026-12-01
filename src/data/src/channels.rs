@@ -3,16 +3,16 @@
 //! `email` and `sms` always exist, an admin can add more (see [`crate::settings`]). A channel
 //! delivers through one of three drivers, so nothing here has to change for a new provider:
 //!
-//! - `smtp`: email through an SMTP server. For the channel `email` that is the server under
-//!   Config -> Email (SMTP); a custom channel has its own server and credentials.
-//! - `webhook`: POSTs the [`ChannelMessage`] contract as JSON to `url`. With a signing secret
-//!   set, the request carries `X-Rauthy-Signature: sha256=<hex hmac of the raw body>` and, to
-//!   stop replays, `X-Rauthy-Timestamp: <unix seconds>` with
-//!   `X-Rauthy-Signature-Timestamped: sha256=<hex hmac of "<timestamp>.<raw body>">`. Every
-//!   request also has an `Idempotency-Key` header (the same as in the body) that stays the same
-//!   for a retry. A notification agent only has to understand this one format.
-//! - `http`: an admin describes the call to any provider: method, URL, headers and body
-//!   attributes, each of which can be marked secret. Values can contain `{{to}}`, `{{text}}`, ...
+//! - `smtp`: email through an SMTP server. For the channel `email` that is the server under Config
+//!   -> Email (SMTP); a custom channel has its own server and credentials.
+//! - `webhook`: POSTs the [`ChannelMessage`] contract as JSON to `url`. With a signing secret set,
+//!   the request carries `X-Rauthy-Signature: sha256=<hex hmac of the raw body>` and, to stop
+//!   replays, `X-Rauthy-Timestamp: <unix seconds>` with `X-Rauthy-Signature-Timestamped:
+//!   sha256=<hex hmac of "<timestamp>.<raw body>">`. Every request also has an `Idempotency-Key`
+//!   header (the same as in the body) that stays the same for a retry. A notification agent only
+//!   has to understand this one format.
+//! - `http`: an admin describes the call to any provider: method, URL, headers and body attributes,
+//!   each of which can be marked secret. Values can contain `{{to}}`, `{{text}}`, ...
 //!
 //! A channel can also carry an expiry date, after which it stops delivering.
 //!
@@ -33,12 +33,12 @@ use crate::message_templates::fill;
 use crate::rauthy_config::{RauthyConfig, t_str, t_table};
 use crate::settings::EffectiveSmtp;
 use chrono::Utc;
-use std::fmt::Write as _;
 use rauthy_api_types::email_jobs::MessageChannel;
 use rauthy_common::utils::get_rand;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 use serde::Serialize;
 use serde_json::Value;
+use std::fmt::Write as _;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 use tracing::debug;

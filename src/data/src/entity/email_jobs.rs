@@ -470,7 +470,10 @@ impl EmailJob {
                 }
 
                 if !via_smtp {
-                    match self.deliver_via_agent(&user, text.as_ref(), html.as_ref()).await {
+                    match self
+                        .deliver_via_agent(&user, text.as_ref(), html.as_ref())
+                        .await
+                    {
                         Ok(()) => consecutive_failures = 0,
                         Err(err) => {
                             // one bad number / address must not kill the whole job, but a dead

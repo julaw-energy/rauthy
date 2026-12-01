@@ -374,7 +374,8 @@ pub(crate) async fn finish_authorize(
     // 1. the group the client is restricted to. Someone who may not use the application is turned
     //    away at once, before they are asked for an MFA or for any of their data.
     // 2. the data the client requires: a missing field sends the user to fill it in, and the access
-    //    rules (3.) wait for it, otherwise a rule on a value the user was never asked for refuses them.
+    //    rules (3.) wait for it, otherwise a rule on a value the user was never asked for refuses
+    //    them.
     client.validate_user_groups(&user)?;
     client
         .validate_mfa(&user, provider_mfa_login)
@@ -386,7 +387,8 @@ pub(crate) async fn finish_authorize(
                 *needs_mfa = true;
             }
         })?;
-    // 3. rules on the user's values and attributes, like the country or the age. They wait until the
+    // 3. rules on the user's values and attributes, like the country or the age. They wait until
+    //    the
     // user has filled in what the client requires: with a value still missing, a rule on it would
     // refuse the login before the user was ever asked for it. The user is sent to complete the
     // profile, and the rules decide on the next login, with the values in place.

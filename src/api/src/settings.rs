@@ -1,5 +1,4 @@
 use crate::ReqPrincipal;
-use std::fmt::Write as _;
 use actix_web::web::{Json, Path};
 use actix_web::{HttpResponse, delete, get, post, put};
 use rauthy_api_types::email_jobs::MessageChannel;
@@ -14,6 +13,7 @@ use rauthy_data::email::mailer;
 use rauthy_data::entity::users::User;
 use rauthy_data::settings::{self, KEY_GENERAL, KEY_SMTP};
 use rauthy_error::{ErrorResponse, ErrorResponseType};
+use std::fmt::Write as _;
 
 fn channel_from_path(name: &str) -> Result<MessageChannel, ErrorResponse> {
     name.parse::<MessageChannel>()

@@ -2,9 +2,9 @@
 //!
 //! - The *layout* of an email (HTML / text skeleton) is compiled into the binary by askama and
 //!   stays that way, so rendering costs what it always did.
-//! - The *wording* (subject, header, intro, button texts, ...) of the four configurable emails
-//!   and the text of the verification message for SMS / WhatsApp / any other channel live in
-//!   the database (`settings`, keys `template.<id>.<lang>`).
+//! - The *wording* (subject, header, intro, button texts, ...) of the four configurable emails and
+//!   the text of the verification message for SMS / WhatsApp / any other channel live in the
+//!   database (`settings`, keys `template.<id>.<lang>`).
 //!
 //! Everything is read from memory. A save is validated, written, and then only the template part
 //! of the memory is swapped, so a send never waits for the database and never sees a half-saved
@@ -533,7 +533,9 @@ pub(crate) fn apply(rows: &[(String, String)]) {
         let sig = format!("{app_name}|{}", sig_parts.join("|"));
 
         let mut last = LAST_BUILD.lock().expect("templates build lock poisoned");
-        if let Some((_, built)) = last.as_ref().filter(|(s, _)| *s == sig) { *built } else {
+        if let Some((_, built)) = last.as_ref().filter(|(s, _)| *s == sig) {
+            *built
+        } else {
             let mut t = RauthyConfig::get().vars.templates.clone();
             for ((id, lang), values) in &overrides {
                 let Some(d) = def(id).filter(|d| d.kind == Kind::Email) else {

@@ -7,15 +7,13 @@
 //!
 //! The test backend must run with `EXPERIMENTAL_FED_CM_ENABLE=true` (the `justfile` sets it).
 
-use crate::fork_common::check_status;
 use crate::common::{USERNAME, get_auth_headers, get_backend_url};
+use crate::fork_common::check_status;
+use crate::fork_fed_cm_common::*;
 use rauthy_api_types::oidc::LogoutRequest;
 use reqwest::header::{COOKIE, ORIGIN};
 use serde_json::{Value, json};
 use std::error::Error;
-
-
-use crate::fork_fed_cm_common::*;
 
 /// every client this test creates, so the cleanup can remove them
 const CLIENTS: &[&str] = &[
@@ -30,7 +28,6 @@ const CLIENTS: &[&str] = &[
     "fedcm_gate_conf_ok",
     "fedcm_gate_redirect",
 ];
-
 
 /// One test, on purpose: one login, then one client per restriction.
 #[tokio::test]
@@ -204,7 +201,11 @@ async fn test_fed_cm_applies_client_checks() -> Result<(), Box<dyn Error>> {
     );
     // and FedCM needs the consent again, from the login page
     let res = fed_cm_token(&cookie, "fedcm_gate_silent", &user_id, ORIGIN_OK).await?;
-    assert_refused(&res, 401, "FedCM after the consent revoke, before a new consent");
+    assert_refused(
+        &res,
+        401,
+        "FedCM after the consent revoke, before a new consent",
+    );
     grant_consent("fedcm_gate_silent").await;
 
     // 7c. newer browsers send the nonce inside `params`; it counts, and empty params do not

@@ -169,14 +169,21 @@ async fn test_well_known_for_internal_hosts() -> Result<(), Box<dyn Error>> {
     assert_eq!(upper["token_endpoint"], internal["token_endpoint"]);
 
     // a host that is not listed gets the public document, whatever it claims to be
-    for host in ["evil.example.com", "rauthy-internal:9999", "rauthy-internal"] {
+    for host in [
+        "evil.example.com",
+        "rauthy-internal:9999",
+        "rauthy-internal",
+    ] {
         let other = get(Some(host)).await?;
         assert_eq!(other["token_endpoint"], public["token_endpoint"], "{host}");
     }
 
     // the alias for OAuth clients answers the same way
     let alias = reqwest::Client::new()
-        .get(format!("{}/.well-known/oauth-authorization-server", get_backend_url()))
+        .get(format!(
+            "{}/.well-known/oauth-authorization-server",
+            get_backend_url()
+        ))
         .header("host", "rauthy-internal:8081")
         .send()
         .await?

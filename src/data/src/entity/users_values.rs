@@ -104,8 +104,8 @@ impl UserValues {
         Ok(())
     }
 
-    /// A field the admin hid is not shown to the user, so the page cannot send it. A self-update must
-    /// keep what is stored for it instead of clearing it, whatever the request says.
+    /// A field the admin hid is not shown to the user, so the page cannot send it. A self-update
+    /// must keep what is stored for it instead of clearing it, whatever the request says.
     pub fn keep_hidden(
         req: &mut UserValuesRequest,
         current: Option<&UserValues>,
@@ -122,7 +122,8 @@ impl UserValues {
         keep!(birthdate, gender, phone, street, zip, city, country, tz);
     }
 
-    /// CAUTION: Does also set the `preferred_username`. This should only be used with open registration.
+    /// CAUTION: Does also set the `preferred_username`. This should only be used with open
+    /// registration.
     pub async fn insert(
         user_id: String,
         values: UserValuesRequest,

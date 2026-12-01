@@ -1,13 +1,12 @@
-use crate::fork_common::check_status;
 use crate::common::{
-    PASSWORD, USERNAME, cookie_csrf_headers_from_res, get_auth_headers,
-    get_backend_url, get_solved_pow, session_headers,
+    PASSWORD, USERNAME, cookie_csrf_headers_from_res, get_auth_headers, get_backend_url,
+    get_solved_pow, session_headers,
 };
+use crate::fork_common::check_status;
 use rauthy_api_types::oidc::{GrantType, LoginRequest, TokenRequest};
 use rauthy_service::token_set::TokenSet;
 use serde_json::{Value, json};
 use std::error::Error;
-
 
 /// The client of this test. Since 0.38 all integration tests run at the same time against one
 /// backend, so the rules and required data live on a client of their own, never on the shared
@@ -68,7 +67,10 @@ async fn put_rules(rules: Value) -> Result<reqwest::Response, Box<dyn Error>> {
 }
 
 async fn put_required(fields: Value) -> Result<reqwest::Response, Box<dyn Error>> {
-    let url = format!("{}/clients/{RULES_CLIENT}/required_fields", get_backend_url());
+    let url = format!(
+        "{}/clients/{RULES_CLIENT}/required_fields",
+        get_backend_url()
+    );
     Ok(reqwest::Client::new()
         .put(&url)
         .headers(get_auth_headers().await?)
@@ -497,8 +499,8 @@ async fn test_client_access_rules() -> Result<(), Box<dyn Error>> {
     set_country(Some("UG")).await?;
     assert_eq!(authorize_status().await?, 202, "and now it lets in");
     // The group of the client comes first of all. A user outside of it is turned away at once, also
-    // when data is missing and a rule would not be met: they are not sent to fill in a profile for an
-    // application they may not use.
+    // when data is missing and a rule would not be met: they are not sent to fill in a profile for
+    // an application they may not use.
     set_country(None).await?;
     delete_group_client().await;
     create_group_client("no_such_group_prefix").await?;

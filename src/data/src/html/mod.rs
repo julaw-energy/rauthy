@@ -7,10 +7,11 @@ use crate::html::templates::{
     AdminConfigArgon2Html, AdminConfigBackupsHtml, AdminConfigChannelsHtml, AdminConfigEmailHtml,
     AdminConfigEncryptionHtml, AdminConfigGeneralHtml, AdminConfigJwksHtml,
     AdminConfigLifetimesHtml, AdminConfigNewUsersHtml, AdminConfigPolicyHtml,
-    AdminConfigStaticHtml, AdminConfigTemplatesHtml, AdminConfigToSHtml, AdminConfigUserFieldsHtml, AdminEventsHtml,
-    AdminGroupsHtml, AdminHtml, AdminKVHtml, AdminPAMHtml, AdminRolesHtml, AdminScopesHtml,
-    AdminSessionsHtml, AdminUsersHtml, DeviceHtml, FedCMHtml, HtmlTemplate, IndexHtml, LogoutHtml,
-    ProviderCallbackHtml, ProvidersHtml, UserPasswordResetHtml, UserRegisterHtml,
+    AdminConfigStaticHtml, AdminConfigTemplatesHtml, AdminConfigToSHtml, AdminConfigUserFieldsHtml,
+    AdminEventsHtml, AdminGroupsHtml, AdminHtml, AdminKVHtml, AdminPAMHtml, AdminRolesHtml,
+    AdminScopesHtml, AdminSessionsHtml, AdminUsersHtml, DeviceHtml, FedCMHtml, HtmlTemplate,
+    IndexHtml, LogoutHtml, ProviderCallbackHtml, ProvidersHtml, UserPasswordResetHtml,
+    UserRegisterHtml,
 };
 use crate::language::Language;
 use crate::rauthy_config::RauthyConfig;

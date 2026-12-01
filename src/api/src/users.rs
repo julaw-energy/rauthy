@@ -2623,8 +2623,8 @@ pub async fn post_webauthn_reg_finish(
 
 /// Returns a user's webid document, if enabled
 ///
-/// Note: The way the API reference is set up currently, the path will not be correct for this single
-/// endpoint. It is an absolute path: `/auth/webid/{id}/profile`
+/// Note: The way the API reference is set up currently, the path will not be correct for this
+/// single endpoint. It is an absolute path: `/auth/webid/{id}/profile`
 #[utoipa::path(
     get,
     path = "/auth/{id}/profile",
@@ -2995,9 +2995,9 @@ pub async fn put_user_group(
 
 /// Removes ONE group from a user
 ///
-/// Only this group is removed, every other group of the user stays as it is, also when somebody else
-/// changes the user at the same time. Removing a group the user does not have changes nothing and is
-/// not an error.
+/// Only this group is removed, every other group of the user stays as it is, also when somebody
+/// else changes the user at the same time. Removing a group the user does not have changes nothing
+/// and is not an error.
 ///
 /// A group admin can only remove groups it manages.
 ///

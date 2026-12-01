@@ -87,9 +87,9 @@ impl WellKnown {
     /// the same network as Rauthy (`rauthy:8080` in a Docker network) should not send its token and
     /// JWKS requests out through the public proxy and back, and it cannot call the public `https`
     /// address at all when it has no route to it. So when `host` is one of
-    /// `server.internal_hosts`, the endpoints that SERVICES call move to that host. What a browser is
-    /// sent to and the `issuer`, which must be the `iss` of the tokens, always stay public. Any other
-    /// host, or none, gets the public document, whatever it claims to be.
+    /// `server.internal_hosts`, the endpoints that SERVICES call move to that host. What a browser
+    /// is sent to and the `issuer`, which must be the `iss` of the tokens, always stay public. Any
+    /// other host, or none, gets the public document, whatever it claims to be.
     pub async fn json_for(host: Option<&str>) -> Result<String, ErrorResponse> {
         let Some(host) = host.and_then(Self::internal_host) else {
             return Self::json().await;
@@ -150,7 +150,8 @@ impl WellKnown {
         let json = serde_json::to_string(&slf)?;
 
         DB::hql().put(Cache::App, IDX, &json, CACHE_TTL_APP).await?;
-        // the documents for the internal hosts are made from this one: they are built again on demand
+        // the documents for the internal hosts are made from this one: they are built again on
+        // demand
         for host in &RauthyConfig::get().vars.server.internal_hosts {
             DB::hql()
                 .delete(Cache::App, Self::internal_idx(host))

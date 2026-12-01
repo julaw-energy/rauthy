@@ -9,8 +9,6 @@
 //! [`crate::channels`]). Secrets are stored encrypted and never leave the backend.
 
 mod lifecycle;
-pub use lifecycle::*;
-
 use crate::channels::{BodyFormat, ChannelConfig, ChannelDriver, HttpKv, HttpRuntime};
 use crate::database::DB;
 use crate::entity::user_attr::UserAttrConfigEntity;
@@ -18,6 +16,7 @@ use crate::rauthy_config::{EmailTlsMode, RauthyConfig, UserValueConfigValue};
 use chrono::Utc;
 use cryptr::EncValue;
 use hiqlite::macros::{FromRow, params};
+pub use lifecycle::*;
 use rauthy_api_types::email_jobs::MessageChannel;
 use rauthy_api_types::settings::{
     ChannelSettingsRequest, ChannelSettingsResponse, HttpKvRequest, HttpKvResponse,
@@ -296,7 +295,7 @@ pub struct UserValuesEffective {
 impl UserValuesEffective {
     /// The built-in defaults, to tell whether the config file changed anything
     fn defaults() -> Self {
-        use UserValueConfigValue::{Required, Optional};
+        use UserValueConfigValue::{Optional, Required};
         Self {
             given_name: Required,
             family_name: Optional,

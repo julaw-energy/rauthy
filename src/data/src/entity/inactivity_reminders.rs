@@ -60,7 +60,8 @@ fn next_count(last_activity: i64, prev_last_sent: Option<i64>, prev_count: Optio
 }
 
 /// Users who are inactive since `$1` .. `$2` and never got a reminder, or were active again after
-/// the last one (a new round). Params: lower, cutoff, enabled, now. Needs `users_last_activity_idx`.
+/// the last one (a new round). Params: lower, cutoff, enabled, now. Needs
+/// `users_last_activity_idx`.
 ///
 /// Hiqlite binds the placeholders by the order they appear in: keep them in ascending order.
 const NEW_ROUND: &str = r"

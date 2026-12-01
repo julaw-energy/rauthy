@@ -131,7 +131,10 @@ pub fn brand(req: &mut EMail) {
 /// Builds the recipient without string formatting, so lettre quotes any display name itself.
 /// (upstream security fix, v0.38.0: a formatted name like "Doe, John" or ".x" broke the address)
 fn recipient(name: &str, address: &str) -> Result<Mailbox, AddressError> {
-    Ok(Mailbox::new(Some(name.to_string()), address.parse::<Address>()?))
+    Ok(Mailbox::new(
+        Some(name.to_string()),
+        address.parse::<Address>()?,
+    ))
 }
 
 fn build_message(from: &Mailbox, mut req: EMail) -> Result<lettre::Message, String> {

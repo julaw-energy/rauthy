@@ -347,9 +347,11 @@ mod tests {
             user_values: None,
         };
 
-        assert!(validator
-            .validate_with(&config, &vars.preferred_username)
-            .is_err());
+        assert!(
+            validator
+                .validate_with(&config, &vars.preferred_username)
+                .is_err()
+        );
     }
 
     #[test]
@@ -368,7 +370,11 @@ mod tests {
             user_values: user_values.as_ref(),
         };
 
-        assert!(validator.validate_with(&eff(&config), &config.preferred_username).is_err());
+        assert!(
+            validator
+                .validate_with(&eff(&config), &config.preferred_username)
+                .is_err()
+        );
     }
 
     fn values(street: Option<&str>) -> UserValuesRequest {
@@ -398,9 +404,21 @@ mod tests {
 
         let stored = validator(Some("alfred"), Some(&uv));
         let updated = validator(Some("alfred"), Some(&uv));
-        assert!(updated.validate_update_with(&stored, &eff(&config), &config.preferred_username).is_ok());
-        assert!(updated.validate_with(&eff(&config), &config.preferred_username).is_ok());
-        assert!(validator(None, Some(&uv)).validate_with(&eff(&config), &config.preferred_username).is_err());
+        assert!(
+            updated
+                .validate_update_with(&stored, &eff(&config), &config.preferred_username)
+                .is_ok()
+        );
+        assert!(
+            updated
+                .validate_with(&eff(&config), &config.preferred_username)
+                .is_ok()
+        );
+        assert!(
+            validator(None, Some(&uv))
+                .validate_with(&eff(&config), &config.preferred_username)
+                .is_err()
+        );
     }
 
     #[test]

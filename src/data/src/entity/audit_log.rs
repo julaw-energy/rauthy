@@ -107,9 +107,9 @@ impl AuditLog {
         let id = new_store_id();
         let at = Utc::now().timestamp_millis();
         let details = details.map(|d| d.chars().take(MAX_DETAILS).collect::<String>());
-        let sql = r#"
+        let sql = r"
 INSERT INTO audit_log (id, at, actor, action, target_type, target_id, details)
-VALUES ($1, $2, $3, $4, $5, $6, $7)"#;
+VALUES ($1, $2, $3, $4, $5, $6, $7)";
         if is_hiqlite() {
             DB::hql()
                 .execute(

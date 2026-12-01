@@ -70,12 +70,12 @@ impl Lifetimes {
     fn defaults() -> Self {
         Self {
             refresh_token_grace_time: Duration::from_secs(5),
-            refresh_token_lifetime: Duration::from_secs(48 * 3600),
-            session_lifetime: Duration::from_secs(10 * 3600),
-            session_timeout: Duration::from_secs(90 * 60),
+            refresh_token_lifetime: Duration::from_hours(48),
+            session_lifetime: Duration::from_hours(10),
+            session_timeout: Duration::from_mins(90),
             session_renew_mfa: false,
-            magic_link_pwd_reset: Duration::from_secs(30 * 60),
-            magic_link_pwd_first: Duration::from_secs(3 * 24 * 3600),
+            magic_link_pwd_reset: Duration::from_mins(30),
+            magic_link_pwd_first: Duration::from_hours(72),
         }
     }
 
@@ -296,7 +296,7 @@ pub struct UserValuesEffective {
 impl UserValuesEffective {
     /// The built-in defaults, to tell whether the config file changed anything
     fn defaults() -> Self {
-        use UserValueConfigValue::*;
+        use UserValueConfigValue::{Required, Optional};
         Self {
             given_name: Required,
             family_name: Optional,
@@ -333,7 +333,11 @@ fn uv_from_str(s: &str) -> Option<UserValueConfigValue> {
 
 impl UserValuesEffective {
     fn from_file() -> Self {
-        let v = &RauthyConfig::get().vars.user_values;
+        Self::from_vars(&RauthyConfig::get().vars.user_values)
+    }
+
+    /// The requirements of a `[user_values]` config section, without the DB settings on top.
+    pub fn from_vars(v: &crate::rauthy_config::VarsUserValuesConfig) -> Self {
         Self {
             given_name: v.given_name,
             family_name: v.family_name,
@@ -639,7 +643,7 @@ pub fn all_channels() -> Vec<MessageChannel> {
     custom.sort();
     MessageChannel::BUILTIN
         .iter()
-        .map(|s| s.to_string())
+        .map(std::string::ToString::to_string)
         .chain(custom)
         .filter_map(|n| n.parse().ok())
         .collect()
@@ -746,9 +750,9 @@ pub(crate) async fn delete_raw(key: &str) -> Result<(), ErrorResponse> {
 
 async fn upsert(key: &str, value: &str) -> Result<(), ErrorResponse> {
     let now = Utc::now().timestamp();
-    let sql = r#"
+    let sql = r"
 INSERT INTO settings (key, value, updated) VALUES ($1, $2, $3)
-ON CONFLICT (key) DO UPDATE SET value = $2, updated = $3"#;
+ON CONFLICT (key) DO UPDATE SET value = $2, updated = $3";
     if is_hiqlite() {
         DB::hql().execute(sql, params!(key, value, now)).await?;
     } else {
@@ -767,7 +771,7 @@ pub async fn reload() -> Result<(), ErrorResponse> {
     for row in rows {
         new.stamps.insert(row.key.clone(), row.updated);
         if row.key.starts_with("template.") {
-            template_rows.push((row.key.clone(), row.value.clone()));
+            template_rows.push((row.key.clone(), row.value));
             continue;
         }
 
@@ -1415,7 +1419,7 @@ pub async fn import_from_file(group: &str) -> Result<(), ErrorResponse> {
         upsert(KEY_SMTP, &serde_json::to_string(&stored)?).await?;
     } else if let Some(Ok(ch)) = group
         .strip_prefix("channel.")
-        .map(|n| n.parse::<MessageChannel>())
+        .map(str::parse::<MessageChannel>)
     {
         let Some(f) = RauthyConfig::get().vars.channels.get(&ch) else {
             return Err(bad("Only the built-in channels exist in the config file"));

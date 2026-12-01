@@ -59,9 +59,9 @@ pub async fn get_clients(principal: ReqPrincipal) -> Result<HttpResponse, ErrorR
     let clients = Client::find_all().await?;
 
     let mut res = Vec::new();
-    clients
-        .into_iter()
-        .for_each(|c| res.push(c.into_response(None)));
+    for c in clients {
+        res.push(c.into_response(None));
+    }
 
     Ok(HttpResponse::Ok().json(res))
 }
@@ -208,7 +208,7 @@ pub async fn post_clients_dyn(
         .headers()
         .get(ORIGIN)
         .and_then(|v| v.to_str().ok())
-        .map(|s| s.to_string());
+        .map(ToString::to_string);
 
     Client::create_dynamic(payload, origin_header)
         .await
@@ -587,7 +587,7 @@ pub async fn put_generate_client_secret(
     let payload = if let Some(p) = payload {
         p.into_inner()
     } else {
-        Default::default()
+        ClientSecretRequest::default()
     };
     payload.validate()?;
 
@@ -873,6 +873,6 @@ async fn access_rules_response(
     Ok(ClientAccessRulesResponse {
         rules,
         fields: ClientAccessRules::available_fields().await?,
-        ops: OPS.iter().map(|o| o.to_string()).collect(),
+        ops: OPS.iter().map(std::string::ToString::to_string).collect(),
     })
 }

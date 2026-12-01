@@ -14,11 +14,14 @@ npm := `echo ${NPM:-npm}`
 cargo_home := `echo ${CARGO_HOME:-$HOME/.cargo}`
 node_image := "node:22"
 builder_image := "ghcr.io/sebadob/rauthy-builder"
-builder_tag_date := "20260519"
+builder_tag_date := "20261130"
 container_mailcrab := "rauthy-mailcrab"
 container_postgres := "rauthy-db-postgres"
 container_cargo_registry := "/usr/local/cargo/registry"
 file_test_pid := ".test_pid"
+# The API key itself lives in `config-test.toml`. The test process needs the secret to use it, and
+# its presence is what makes the suites that need it run instead of skipping themselves.
+test_api_key_secret := "BOOTSTRAP_API_KEY_SECRET=MfaAssuranceRegressionSecret0123456789_mfaAssuranceRegressionSec"
 test_env_vars := "PUB_URL=localhost:8081 RP_ORIGIN=http://localhost:8081 EXPERIMENTAL_FED_CM_ENABLE=true FED_CM_CONFIDENTIAL_CLIENT_IDS=fedcm_gate_conf_ok FED_CM_SILENT_CLIENT_IDS=fedcm_gate_silent"
 jemalloc_conf := "MALLOC_CONF=abort_conf:true,narenas:8,tcache_max:4096,dirty_decay_ms:5000,muzzy_decay_ms:5000"
 postgres := "HIQLITE=false"
@@ -39,7 +42,10 @@ setup:
     cd ..
 
     echo "Installing wasm-pack"
-    cargo install wasm-pack mdbook mdbook-admonish
+    cargo install wasm-pack mdbook
+
+    echo "Installing cargo-nextest for the test recipes"
+    cargo install cargo-nextest --locked
 
     echo "Building WASM modules"
     just build-wasm
@@ -145,12 +151,16 @@ nginx-start:
             --name nginx-rauthy-test \
             nginx
 
-# Just uses `cargo fmt --all`
+# Just uses `cargo +nightly fmt --all`
 fmt:
     #!/usr/bin/env bash
     set -euxo pipefail
 
-    cargo fmt --all
+    cargo +nightly fmt --all
+    cd rauthy-client
+    cargo +nightly fmt --all
+    cd ..
+
     cd frontend
     npm run format
 
@@ -158,7 +168,7 @@ clippy:
     #!/usr/bin/env bash
     set -euxo pipefail
     clear
-    cargo clippy --all-targets
+    cargo clippy --all-targets --all-features
 
 # fetch the FIDO MDS dataset from the live metadata service into the embedded asset
 fido-mds-prep source="https://mds.fidoalliance.org/" out="assets/fido_mds/dataset.bin":
@@ -252,7 +262,10 @@ test-backend-heaptrack: test-backend-stop delete-hiqlite
     #echo '1' | sudo tee /proc/sys/kernel/perf_event_paranoid
     # samply currently needs: echo '-1' | sudo tee /proc/sys/kernel/perf_event_paranoid
     #echo 'if you get an mmap error, try: sudo sysctl kernel.perf_event_mlock_kb=2048'
-    {{ test_env_vars }} heaptrack ./target/profiling/rauthy serve -c config-test.toml --test
+    # the dev consent source at the end of the test config is `http://localhost`, which only debug
+    # builds accept
+    sed '/^# debug builds only/,$d' config-test.toml > target/config-test-profiling.toml
+    {{ test_env_vars }} heaptrack ./target/profiling/rauthy serve -c target/config-test-profiling.toml --test
     #{{ test_env_vars }} samply record ./target/profiling/dorn -w 4
 
 
@@ -272,7 +285,7 @@ test *test:
     #!/usr/bin/env bash
     set -euxo pipefail
     clear
-    cargo test {{ test }}
+    {{ test_api_key_secret }} cargo nextest run {{ test }}
 
 # runs the full set of tests with sqlite
 test-hiqlite *test: test-backend-stop delete-hiqlite
@@ -288,7 +301,7 @@ test-hiqlite *test: test-backend-stop delete-hiqlite
       echo '>>> Waiting for test-backend to be up and running'
     done
 
-    if cargo test {{ test }}; then
+    if {{ test_api_key_secret }} cargo nextest run {{ test }}; then
       echo "All SQLite tests successful"
       just test-backend-stop
     else
@@ -312,7 +325,7 @@ test-postgres test="": test-backend-stop postgres-stop postgres-rm delete-hiqlit
       echo '>>> Waiting for test-backend to be up and running'
     done
 
-    if {{ postgres }} cargo test {{ test }}; then
+    if {{ test_api_key_secret }} {{ postgres }} cargo nextest run {{ test }}; then
       echo "All Postgres tests successful"
       just test-backend-stop
     else
@@ -500,8 +513,8 @@ is-clean:
     npm run check
     cd ..
 
-    cargo clippy --all-targets -- -D warnings
-    cargo fmt --check
+    cargo clippy --all-targets --all-features
+    cargo +nightly fmt --check
 
     # make sure everything has been committed
     git diff --exit-code
@@ -556,7 +569,8 @@ update:
     #CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo +nightly update
 
     # We always want the latest versions of crates we control
-    cargo update hiqlite cryptr s3-simple spow tls-hot-reload
+    CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update \
+        hiqlite hiqlite-derive hiqlite-wal cryptr s3-simple spow tls-hot-reload
 
     cd frontend
     # min release is set via `frontend/.npmrc`

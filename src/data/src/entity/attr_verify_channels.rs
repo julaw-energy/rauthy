@@ -49,7 +49,7 @@ impl AttrVerifyChannels {
     /// - recipient `attr:<name>`: only the attribute `<name>`
     /// - recipient `email`: attributes of type `verified_email`
     /// - recipient `phone`: attributes of type `verified_phone`
-    pub fn compatible(recipient: &str, attr: &str, typ: Option<UserAttrConfigTyp>) -> bool {
+    pub fn compatible(recipient: &str, attr: &str, typ: Option<&UserAttrConfigTyp>) -> bool {
         match recipient {
             "email" => matches!(typ, Some(UserAttrConfigTyp::VerifiedEmail)),
             "phone" => matches!(typ, Some(UserAttrConfigTyp::VerifiedPhone)),
@@ -104,10 +104,10 @@ impl AttrVerifyChannels {
 
     /// All channels that exist and are able to deliver to the attribute, whether or not they
     /// are linked yet.
-    pub async fn candidates(attr: &str, typ: Option<UserAttrConfigTyp>) -> Vec<MessageChannel> {
+    pub fn candidates(attr: &str, typ: Option<&UserAttrConfigTyp>) -> Vec<MessageChannel> {
         settings::all_channels()
             .into_iter()
-            .filter(|ch| Self::compatible(&settings::channel(ch).recipient, attr, typ.clone()))
+            .filter(|ch| Self::compatible(&settings::channel(ch).recipient, attr, typ))
             .collect()
     }
 
@@ -130,12 +130,12 @@ impl AttrVerifyChannels {
             let c = c.trim().to_string();
             let ch = c
                 .parse::<MessageChannel>()
-                .map_err(|_| bad(format!("invalid channel '{c}'")))?;
+                .map_err(|()| bad(format!("invalid channel '{c}'")))?;
             if !settings::all_channels().contains(&ch) {
                 return Err(bad(format!("unknown channel '{c}'")));
             }
             let recipient = settings::channel(&ch).recipient;
-            if !Self::compatible(&recipient, attr, cfg.typ.clone()) {
+            if !Self::compatible(&recipient, attr, cfg.typ.as_ref()) {
                 return Err(bad(format!(
                     "The channel '{c}' delivers to '{recipient}' and cannot verify '{attr}'"
                 )));
@@ -154,10 +154,10 @@ impl AttrVerifyChannels {
             }
         } else {
             let joined = clean.join(",");
-            let sql = r#"
+            let sql = r"
 INSERT INTO attr_verify_channels (attr_name, channels)
 VALUES ($1, $2)
-ON CONFLICT (attr_name) DO UPDATE SET channels = $2"#;
+ON CONFLICT (attr_name) DO UPDATE SET channels = $2";
             if is_hiqlite() {
                 DB::hql().execute(sql, params!(attr, joined)).await?;
             } else {
@@ -220,32 +220,32 @@ mod tests {
         assert!(AttrVerifyChannels::compatible(
             "email",
             "x",
-            Some(VerifiedEmail)
+            Some(&VerifiedEmail)
         ));
         assert!(!AttrVerifyChannels::compatible(
             "email",
             "x",
-            Some(VerifiedPhone)
+            Some(&VerifiedPhone)
         ));
         assert!(AttrVerifyChannels::compatible(
             "phone",
             "x",
-            Some(VerifiedPhone)
+            Some(&VerifiedPhone)
         ));
         assert!(AttrVerifyChannels::compatible(
             "attr:wa",
             "wa",
-            Some(Verified)
+            Some(&Verified)
         ));
         assert!(!AttrVerifyChannels::compatible(
             "attr:wa",
             "other",
-            Some(Verified)
+            Some(&Verified)
         ));
         assert!(!AttrVerifyChannels::compatible(
             "phone",
             "wa",
-            Some(Verified)
+            Some(&Verified)
         ));
     }
 }

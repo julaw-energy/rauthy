@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the book into static/book/ so that `cargo build` embeds it and Rauthy serves it at
-# /auth/v1/book/. Needs `mdbook` (0.4.x) and `mdbook-admonish`:
-#   cargo install mdbook@0.4.52 mdbook-admonish --locked
+# /auth/v1/book/. Needs `mdbook` 0.5 (the boxes are its native `> [!NOTE]` blocks):
+#   cargo install mdbook@0.5.4 --locked
 # Text files are gzip-compressed (the server sends them with Content-Encoding: gzip), legacy font
 # formats are dropped (the print page stays, the print button needs it), so the book adds only a few MB to the binary.
 set -euo pipefail

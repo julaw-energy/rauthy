@@ -1,4 +1,6 @@
-use crate::token_set::{AuthCodeFlow, AuthTime, DeviceCodeFlow, TokenNonce, TokenScopes, TokenSet};
+use crate::token_set::{
+    AuthCodeFlow, AuthTime, ConsentCheck, DeviceCodeFlow, TokenNonce, TokenScopes, TokenSet,
+};
 use actix_web::HttpResponse;
 use chrono::Utc;
 use rauthy_api_types::oidc::{OAuth2ErrorResponse, OAuth2ErrorTypeResponse, TokenRequest};
@@ -18,24 +20,18 @@ use tracing::{debug, error, warn};
 /// Return a [TokenSet](crate::models::response::TokenSet) for the `device_code` flow
 #[tracing::instrument(skip_all, fields(client_id = payload.client_id))]
 pub async fn grant_type_device_code(peer_ip: IpAddr, payload: TokenRequest) -> HttpResponse {
-    let device_code = match &payload.device_code {
-        None => {
-            return HttpResponse::BadRequest().json(OAuth2ErrorResponse {
-                error: OAuth2ErrorTypeResponse::InvalidRequest,
-                error_description: Some(Cow::from("`device_code` is missing")),
-            });
-        }
-        Some(dc) => dc,
+    let Some(device_code) = &payload.device_code else {
+        return HttpResponse::BadRequest().json(OAuth2ErrorResponse {
+            error: OAuth2ErrorTypeResponse::InvalidRequest,
+            error_description: Some(Cow::from("`device_code` is missing")),
+        });
     };
 
-    let mut code = match DeviceAuthCode::find_by_device_code(device_code).await {
-        Ok(Some(code)) => code,
-        Ok(None) | Err(_) => {
-            return HttpResponse::BadRequest().json(OAuth2ErrorResponse {
-                error: OAuth2ErrorTypeResponse::ExpiredToken,
-                error_description: Some(Cow::from("invalid `device_code` or request has expired")),
-            });
-        }
+    let Ok(Some(mut code)) = DeviceAuthCode::find_by_device_code(device_code).await else {
+        return HttpResponse::BadRequest().json(OAuth2ErrorResponse {
+            error: OAuth2ErrorTypeResponse::ExpiredToken,
+            error_description: Some(Cow::from("invalid `device_code` or request has expired")),
+        });
     };
 
     if Some(code.client_id.as_str()) != payload.client_id.as_deref() {
@@ -59,12 +55,12 @@ pub async fn grant_type_device_code(peer_ip: IpAddr, payload: TokenRequest) -> H
         // TODO compare to live-secret because of graceful secret migration
         code.client_secret
             .as_ref()
-            .map(|s| s.as_bytes())
+            .map(String::as_bytes)
             .unwrap_or_default(),
         payload
             .client_secret
             .as_ref()
-            .map(|s| s.as_bytes())
+            .map(String::as_bytes)
             .unwrap_or_default(),
     ) {
         return HttpResponse::BadRequest().json(OAuth2ErrorResponse {
@@ -115,10 +111,9 @@ pub async fn grant_type_device_code(peer_ip: IpAddr, payload: TokenRequest) -> H
                 error,
                 error_description: Some(error_description),
             });
-        } else {
-            error = OAuth2ErrorTypeResponse::SlowDown;
-            error_description = Cow::from("must respect the poll interval");
         }
+        error = OAuth2ErrorTypeResponse::SlowDown;
+        error_description = Cow::from("must respect the poll interval");
     }
 
     // check validation
@@ -161,8 +156,8 @@ pub async fn grant_type_device_code(peer_ip: IpAddr, payload: TokenRequest) -> H
         // `force_mfa` is checked in `post_device_verify`, where the approving session is known.
         let access: Result<(), ErrorResponse> = user
             .check_enabled()
-            .and_then(|_| user.check_expired())
-            .and_then(|_| client.validate_user_groups(&user));
+            .and_then(|()| user.check_expired())
+            .and_then(|()| client.validate_user_groups(&user));
         if let Err(err) = access {
             if let Err(err) = code.delete().await {
                 error!(?err, "deleting DeviceAuthCode");
@@ -173,18 +168,7 @@ pub async fn grant_type_device_code(peer_ip: IpAddr, payload: TokenRequest) -> H
             });
         }
 
-        let access_exp = now.add(chrono::Duration::seconds(
-            client.access_token_lifetime as i64,
-        ));
-        let refresh_exp = if client.allow_refresh_token() {
-            Some(
-                access_exp
-                    .add(RauthyConfig::get().vars.device_grant.refresh_token_lifetime)
-                    .timestamp(),
-            )
-        } else {
-            None
-        };
+        let (access_exp, refresh_exp) = DeviceEntity::expiries(&client, now);
 
         // Claim immediately before issuing tokens.
         let code: DeviceAuthCode = match DeviceAuthCode::find(code.user_code().to_string()).await {
@@ -212,7 +196,7 @@ pub async fn grant_type_device_code(peer_ip: IpAddr, payload: TokenRequest) -> H
             client_id: code.client_id,
             user_id: Some(user.id.clone()),
             created: now.timestamp(),
-            access_exp: access_exp.timestamp(),
+            access_exp,
             refresh_exp,
             peer_ip: peer_ip.to_string(),
             // The very first name will just always be the id.
@@ -251,6 +235,8 @@ pub async fn grant_type_device_code(peer_ip: IpAddr, payload: TokenRequest) -> H
             code.resource,
             AuthCodeFlow::No,
             DeviceCodeFlow::Yes(id),
+            // no consent step
+            ConsentCheck::Exempt,
         )
         .await
         {

@@ -42,17 +42,17 @@ impl EventReadState {
     /// Moves the marker forward to `read_until`, never back. Returns the marker after the update.
     pub async fn advance(user_id: &str, read_until: i64) -> Result<i64, ErrorResponse> {
         if is_hiqlite() {
-            let sql = r#"
+            let sql = r"
 INSERT INTO event_read_state (user_id, read_until)
 VALUES ($1, $2)
-ON CONFLICT (user_id) DO UPDATE SET read_until = MAX(read_until, excluded.read_until)"#;
+ON CONFLICT (user_id) DO UPDATE SET read_until = MAX(read_until, excluded.read_until)";
             DB::hql().execute(sql, params!(user_id, read_until)).await?;
         } else {
-            let sql = r#"
+            let sql = r"
 INSERT INTO event_read_state (user_id, read_until)
 VALUES ($1, $2)
 ON CONFLICT (user_id) DO UPDATE
-SET read_until = GREATEST(event_read_state.read_until, EXCLUDED.read_until)"#;
+SET read_until = GREATEST(event_read_state.read_until, EXCLUDED.read_until)";
             DB::pg_execute(sql, &[&user_id, &read_until]).await?;
         }
         Self::find(user_id).await

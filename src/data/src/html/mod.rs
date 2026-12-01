@@ -1,12 +1,13 @@
 use crate::database::{Cache, DB};
 use crate::entity::auth_providers::AuthProviderTemplate;
+use crate::entity::clients::Client;
 use crate::entity::logos::{Logo, LogoType};
 use crate::html::templates::{
     AccountHtml, AdminApiKeysHtml, AdminAttributesHtml, AdminBlacklistHtml, AdminClientsHtml,
     AdminConfigArgon2Html, AdminConfigBackupsHtml, AdminConfigChannelsHtml, AdminConfigEmailHtml,
     AdminConfigEncryptionHtml, AdminConfigGeneralHtml, AdminConfigJwksHtml,
     AdminConfigLifetimesHtml, AdminConfigNewUsersHtml, AdminConfigPolicyHtml,
-    AdminConfigStaticHtml, AdminConfigTemplatesHtml, AdminConfigUserFieldsHtml, AdminEventsHtml,
+    AdminConfigStaticHtml, AdminConfigTemplatesHtml, AdminConfigToSHtml, AdminConfigUserFieldsHtml, AdminEventsHtml,
     AdminGroupsHtml, AdminHtml, AdminKVHtml, AdminPAMHtml, AdminRolesHtml, AdminScopesHtml,
     AdminSessionsHtml, AdminUsersHtml, DeviceHtml, FedCMHtml, HtmlTemplate, IndexHtml, LogoutHtml,
     ProviderCallbackHtml, ProvidersHtml, UserPasswordResetHtml, UserRegisterHtml,
@@ -58,6 +59,7 @@ pub enum HtmlCached {
     ConfigTemplates,
     ConfigStatic,
     ConfigNewUsers,
+    ConfigToS,
     Device,
     Docs,
     FedCM,
@@ -100,6 +102,7 @@ impl HtmlCached {
             Self::ConfigTemplates => "cfg_templates",
             Self::ConfigStatic => "cfg_static",
             Self::ConfigNewUsers => "cfg_new_users",
+            Self::ConfigToS => "cfg_tos",
             Self::Device => "device",
             Self::Docs => "docs",
             Self::FedCM => "fed_cm",
@@ -111,7 +114,7 @@ impl HtmlCached {
     }
 
     #[inline]
-    fn cache_key(&self, lang: &Language, encoding: &str) -> String {
+    fn cache_key(&self, lang: Language, encoding: &str) -> String {
         format!("{}_{}_{encoding}", self.as_str(), lang.as_str())
     }
 
@@ -141,7 +144,7 @@ impl HtmlCached {
         debug!(language = ?lang);
         let cache_key = if with_cache {
             if let Some(bytes) = DB::hql()
-                .get_bytes(Cache::Html, self.cache_key(&lang, encoding))
+                .get_bytes(Cache::Html, self.cache_key(lang, encoding))
                 .await?
             {
                 return Ok(HttpResponse::Ok()
@@ -150,7 +153,7 @@ impl HtmlCached {
                     .insert_header(HEADER_HTML)
                     .body(bytes));
             }
-            self.cache_key(&lang, encoding)
+            self.cache_key(lang, encoding)
         } else {
             String::default()
         };
@@ -198,6 +201,7 @@ impl HtmlCached {
             Self::ConfigTemplates => AdminConfigTemplatesHtml::build(&lang, theme_ts),
             Self::ConfigStatic => AdminConfigStaticHtml::build(&lang, theme_ts),
             Self::ConfigNewUsers => AdminConfigNewUsersHtml::build(&lang, theme_ts),
+            Self::ConfigToS => AdminConfigToSHtml::build(&lang, theme_ts),
             Self::Device => DeviceHtml::build(&lang, theme_ts),
             Self::Docs => AdminDocsHtml::build(&lang, theme_ts),
             Self::FedCM => FedCMHtml::build(&lang, theme_ts),
@@ -209,7 +213,16 @@ impl HtmlCached {
             }
             Self::UserRegistration => {
                 let providers = AuthProviderTemplate::get_all_json_template().await?;
-                UserRegisterHtml::build(&lang, theme_ts, HtmlTemplate::AuthProviders(providers))
+                // named by the consent block of a registration with a login
+                let client_name = Client::find("rauthy".to_string()).await?.name;
+                let acc_init = HtmlTemplate::reg_acc_init_immediate().await?;
+                UserRegisterHtml::build(
+                    &lang,
+                    theme_ts,
+                    acc_init,
+                    HtmlTemplate::AuthProviders(providers),
+                    client_name.unwrap_or_default(),
+                )
             }
         };
 

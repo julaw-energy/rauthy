@@ -33,6 +33,7 @@ use crate::message_templates::fill;
 use crate::rauthy_config::{RauthyConfig, t_str, t_table};
 use crate::settings::EffectiveSmtp;
 use chrono::Utc;
+use std::fmt::Write as _;
 use rauthy_api_types::email_jobs::MessageChannel;
 use rauthy_common::utils::get_rand;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
@@ -393,7 +394,7 @@ pub async fn deliver(
         // the default mailer, queued like every other system email
         return send_email_to(&to, &user.email_recipient_name(), subject, text)
             .await
-            .map(|_| Delivery::default());
+            .map(|()| Delivery::default());
     }
 
     let msg = ChannelMessage::new(
@@ -534,7 +535,7 @@ fn percent_encode(s: &str) -> String {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
             out.push(b as char);
         } else {
-            out.push_str(&format!("%{b:02X}"));
+            let _ = write!(out, "%{b:02X}");
         }
     }
     out
@@ -547,27 +548,24 @@ fn set_path(root: &mut Value, path: &str, value: Value) {
     let segs: Vec<&str> = path.split('.').collect();
     let mut cur = root;
     for (i, seg) in segs.iter().enumerate() {
-        match seg.parse::<usize>() {
-            Ok(n) => {
-                if !cur.is_array() {
-                    *cur = Value::Array(Vec::new());
-                }
-                let arr = cur.as_array_mut().expect("array");
-                while arr.len() <= n {
-                    arr.push(Value::Null);
-                }
-                cur = &mut arr[n];
+        if let Ok(n) = seg.parse::<usize>() {
+            if !cur.is_array() {
+                *cur = Value::Array(Vec::new());
             }
-            Err(_) => {
-                if !cur.is_object() {
-                    *cur = Value::Object(Default::default());
-                }
-                cur = cur
-                    .as_object_mut()
-                    .expect("object")
-                    .entry(seg.to_string())
-                    .or_insert(Value::Null);
+            let arr = cur.as_array_mut().expect("array");
+            while arr.len() <= n {
+                arr.push(Value::Null);
             }
+            cur = &mut arr[n];
+        } else {
+            if !cur.is_object() {
+                *cur = Value::Object(serde_json::Map::default());
+            }
+            cur = cur
+                .as_object_mut()
+                .expect("object")
+                .entry(seg.to_string())
+                .or_insert(Value::Null);
         }
         if i == segs.len() - 1 {
             *cur = value.take().unwrap_or(Value::Null);
@@ -632,7 +630,7 @@ fn http_request(
                 set_path(&mut root, &kv.name, Value::String(value_of(kv)));
             }
             if root.is_null() {
-                root = Value::Object(Default::default());
+                root = Value::Object(serde_json::Map::default());
             }
             if !has_content_type {
                 req = req.header("content-type", "application/json");

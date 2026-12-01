@@ -63,26 +63,26 @@ fn next_count(last_activity: i64, prev_last_sent: Option<i64>, prev_count: Optio
 /// the last one (a new round). Params: lower, cutoff, enabled, now. Needs `users_last_activity_idx`.
 ///
 /// Hiqlite binds the placeholders by the order they appear in: keep them in ascending order.
-const NEW_ROUND: &str = r#"
+const NEW_ROUND: &str = r"
 FROM users u
 LEFT JOIN inactivity_reminders r ON r.user_id = u.id
 WHERE COALESCE(u.last_login, u.created_at) BETWEEN $1 AND $2
   AND u.enabled = $3
   AND (u.user_expires IS NULL OR u.user_expires > $4)
-  AND (r.user_id IS NULL OR r.last_sent < COALESCE(u.last_login, u.created_at))"#;
+  AND (r.user_id IS NULL OR r.last_sent < COALESCE(u.last_login, u.created_at))";
 
 /// Users in a running round whose next reminder is due. Params: max, cutoff, enabled, now. Needs
 /// `inactivity_reminders_due_idx`: users with all their reminders sent are skipped by the index.
 ///
 /// Hiqlite binds the placeholders by the order they appear in: keep them in ascending order.
-const NEXT_IN_ROUND: &str = r#"
+const NEXT_IN_ROUND: &str = r"
 FROM inactivity_reminders r
 JOIN users u ON u.id = r.user_id
 WHERE r.sent_count < $1
   AND r.last_sent <= $2
   AND r.last_sent >= COALESCE(u.last_login, u.created_at)
   AND u.enabled = $3
-  AND (u.user_expires IS NULL OR u.user_expires > $4)"#;
+  AND (u.user_expires IS NULL OR u.user_expires > $4)";
 
 /// How far back the regular run looks for users who just became inactive. Longer than the time
 /// between two runs, so a pause (a restart, an outage) loses nobody. The daily full run catches
@@ -103,15 +103,15 @@ impl InactivityReminders {
         full: bool,
     ) -> Result<Vec<DueUser>, ErrorResponse> {
         let now = Utc::now().timestamp();
-        let cutoff = now - s.after_days as i64 * DAY;
-        let max = s.max_reminders as i64;
+        let cutoff = now - i64::from(s.after_days) * DAY;
+        let max = i64::from(s.max_reminders);
         let lower = if full { 0 } else { cutoff - RECENT_WINDOW };
 
-        let cols = r#"
+        let cols = r"
 SELECT u.id AS user_id,
        COALESCE(u.last_login, u.created_at) AS last_activity,
        r.last_sent AS prev_last_sent,
-       r.sent_count AS prev_count"#;
+       r.sent_count AS prev_count";
 
         let next_sql = format!("{cols}{NEXT_IN_ROUND}\nORDER BY r.last_sent ASC\nLIMIT $5");
         let mut due: Vec<DueUser> = if is_hiqlite() {
@@ -145,8 +145,8 @@ SELECT u.id AS user_id,
         }
 
         let now = Utc::now().timestamp();
-        let cutoff = now - s.after_days as i64 * DAY;
-        let max = s.max_reminders as i64;
+        let cutoff = now - i64::from(s.after_days) * DAY;
+        let max = i64::from(s.max_reminders);
 
         let next_sql = format!("SELECT COUNT(*) AS n {NEXT_IN_ROUND}");
         let new_sql = format!("SELECT COUNT(*) AS n {NEW_ROUND}");
@@ -166,16 +166,16 @@ SELECT u.id AS user_id,
             )
         };
         let n = |v: &[Count]| v.first().map(|c| c.n).unwrap_or_default().max(0);
-        Ok((n(&next) + n(&new)).min(u32::MAX as i64) as u32)
+        Ok((n(&next) + n(&new)).min(i64::from(u32::MAX)) as u32)
     }
 
     /// Remembers that the reminder was sent
     pub async fn record_sent(user_id: &str, count: i64) -> Result<(), ErrorResponse> {
         let now = Utc::now().timestamp();
-        let sql = r#"
+        let sql = r"
 INSERT INTO inactivity_reminders (user_id, last_sent, sent_count)
 VALUES ($1, $2, $3)
-ON CONFLICT (user_id) DO UPDATE SET last_sent = $2, sent_count = $3"#;
+ON CONFLICT (user_id) DO UPDATE SET last_sent = $2, sent_count = $3";
         if is_hiqlite() {
             DB::hql().execute(sql, params!(user_id, now, count)).await?;
         } else {

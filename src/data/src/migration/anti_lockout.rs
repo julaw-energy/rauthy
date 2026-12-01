@@ -65,11 +65,14 @@ pub async fn anti_lockout() -> Result<(), ErrorResponse> {
         claims_at_root: false,
         allowed_resources: None,
         default_aud: None,
+        actor_same_client: false,
         created_micros: cl.created_micros,
+        consent: cl.consent,
     };
     debug!(client = ?rauthy, "Rauthy client anti-lockout");
 
-    // we are using a txn here to be able to re-use the already written update queries for the client
+    // we are using a txn here to be able to re-use the already written update queries for the
+    // client
     if is_hiqlite() {
         let mut txn = Vec::with_capacity(1);
         rauthy.save_txn_append(&mut txn);

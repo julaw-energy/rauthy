@@ -392,8 +392,8 @@ fn actual_from_json(bytes: &[u8]) -> Actual {
     }
 }
 
-fn opt_text(v: &Option<String>) -> Actual {
-    v.as_ref()
+fn opt_text(v: Option<&String>) -> Actual {
+    v
         .map(|s| Actual::Text(s.clone()))
         .unwrap_or(Actual::Missing)
 }
@@ -532,10 +532,10 @@ impl ClientAccessRules {
             }
         } else {
             let json = serde_json::to_string(&rules)?;
-            let sql = r#"
+            let sql = r"
 INSERT INTO client_access_rules (client_id, rules)
 VALUES ($1, $2)
-ON CONFLICT (client_id) DO UPDATE SET rules = $2"#;
+ON CONFLICT (client_id) DO UPDATE SET rules = $2";
             if is_hiqlite() {
                 DB::hql().execute(sql, params!(client_id, json)).await?;
             } else {
@@ -593,26 +593,26 @@ ON CONFLICT (client_id) DO UPDATE SET rules = $2"#;
         let get = |field: &str| -> Actual {
             match field {
                 "given_name" => Actual::Text(user.given_name.clone()),
-                "family_name" => opt_text(&user.family_name),
+                "family_name" => opt_text(user.family_name.as_ref()),
                 "email" => Actual::Text(user.email.clone()),
                 "email_verified" => Actual::Bool(user.email_verified),
                 "roles" => csv_list(&user.roles),
                 "groups" => csv_list(user.groups.as_deref().unwrap_or_default()),
-                "preferred_username" => opt_text(&uv.preferred_username),
-                "birthdate" => opt_text(&uv.birthdate),
+                "preferred_username" => opt_text(uv.preferred_username.as_ref()),
+                "birthdate" => opt_text(uv.birthdate.as_ref()),
                 "age" => uv
                     .birthdate
                     .as_deref()
                     .and_then(|b| age_on(b, today))
                     .map(|a| Actual::Text(a.to_string()))
                     .unwrap_or(Actual::Missing),
-                "gender" => opt_text(&uv.gender),
-                "tz" => opt_text(&uv.tz),
-                "phone" => opt_text(&uv.phone),
-                "street" => opt_text(&uv.street),
-                "zip" => opt_text(&uv.zip),
-                "city" => opt_text(&uv.city),
-                "country" => opt_text(&uv.country),
+                "gender" => opt_text(uv.gender.as_ref()),
+                "tz" => opt_text(uv.tz.as_ref()),
+                "phone" => opt_text(uv.phone.as_ref()),
+                "street" => opt_text(uv.street.as_ref()),
+                "zip" => opt_text(uv.zip.as_ref()),
+                "city" => opt_text(uv.city.as_ref()),
+                "country" => opt_text(uv.country.as_ref()),
                 other => other
                     .strip_prefix("attr:")
                     .and_then(|name| attrs.iter().find(|a| a.key == name))
@@ -652,7 +652,10 @@ fn message_for(rule: &ClientAccessRule) -> String {
 }
 
 /// Checks a list of rules before it is saved
-pub fn validate(rules: &[ClientAccessRule], attrs: &HashSet<String>) -> Result<(), String> {
+pub fn validate<S: std::hash::BuildHasher>(
+    rules: &[ClientAccessRule],
+    attrs: &HashSet<String, S>,
+) -> Result<(), String> {
     if rules.len() > MAX_RULES {
         return Err(format!("A client can have at most {MAX_RULES} rules"));
     }
@@ -691,6 +694,7 @@ mod tests {
         }
     }
 
+    #[allow(clippy::needless_pass_by_value)]
     fn run(op: &str, actual: Actual, value: Option<Value>) -> bool {
         let (op, expected) = compile(&rule("x", op, value)).expect("rule compiles");
         holds(op, &actual, &expected)

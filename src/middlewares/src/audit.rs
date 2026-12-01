@@ -211,7 +211,7 @@ pub fn audited(path: &str) -> bool {
                         | "webauthn_start"
                         | "webauthn_finish"
                 )
-            ) && !(segs.get(2) == Some(&"webauthn") && segs.get(3) == Some(&"auth"))
+            ) && (segs.get(2) != Some(&"webauthn") || segs.get(3) != Some(&"auth"))
                 && segs.get(2) != Some(&"mfa_token")
         }
         "tos" => !matches!(last, "accept" | "deny"),
@@ -232,7 +232,7 @@ fn target_of(path: &str, param: Option<String>) -> (String, Option<String>) {
     if creates && !is_named_settings(&typ) {
         return (typ, None);
     }
-    (typ, segs.get(1).map(|s| s.to_string()))
+    (typ, segs.get(1).map(std::string::ToString::to_string))
 }
 
 fn is_named_settings(typ: &str) -> bool {

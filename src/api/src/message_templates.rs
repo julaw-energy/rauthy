@@ -227,7 +227,7 @@ pub async fn post_template_test(
         }
         Kind::Message => {
             let channel = match payload.channel.as_deref().filter(|c| !c.is_empty()) {
-                Some(c) => c.parse::<MessageChannel>().map_err(|_| {
+                Some(c) => c.parse::<MessageChannel>().map_err(|()| {
                     ErrorResponse::new(ErrorResponseType::BadRequest, "Unknown channel")
                 })?,
                 None => MessageChannel::email(),

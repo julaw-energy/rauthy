@@ -36,12 +36,12 @@ impl AuditUser {
     pub async fn remember(user: &User) -> Result<(), ErrorResponse> {
         let uv = UserValues::find(&user.id).await?.unwrap_or_default();
         let now = Utc::now().timestamp();
-        let sql = r#"
+        let sql = r"
 INSERT INTO audit_users (id, email, given_name, family_name, preferred_username, phone, deleted_at, anonymized)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (id) DO UPDATE SET email = excluded.email, given_name = excluded.given_name,
     family_name = excluded.family_name, preferred_username = excluded.preferred_username,
-    phone = excluded.phone, deleted_at = excluded.deleted_at, anonymized = excluded.anonymized"#;
+    phone = excluded.phone, deleted_at = excluded.deleted_at, anonymized = excluded.anonymized";
         if is_hiqlite() {
             DB::hql()
                 .execute(
@@ -91,11 +91,11 @@ ON CONFLICT (id) DO UPDATE SET email = excluded.email, given_name = excluded.giv
         if Self::find(id).await?.is_none() {
             return Ok(false);
         }
-        let sql = r#"
+        let sql = r"
 UPDATE audit_users
 SET email = NULL, given_name = NULL, family_name = NULL, preferred_username = NULL, phone = NULL,
     anonymized = $1
-WHERE id = $2"#;
+WHERE id = $2";
         if is_hiqlite() {
             DB::hql().execute(sql, params!(true, id)).await?;
         } else {

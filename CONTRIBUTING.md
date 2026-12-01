@@ -11,10 +11,10 @@ This document should help you to contribute to Rauthy and setting up your local 
 - **Use safe Rust only**. All crates forbid the usage of unsafe code globally. We do not care about
   the very last tiny bit of performance in special places when we would give up memory safety for
   that. - **Stick to idiomatic Rust**. Stick to idiomatic Rust semantics and always use rust the
-  `cargo fmt`   for your code.
+  `cargo +nightly fmt` for your code.
 - **Use meaningful names**. For instance, a function that returns a `bool` should have a name like
-  `is_admin` or   `has_access`. All functions that do any database lookup currently use keywords
-  like `find`,   `create`, `update`, `save`   and `delete` and have their own `impl` block for the
+  `is_admin` or `has_access`. All functions that do any database lookup currently use keywords
+  like `find`, `create`, `update`, `save` and `delete` and have their own `impl` block for the
   structs to be "easily" interchangeable. Basically, you should have a general idea what a function
   does if you just read its name.
 - Simple and readable code is way better than making everything generic without a good reason just
@@ -22,15 +22,15 @@ This document should help you to contribute to Rauthy and setting up your local 
 - Any function that returns a `Result<_>` should return Rauthys custom `ErrorResponse` from
   `rauthy-common` as the error type. This decision was made instead of just simple `anyhow` error
   Strings for instance to actually make errors understandable by external code by using the `error`
-  field and by humans by using the   `message` field.
+  field and by humans by using the `message` field.
 
 ### Code Style
 
-For a uniform code style, this project makes use of `cargo fmt` for all Rust code, and `prettier`
-for all other frontend-related files. There is also a `.editorconfig`, if your editor can make use
-of it. If your IDE auto-formats code, make sure it uses `cargo fmt` for Rust code, the
-`frontend/.prettierrc` for the UI, and optionally the `.editorconfig`, even though the other 2
-should have you covered.
+For a uniform code style, this project makes use of `cargo +nightly fmt` for all Rust code, and
+`prettier` for all other frontend-related files. There is also a `.editorconfig`, if your editor
+can make use of it. If your IDE auto-formats code, make sure it uses `cargo +nightly fmt` for Rust
+code, the `frontend/.prettierrc` for the UI, and optionally the `.editorconfig`, even though the
+other 2 should have you covered.
 
 You can also use `just fmt` manually to make sure all code is formatted properly. Before submitting
 a PR ready for review, all code must be formatted.
@@ -141,6 +141,7 @@ always mentioned.
 > The default config is set up in a way that local development with a UI served on port `5173` will
 > work properly. If you want to work with pre-built HTML from the backend only, you probably need to
 > adjust:
+>
 > - `PUB_URL`
 > - `RP_ORIGIN`
 > - `DEV_MODE_PROVIDER_CALLBACK_URL`
@@ -322,7 +323,7 @@ time of writing). Basically in the block beginning with `templates: VarsTemplate
 #### Adding a new Language
 
 In the frontend, as mentioned before, just take a look at `frontend/src/i18n`. In the backend, the
-compiler is your best friend. If you update the `Language` enum in  `src/data/src/language.rs` with
+compiler is your best friend. If you update the `Language` enum in `src/data/src/language.rs` with
 a new value, the compiler will yell at you about all the locations that need an update. The code was
 written in a way that everywhere where you might need it, it will do a `match` on the `Language`
 `enum`. This way, you cannot forget to update anything.
@@ -415,11 +416,10 @@ If you don't have a registry available, you can also disable auto-push with for 
 
 ## Updating the Book
 
-You are welcome to update the documentation in the Rauthy book. You will need `mdbook` and
-`mdbook-admonish`. If you don't have them:
+You are welcome to update the documentation in the Rauthy book. You will need `mdbook` 0.5. If you
+don't have it:
 
-- `cargo install mdbook --version 0.4.52`
-- `cargo install mdbook-admonish`
+- `cargo install mdbook --version 0.5.4`
 
 Once installed:
 
@@ -429,9 +429,29 @@ Once installed:
 You can then update the `*.md` files in `book/src`. It should be pretty self-explanatory.
 `just build-docs` will rebuild them and make them available on GitHub after merging.
 
-> NOTE: `mdbook-admonish` was not updated to `modbook-0.5` yet. To be able to build the book, you
-> need to use `mdbook-0.4` for now. There is an open issue about the migration in the
-> `mdbook-admonish` repo.
+> [!NOTE]
+> Callouts are native `mdbook` admonitions, written as a blockquote with the tag on its own first
+> line:
+>
+> ```md
+> > [!NOTE]
+> > General information or additional context.
+>
+> > [!TIP]
+> > A helpful suggestion or best practice.
+>
+> > [!IMPORTANT]
+> > Key information that shouldn't be missed.
+>
+> > [!WARNING]
+> > Critical information that highlights a potential risk.
+>
+> > [!CAUTION]
+> > Information about potential issues that require caution.
+> ```
+>
+> The tag is case-sensitive, and anything appended to it is rendered as body text. There are no
+> custom titles, so a headline for a callout is a bold first line inside the block.
 
 ## Before Submitting a PR
 

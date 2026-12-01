@@ -14,7 +14,7 @@ use askama::Template;
 use chrono::Utc;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 
-fn render_err(e: askama::Error) -> ErrorResponse {
+fn render_err(e: &askama::Error) -> ErrorResponse {
     ErrorResponse::new(
         ErrorResponseType::BadRequest,
         format!("The template cannot be rendered: {e}"),
@@ -42,7 +42,7 @@ pub fn render(
         "password_new" | "password_reset" => {
             let is_new = id == "password_new";
             let link = format!("{issuer}users/{}/reset/sample?type=password_reset", user.id);
-            let exp = email_ts_prettify(Utc::now().timestamp() + 1800, lang, None);
+            let exp = email_ts_prettify(Utc::now().timestamp() + 1800, *lang, None);
             let request_new = if is_new {
                 String::new()
             } else {
@@ -71,7 +71,7 @@ pub fn render(
                 link_request_new: &request_new,
             }
             .render()
-            .map_err(render_err)?;
+            .map_err(|e| render_err(&e))?;
             let html = EMailResetHtml {
                 lang: lang_str,
                 theme_vars,
@@ -89,7 +89,7 @@ pub fn render(
                 button_text_request_new: &button_new,
             }
             .render()
-            .map_err(render_err)?;
+            .map_err(|e| render_err(&e))?;
             Ok((subject, text, html))
         }
         "email_registered_already" => {
@@ -103,7 +103,7 @@ pub fn render(
                 footer: &footer,
             }
             .render()
-            .map_err(render_err)?;
+            .map_err(|e| render_err(&e))?;
             let html = EmailRegisteredAlreadyHtml {
                 lang: lang_str,
                 theme_vars,
@@ -115,7 +115,7 @@ pub fn render(
                 button_text_request_new: &button_new,
             }
             .render()
-            .map_err(render_err)?;
+            .map_err(|e| render_err(&e))?;
             Ok((subject, text, html))
         }
         "email_otp" => {
@@ -126,7 +126,7 @@ pub fn render(
                 text: &text_opt,
             }
             .render()
-            .map_err(render_err)?;
+            .map_err(|e| render_err(&e))?;
             let html = EmailOtpHtml {
                 lang: lang_str,
                 theme_vars,
@@ -136,7 +136,7 @@ pub fn render(
                 text: &text_opt,
             }
             .render()
-            .map_err(render_err)?;
+            .map_err(|e| render_err(&e))?;
             Ok((subject, text, html))
         }
         other => Err(ErrorResponse::new(

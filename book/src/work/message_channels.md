@@ -39,10 +39,9 @@ api_key = "signing secret"
 The same values exist as environment variables, `CHANNEL_<EMAIL|SMS>_<DRIVER|URL|API_KEY>`.
 See [Settings in the Database](../config/settings_db.md) for how file values and the UI interact.
 
-```admonish note
-The `notifyd` driver has been removed. Use `webhook` (or `http`). A channel stored with `notifyd` stays disabled until
-you choose a new driver.
-```
+> [!NOTE]
+> The `notifyd` driver has been removed. Use `webhook` (or `http`). A channel stored with `notifyd` stays disabled until
+> you choose a new driver.
 
 ## System Emails Follow the Email Channel
 
@@ -141,9 +140,8 @@ channels at it and watch the codes and bulk messages arrive.
 VIEW_TOKEN=change-me SIGNING_SECRET=... SMTP_PORT=2525 python3 tools/channel-sink/sink.py
 ```
 
-```admonish warning
-Verification codes are shown in clear text. Always set `VIEW_TOKEN`, and never use the sink for real users.
-```
+> [!WARNING]
+> Verification codes are shown in clear text. Always set `VIEW_TOKEN`, and never use the sink for real users.
 
 See `tools/channel-sink/README.md` for the Rauthy settings to use against it.
 

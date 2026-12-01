@@ -131,10 +131,10 @@ impl UserValues {
         if let Some(name) = &preferred_username {
             Self::check_preferred_username(name)?;
         }
-        let sql = r#"
+        let sql = r"
 INSERT INTO
 users_values (id, birthdate, gender, phone, street, zip, city, country, preferred_username, tz)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"#;
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)";
 
         if is_hiqlite() {
             DB::hql()
@@ -255,13 +255,13 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"#;
     ) -> Result<Option<Self>, ErrorResponse> {
         crate::entity::audit_log::refuse_system_user_id(&user_id)?;
         let idx = Self::cache_idx(&user_id);
-        let sql = r#"
+        let sql = r"
 INSERT INTO
 users_values (id, birthdate, gender, phone, street, zip, city, country, tz)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT(id) DO UPDATE
 SET birthdate = $2, gender = $3, phone = $4, street = $5, zip = $6, city = $7, country = $8, tz = $9
-RETURNING *"#;
+RETURNING *";
 
         let values: Self = if is_hiqlite() {
             DB::hql()
@@ -316,13 +316,13 @@ RETURNING *"#;
             Self::check_preferred_username(&preferred_username)?;
         }
         let idx = Self::cache_idx(&user_id);
-        let sql = r#"
+        let sql = r"
 INSERT INTO
 users_values (id, preferred_username)
 VALUES ($1, $2)
 ON CONFLICT(id) DO UPDATE
 SET preferred_username = $2
-RETURNING *"#;
+RETURNING *";
 
         let values: Self = if is_hiqlite() {
             DB::hql()
@@ -372,7 +372,7 @@ RETURNING *"#;
             DB::pg_execute(sql, &[&user_id]).await?;
         }
 
-        DB::hql().delete(Cache::User, cache_idx).await?;
+        DB::cache_delete_delayed([(Cache::User, Some(cache_idx))]).await?;
 
         Ok(())
     }
@@ -380,11 +380,11 @@ RETURNING *"#;
     pub async fn delete_preferred_username(user_id: String) -> Result<(), ErrorResponse> {
         crate::entity::audit_log::refuse_system_user_id(&user_id)?;
         let idx = Self::cache_idx(&user_id);
-        let sql = r#"
+        let sql = r"
 UPDATE users_values
 SET preferred_username = null
 WHERE id = $1
-RETURNING *"#;
+RETURNING *";
 
         let values: Self = if is_hiqlite() {
             DB::hql()

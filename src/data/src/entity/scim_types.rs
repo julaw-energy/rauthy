@@ -59,7 +59,7 @@ impl ScimAddress {
         }
 
         if let Some(zip) = &values.zip {
-            slf.postal_code = Some(zip.to_string());
+            slf.postal_code = Some(zip.clone());
 
             if let Some(city) = &values.city {
                 slf.locality = Some(city.clone());
@@ -162,7 +162,7 @@ impl Default for ScimUser {
             id: None,
             external_id: None,
             user_name: String::default(),
-            name: Default::default(),
+            name: Option::default(),
             display_name: None,
             preferred_language: None,
             locale: None,

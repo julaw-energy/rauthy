@@ -1,4 +1,3 @@
-use chrono::Utc;
 use rauthy_common::password_hasher::HashPassword;
 use rauthy_data::entity::client_access_rules::ClientAccessRules;
 use rauthy_data::entity::clients::Client;
@@ -34,12 +33,13 @@ pub async fn password_login(
     };
 
     match user.validate_password(password.clone()).await {
-        Ok(_) => {
-            // Very important to do these checks only AFTER a possibly existing password for the user was
-            // validated to never leak data. The errors of these 2 checks are forwarded to the UI for better
-            // UX, to inform the user about an issue with their account while their password was ok.
-            // This means we do the work for hashing the password even for a disabled user, but it leaks
-            // no data at all to someone who does not know the correct password.
+        Ok(()) => {
+            // Very important to do these checks only AFTER a possibly existing password for the
+            // user was validated to never leak data. The errors of these 2 checks are forwarded to
+            // the UI for better UX, to inform the user about an issue with their account while
+            // their password was ok. This means we do the work for hashing the password even for a
+            // disabled user, but it leaks no data at all to someone who does not know the correct
+            // password.
             user.check_enabled()?;
             user.check_expired()?;
 
@@ -47,21 +47,16 @@ pub async fn password_login(
             // the rules on the user's values, for every password login (the grant and LDAP binds)
             ClientAccessRules::validate_user(&user, &client.id).await?;
 
-            user.last_login = Some(Utc::now().timestamp());
-            user.last_failed_login = None;
-            user.failed_login_attempts = None;
-
             // check if the password hash should be upgraded
             let hash_uptodate = user.is_argon2_uptodate(&RauthyConfig::get().argon2_params)?;
             if !hash_uptodate {
                 info!("Updating Argon2ID params for user '{}'", &user.email);
                 let new_hash = HashPassword::hash_password(password).await?;
-                user.password = Some(new_hash);
+                user.save_login_success_with_rehash(&new_hash).await?;
             } else {
                 password.zeroize();
+                user.save_login_success().await?;
             }
-
-            user.save(None).await?;
 
             if client.is_dynamic() {
                 ClientDyn::update_used(&client.id).await?;
@@ -83,9 +78,7 @@ pub async fn password_login(
 
             password.zeroize();
 
-            user.last_failed_login = Some(Utc::now().timestamp());
-            user.failed_login_attempts = Some(&user.failed_login_attempts.unwrap_or(0) + 1);
-            user.save(None).await?;
+            user.save_login_failure().await?;
 
             *user_failed_logins = user.failed_login_attempts;
 

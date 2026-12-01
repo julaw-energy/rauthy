@@ -90,11 +90,11 @@ impl ContactVerification {
         let exp = now + CODE_TTL;
         let kind_s = kind;
 
-        let sql = r#"
+        let sql = r"
 INSERT INTO contact_verifications (user_id, kind, value, verified_at, code_hash, code_exp, attempts, last_sent)
 VALUES ($1, $2, $3, NULL, $4, $5, 0, $6)
 ON CONFLICT (user_id, kind)
-DO UPDATE SET value = $3, verified_at = NULL, code_hash = $4, code_exp = $5, attempts = 0, last_sent = $6"#;
+DO UPDATE SET value = $3, verified_at = NULL, code_hash = $4, code_exp = $5, attempts = 0, last_sent = $6";
 
         if is_hiqlite() {
             DB::hql()
@@ -140,10 +140,10 @@ DO UPDATE SET value = $3, verified_at = NULL, code_hash = $4, code_exp = $5, att
         );
 
         if ok {
-            let sql = r#"
+            let sql = r"
 UPDATE contact_verifications
 SET verified_at = $1, code_hash = NULL, code_exp = NULL, attempts = 0
-WHERE user_id = $2 AND kind = $3"#;
+WHERE user_id = $2 AND kind = $3";
             // keep the placeholders in order of appearance: hiqlite binds them positionally
             if is_hiqlite() {
                 DB::hql()
@@ -154,9 +154,9 @@ WHERE user_id = $2 AND kind = $3"#;
             }
             Ok(())
         } else {
-            let sql = r#"
+            let sql = r"
 UPDATE contact_verifications SET attempts = attempts + 1
-WHERE user_id = $1 AND kind = $2"#;
+WHERE user_id = $1 AND kind = $2";
             if is_hiqlite() {
                 DB::hql().execute(sql, params!(user_id, kind_s)).await?;
             } else {
@@ -176,11 +176,11 @@ WHERE user_id = $1 AND kind = $2"#;
         let kind_s = kind;
         if verified {
             let now = Utc::now().timestamp();
-            let sql = r#"
+            let sql = r"
 INSERT INTO contact_verifications (user_id, kind, value, verified_at, attempts, last_sent)
 VALUES ($1, $2, $3, $4, 0, 0)
 ON CONFLICT (user_id, kind)
-DO UPDATE SET value = $3, verified_at = $4, code_hash = NULL, code_exp = NULL, attempts = 0"#;
+DO UPDATE SET value = $3, verified_at = $4, code_hash = NULL, code_exp = NULL, attempts = 0";
             if is_hiqlite() {
                 DB::hql()
                     .execute(sql, params!(user_id, kind_s, value, now))

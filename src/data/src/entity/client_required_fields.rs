@@ -53,24 +53,21 @@ impl ClientRequiredFields {
     /// require nothing, and that is the answer to remember).
     pub async fn find(client_id: &str) -> Result<Vec<String>, ErrorResponse> {
         let idx = Self::cache_idx(client_id);
-        let joined: String = match DB::hql().get(Cache::App, idx.clone()).await? {
-            Some(cached) => cached,
-            None => {
-                let sql =
-                    "SELECT client_id, fields FROM client_required_fields WHERE client_id = $1";
-                let row: Option<ClientRequiredFieldsRow> = if is_hiqlite() {
-                    DB::hql()
-                        .query_map_optional(sql, params!(client_id))
-                        .await?
-                } else {
-                    DB::pg_query_opt(sql, &[&client_id]).await?
-                };
-                let joined = row.map(|r| r.fields).unwrap_or_default();
+        let joined: String = if let Some(cached) = DB::hql().get(Cache::App, idx.clone()).await? { cached } else {
+            let sql =
+                "SELECT client_id, fields FROM client_required_fields WHERE client_id = $1";
+            let row: Option<ClientRequiredFieldsRow> = if is_hiqlite() {
                 DB::hql()
-                    .put(Cache::App, idx, &joined, CACHE_TTL_APP)
-                    .await?;
-                joined
-            }
+                    .query_map_optional(sql, params!(client_id))
+                    .await?
+            } else {
+                DB::pg_query_opt(sql, &[&client_id]).await?
+            };
+            let joined = row.map(|r| r.fields).unwrap_or_default();
+            DB::hql()
+                .put(Cache::App, idx, &joined, CACHE_TTL_APP)
+                .await?;
+            joined
         };
 
         Ok(joined
@@ -110,10 +107,10 @@ impl ClientRequiredFields {
             }
         } else {
             let joined = clean.join(",");
-            let sql = r#"
+            let sql = r"
 INSERT INTO client_required_fields (client_id, fields)
 VALUES ($1, $2)
-ON CONFLICT (client_id) DO UPDATE SET fields = $2"#;
+ON CONFLICT (client_id) DO UPDATE SET fields = $2";
             if is_hiqlite() {
                 DB::hql().execute(sql, params!(client_id, joined)).await?;
             } else {

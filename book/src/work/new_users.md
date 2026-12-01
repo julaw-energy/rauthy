@@ -26,11 +26,10 @@ reminders in a row, until they log in again. A user who never logged in counts f
 | Days without a login | 30      | 1 - 3650   |
 | Reminders in a row   | 3       | 1 - 10     |
 
-```admonish warning
-It is **off** by default. When you turn it on, every user who has already been away for longer than the time is due at
-once. The page shows how many that are. They are reminded over the next hours, at most 100 per hour, so the mail server
-is not hit by one burst.
-```
+> [!WARNING]
+> It is **off** by default. When you turn it on, every user who has already been away for longer than the time is due at
+> once. The page shows how many that are. They are reminded over the next hours, at most 100 per hour, so the mail server
+> is not hit by one burst.
 
 The subject and the text can be changed. They can use `{{name}}`, `{{days}}` (the days since the last login), `{{link}}`
 (the account page of this Rauthy) and `{{app_name}}`; the subject cannot use the link. Unknown placeholders are refused

@@ -16,9 +16,8 @@ book/build-embed.sh
 This fills `static/book/`. If the folder is missing, Rauthy still builds and simply answers `404` on `/book/`.
 The embedded files are gzip-only, so a client that does not accept `gzip` gets `406`; all browsers do.
 
-```admonish note
-Use `mdbook` 0.4.x. The 0.5 series changed its config format and breaks the book's setup.
-```
+> [!NOTE]
+> Use `mdbook` 0.4.x. The 0.5 series changed its config format and breaks the book's setup.
 
 ## Your Own Service Name
 

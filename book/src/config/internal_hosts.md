@@ -34,10 +34,9 @@ the endpoints that a service calls move.
 Requests through the proxy carry the public host in their `Host` header (the proxy forwards it), so they get the usual
 document. That is how Rauthy tells the two apart; it looks at the raw `Host` header only, never at `X-Forwarded-Host`.
 
-```admonish note
-The same applies to the aliases `/.well-known/oauth-authorization-server` and its `/auth/v1` forms. The response has
-`Vary: Host`, because one URL answers differently by host.
-```
+> [!NOTE]
+> The same applies to the aliases `/.well-known/oauth-authorization-server` and its `/auth/v1` forms. The response has
+> `Vary: Host`, because one URL answers differently by host.
 
 ## Good to Know
 

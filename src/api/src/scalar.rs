@@ -14,7 +14,7 @@ const SCALAR_SCRIPT: &str =
 /// Nothing is bundled into the binary and nothing is kept in memory.
 #[get("/docs/")]
 pub async fn get_docs_root(principal: ReqPrincipal) -> Result<HttpResponse, ErrorResponse> {
-    scalar_page(&principal)
+    Ok(scalar_page(&principal))
 }
 
 /// The OpenAPI document Scalar reads. It is built per request, so it never stays in memory.
@@ -36,15 +36,15 @@ pub async fn get_openapi_doc(principal: ReqPrincipal) -> Result<HttpResponse, Er
     Ok(HttpResponse::Ok().content_type(APPLICATION_JSON).body(json))
 }
 
-fn scalar_page(principal: &ReqPrincipal) -> Result<HttpResponse, ErrorResponse> {
+fn scalar_page(principal: &ReqPrincipal) -> HttpResponse {
     let cfg = &RauthyConfig::get().vars.server;
     if !cfg.scalar_enable {
         warn!("Request for the Scalar UI but `scalar_enable` is set to `false`");
-        return Ok(HttpResponse::NotFound().finish());
+        return HttpResponse::NotFound().finish();
     }
     if !cfg.scalar_public && principal.validate_session_auth().is_err() {
         warn!("Public request for the Scalar UI but `scalar_public` is set to `false`");
-        return Ok(HttpResponse::Unauthorized().finish());
+        return HttpResponse::Unauthorized().finish();
     }
 
     let csp = [
@@ -82,19 +82,19 @@ fn scalar_page(principal: &ReqPrincipal) -> Result<HttpResponse, ErrorResponse> 
 </html>"#
     );
 
-    Ok(HttpResponse::Ok()
+    HttpResponse::Ok()
         .content_type("text/html; charset=utf-8")
         .insert_header((
             CONTENT_SECURITY_POLICY,
             HeaderValue::from_str(&csp).unwrap(),
         ))
-        .body(body))
+        .body(body)
 }
 
 /// Makes "Send request" work with the logged-in session, requests to this
 /// origin carry the session cookie, and mutating ones get the CSRF token the UI keeps in the
 /// browser. An API key is still possible, but not needed.
-const SCALAR_INIT_JS: &str = r#"(function () {
+const SCALAR_INIT_JS: &str = r"(function () {
     var orig = window.fetch.bind(window);
     function csrf() {
         try {
@@ -121,7 +121,7 @@ const SCALAR_INIT_JS: &str = r#"(function () {
         } catch (e) {}
         return orig(input, init);
     };
-})();"#;
+})();";
 
 #[get("/docs/scalar-init.js")]
 pub async fn get_scalar_init(principal: ReqPrincipal) -> Result<HttpResponse, ErrorResponse> {

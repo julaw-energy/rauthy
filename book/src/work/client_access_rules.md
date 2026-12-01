@@ -60,16 +60,15 @@ Examples, as they are shown in the UI:
 Numbers compare as numbers (`18` equals `18.0`), text without regard to case, and a list field (`roles`, `groups`, a list
 attribute) matches when **any** of its elements does.
 
-```admonish warning
-**A missing value never meets a rule**, except `is empty` and the negations `is not` and `is not one of`. "country is
-one of UG" does not let in a user who has no country. Rules deny by default, so a client that is restricted by country
-should also have the country in its [required user data](required_client_data.md): the user then fills it in and is not
-turned away for a field they never saw.
-
-A negation holds for nothing: a user **without groups** is not in `admin_group`, so "groups is not one of admin_group"
-lets them in, and "groups contains staff" does not. The same is true for every field, so "country is not one of RU" lets
-in a user who has no country. Add "country is set" if that user should be turned away.
-```
+> [!WARNING]
+> **A missing value never meets a rule**, except `is empty` and the negations `is not` and `is not one of`. "country is
+> one of UG" does not let in a user who has no country. Rules deny by default, so a client that is restricted by country
+> should also have the country in its [required user data](required_client_data.md): the user then fills it in and is not
+> turned away for a field they never saw.
+>
+> A negation holds for nothing: a user **without groups** is not in `admin_group`, so "groups is not one of admin_group"
+> lets them in, and "groups contains staff" does not. The same is true for every field, so "country is not one of RU" lets
+> in a user who has no country. Add "country is set" if that user should be turned away.
 
 ## When It Is Checked
 

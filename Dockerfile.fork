@@ -67,7 +67,7 @@ FROM ${RUST_IMAGE} AS book
 ENV CARGO_HTTP_TIMEOUT=180 CARGO_NET_RETRY=10
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    cargo install mdbook@0.4.52 mdbook-admonish@1.20.0 --locked
+    cargo install mdbook@0.5.4 --locked
 
 WORKDIR /work
 COPY book ./book

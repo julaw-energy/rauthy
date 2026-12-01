@@ -5,10 +5,11 @@ use crate::email::smtp_oauth_token::SmtpOauthToken;
 use crate::events::event::Event;
 use crate::rauthy_config::{EmailTlsMode, RauthyConfig};
 use crate::settings::{self, EffectiveSmtp};
+use lettre::address::AddressError;
 use lettre::message::{Mailbox, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::Mechanism;
 use lettre::transport::smtp::{authentication, client};
-use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
+use lettre::{Address, AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
 use rauthy_api_types::email_jobs::MessageChannel;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 use serde::Deserialize;
@@ -100,9 +101,9 @@ pub async fn sender(rx: mpsc::Receiver<(EMail, EMailCallback)>) {
     debug!("E-Mail sender started");
 
     if RauthyConfig::get().vars.email.smtp_conn_mode == SmtpConnMode::MicrosoftGraph {
-        sender_microsoft_graph(rx).await
+        sender_microsoft_graph(rx).await;
     } else {
-        sender_smtp(rx).await
+        sender_smtp(rx).await;
     }
 }
 
@@ -127,6 +128,12 @@ pub fn brand(req: &mut EMail) {
 }
 
 /// Builds the message to send. Fails for an invalid sender or recipient instead of panicking.
+/// Builds the recipient without string formatting, so lettre quotes any display name itself.
+/// (upstream security fix, v0.38.0: a formatted name like "Doe, John" or ".x" broke the address)
+fn recipient(name: &str, address: &str) -> Result<Mailbox, AddressError> {
+    Ok(Mailbox::new(Some(name.to_string()), address.parse::<Address>()?))
+}
+
 fn build_message(from: &Mailbox, mut req: EMail) -> Result<lettre::Message, String> {
     brand(&mut req);
     let mut from = from.clone();
@@ -141,8 +148,7 @@ fn build_message(from: &Mailbox, mut req: EMail) -> Result<lettre::Message, Stri
         );
     }
 
-    let to: Mailbox = format!("{} <{}>", req.recipient_name, req.address)
-        .parse()
+    let to = recipient(&req.recipient_name, &req.address)
         .map_err(|err| format!("invalid recipient '{}': {err}", req.address))?;
     let builder = lettre::Message::builder()
         .from(from)
@@ -305,7 +311,7 @@ async fn send_via_agent(cfg: &ChannelConfig, mut req: EMail, callback: EMailCall
         res = channels::send_system_email(cfg, &req, &key).await;
     }
     match res {
-        Ok(_) => {
+        Ok(()) => {
             info!("E-Mail to '{}' handed to the email channel", req.address);
             callback.call().await;
         }
@@ -562,5 +568,37 @@ mod send_error_tests {
         ] {
             assert!(raises_send_error_event(t), "{t}");
         }
+    }
+}
+
+#[cfg(test)]
+mod recipient_tests {
+    use super::*;
+
+    #[test]
+    fn test_recipient_with_hostile_names() {
+        for name in [
+            ".x",
+            ".",
+            "Doe, John",
+            "a<b",
+            "Max Mustermann",
+            "Jürgen",
+            "",
+        ] {
+            let to = recipient(name, "u@example.com").unwrap();
+            assert_eq!(to.name.as_deref(), Some(name));
+
+            let msg = lettre::Message::builder()
+                .from("rauthy@example.com".parse().unwrap())
+                .to(to)
+                .subject("test")
+                .body(String::new())
+                .unwrap();
+            let raw = String::from_utf8(msg.formatted()).unwrap();
+            assert!(raw.contains("u@example.com"), "{raw}");
+        }
+
+        assert!(recipient("x", "not an address").is_err());
     }
 }

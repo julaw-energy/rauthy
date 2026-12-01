@@ -11,10 +11,9 @@ There are two levels, and you choose per app:
 | **With a prompt** | the browser's own "Continue as ..." button, once per visit | every public client of yours |
 | **Silent** | nothing, the page is signed in when it loads | only apps you list in `silent_client_ids`, and only after the user signed in to them before |
 
-```admonish warning
-FedCM is marked experimental in Rauthy and in the browsers. Keep a normal login (redirect) as the fallback in every app,
-and never make FedCM the only way in.
-```
+> [!WARNING]
+> FedCM is marked experimental in Rauthy and in the browsers. Keep a normal login (redirect) as the fallback in every app,
+> and never make FedCM the only way in.
 
 ## What Stays Checked
 

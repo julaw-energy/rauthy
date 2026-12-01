@@ -6,12 +6,10 @@ use crate::provider::OidcProvider;
 use crate::rauthy_error::RauthyError;
 use crate::token_set::OidcTokenSet;
 use crate::tokens::claims::IdToken;
-use axum::{
-    body::Body,
-    extract::Query,
-    http::{StatusCode, header},
-    response::Response,
-};
+use axum::body::Body;
+use axum::extract::Query;
+use axum::http::{StatusCode, header};
+use axum::response::Response;
 use axum_extra::extract::CookieJar;
 
 /// Check the authentication
@@ -26,7 +24,7 @@ use axum_extra::extract::CookieJar;
 ///
 /// # Panics
 /// If the given `enc_key` is not exactly 32 bytes long
-pub async fn validate_redirect_principal(
+pub fn validate_redirect_principal(
     principal: Option<PrincipalOidc>,
     enc_key: &[u8],
     insecure: OidcCookieInsecure,

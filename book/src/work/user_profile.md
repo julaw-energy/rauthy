@@ -67,12 +67,13 @@ claim of the ID token and of userinfo for client applications (scope `profile`).
 - There is no migration: the link is kept in the existing `picture_id` column.
 - A user gets the picture at their next login through the provider.
 
-```admonish warning title="Content-Security-Policy"
-Every page carries a CSP. Its `img-src` is `'self' data: https:` so the browser may load the provider's image. Plain
-`http` images stay blocked and scripts are still locked to `'self'` and hashes. The trade-off: an injected `<img>` could
-send data to any `https` host. If that is not acceptable, the alternative is a small avatar proxy in Rauthy (more code,
-and Rauthy would then fetch the provider's URL).
-```
+> [!WARNING]
+> **Content-Security-Policy**
+>
+> Every page carries a CSP. Its `img-src` is `'self' data: https:` so the browser may load the provider's image. Plain
+> `http` images stay blocked and scripts are still locked to `'self'` and hashes. The trade-off: an injected `<img>` could
+> send data to any `https` host. If that is not acceptable, the alternative is a small avatar proxy in Rauthy (more code,
+> and Rauthy would then fetch the provider's URL).
 
 ## Pictures in S3
 

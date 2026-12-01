@@ -3,21 +3,36 @@ use crate::{
     events, fed_cm, generic, groups, kv, message_templates, oidc, pam, roles, scopes, sessions,
     settings, static_settings, themes, tos, users,
 };
+use rauthy_api_types::api_keys::*;
+use rauthy_api_types::auth_providers::*;
+use rauthy_api_types::backup::*;
+use rauthy_api_types::blacklist::*;
+use rauthy_api_types::clients::*;
+use rauthy_api_types::email_jobs::*;
+use rauthy_api_types::events::*;
+use rauthy_api_types::fed_cm::*;
+use rauthy_api_types::forward_auth::*;
+use rauthy_api_types::generic::*;
+use rauthy_api_types::groups::*;
+use rauthy_api_types::kv::*;
+use rauthy_api_types::message_templates::*;
+use rauthy_api_types::oidc::*;
+use rauthy_api_types::pam::*;
+use rauthy_api_types::roles::*;
+use rauthy_api_types::scopes::*;
+use rauthy_api_types::sessions::*;
+use rauthy_api_types::settings::*;
+use rauthy_api_types::themes::*;
+use rauthy_api_types::tos::*;
+use rauthy_api_types::users::*;
+use rauthy_api_types::verification::*;
 use rauthy_api_types::*;
-use rauthy_api_types::{
-    api_keys::*, auth_providers::*, backup::*, blacklist::*, clients::*, email_jobs::*, events::*,
-    fed_cm::*, forward_auth::*, generic::*, groups::*, kv::*, message_templates::*, oidc::*,
-    pam::*, roles::*, scopes::*, sessions::*, settings::*, themes::*, tos::*, users::*,
-    verification::*,
-};
 use rauthy_common::constants::{PROXY_MODE, RAUTHY_VERSION};
-use rauthy_data::ListenScheme;
-use rauthy_data::entity;
 use rauthy_data::entity::auth_providers::AuthProviderTemplate;
-use rauthy_data::rauthy_config::RauthyConfig;
 use rauthy_data::rauthy_config::{
-    UserValueConfigValue, VarsUserPreferredUsername, VarsUserValuesConfig,
+    RauthyConfig, UserValueConfigValue, VarsUserPreferredUsername, VarsUserValuesConfig,
 };
+use rauthy_data::{ListenScheme, entity};
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 use rauthy_service::token_set;
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityRequirement, SecurityScheme};
@@ -139,6 +154,7 @@ use utoipa::{OpenApi, openapi};
 
         generic::get_auth_check,
         generic::get_auth_check_admin,
+        generic::get_keep_alive,
         generic::get_enc_keys,
         generic::post_migrate_enc_key,
         generic::get_login_time,
@@ -150,9 +166,11 @@ use utoipa::{OpenApi, openapi};
         generic::get_ready,
         generic::ping,
         generic::get_version,
+        generic::get_instance_label,
         generic::get_whoami,
 
         groups::get_groups,
+        groups::get_group_users,
         groups::post_group,
         groups::put_group,
         groups::delete_group,
@@ -226,6 +244,7 @@ use utoipa::{OpenApi, openapi};
         oidc::get_well_known,
 
         roles::get_roles,
+        roles::get_role_users,
         roles::post_role,
         roles::put_role,
         roles::delete_role,
@@ -274,6 +293,7 @@ use utoipa::{OpenApi, openapi};
         users::delete_user_device,
         users::get_user_consents,
         users::delete_user_consent,
+        users::delete_user_consents_all,
         users::get_user_webid,
         users::get_user_webid_data,
         users::put_user_webid_data,
@@ -328,6 +348,7 @@ use utoipa::{OpenApi, openapi};
 
             AccessGroup,
             AccessRights,
+            ActClaim,
             AddressClaim,
             ApiKeyAccess,
             AuthProviderType,
@@ -460,6 +481,7 @@ use utoipa::{OpenApi, openapi};
             SessionState,
             TokenRequest,
             TokenRevocationRequest,
+            TokenType,
             TokenValidationRequest,
             UpdateClientRequest,
             ClientSecretRequest,
@@ -481,6 +503,7 @@ use utoipa::{OpenApi, openapi};
             ApiKeyResponse,
             ApiKeysResponse,
             AppVersionResponse,
+            InstanceLabelResponse,
             BlacklistResponse,
             BlacklistedIp,
             PasswordResetResponse,
@@ -511,6 +534,7 @@ use utoipa::{OpenApi, openapi};
             PasswordPolicyResponse,
             MfaModTokenResponse,
             OtpGetResponse,
+            LoginResponse,
             OtpLoginResponse,
             OtpAuthStartResponse,
             OtpLoginFinishResponse,
@@ -552,6 +576,7 @@ use utoipa::{OpenApi, openapi};
             UserAttrValueResponse,
             UserAttrValuesResponse,
             UserConsentDeleteResponse,
+            UserConsentsDeleteResponse,
             UserConsentResponse,
             UserEditableAttrResponse,
             UserEditableAttrsResponse,

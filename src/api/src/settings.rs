@@ -1,4 +1,5 @@
 use crate::ReqPrincipal;
+use std::fmt::Write as _;
 use actix_web::web::{Json, Path};
 use actix_web::{HttpResponse, delete, get, post, put};
 use rauthy_api_types::email_jobs::MessageChannel;
@@ -16,7 +17,7 @@ use rauthy_error::{ErrorResponse, ErrorResponseType};
 
 fn channel_from_path(name: &str) -> Result<MessageChannel, ErrorResponse> {
     name.parse::<MessageChannel>()
-        .map_err(|_| ErrorResponse::new(ErrorResponseType::BadRequest, "Unknown channel"))
+        .map_err(|()| ErrorResponse::new(ErrorResponseType::BadRequest, "Unknown channel"))
 }
 
 /// GET the settings that are managed in the database: the SMTP server and the message channels
@@ -330,10 +331,10 @@ pub async fn post_settings_channel_send_test(
     // what the other side answered, so an admin sees that it really arrived there
     let mut message = format!("Test message sent to {to}");
     if let Some(status) = delivery.status {
-        message.push_str(&format!(". The endpoint answered {status}"));
+        let _ = write!(message, ". The endpoint answered {status}");
         let answer = delivery.answer.trim();
         if !answer.is_empty() {
-            message.push_str(&format!(": {answer}"));
+            let _ = write!(message, ": {answer}");
         }
     }
     Ok(HttpResponse::Ok().json(SettingsTestResponse { message }))
@@ -508,7 +509,7 @@ pub async fn post_settings_reminders_test(
 
     let user = User::find(principal.user_id()?.to_string()).await?;
     let s = settings::reminders();
-    rauthy_data::email::inactivity::send_inactivity_reminder(&user, s.after_days as i64, &s)
+    rauthy_data::email::inactivity::send_inactivity_reminder(&user, i64::from(s.after_days), &s)
         .await?;
     Ok(HttpResponse::Ok().json(SettingsTestResponse {
         message: format!("The reminder was sent to {}", user.email),

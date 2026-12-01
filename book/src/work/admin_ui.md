@@ -56,11 +56,10 @@ pnpm build:dropin
 `build:dropin` **replaces** `templates/html` and `static/v1` with the new UI, which is what `cargo build` embeds.
 Use `pnpm build` to build into `./build` only, without touching anything.
 
-```admonish warning
-Every admin page that exists as its own route also needs a page handler in the backend for a browser refresh to work
-in production. The new `Config` pages (General, User fields, Sessions & tokens, Email, Channels) work when you
-navigate to them inside the UI, but reloading them directly is not wired up yet.
-```
+> [!WARNING]
+> Every admin page that exists as its own route also needs a page handler in the backend for a browser refresh to work
+> in production. The new `Config` pages (General, User fields, Sessions & tokens, Email, Channels) work when you
+> navigate to them inside the UI, but reloading them directly is not wired up yet.
 
 ## Static Settings
 

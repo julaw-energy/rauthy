@@ -187,7 +187,7 @@ impl DPoPProof {
                 // In that case we assume the same 'alg' as in the main header itself
                 // and try validating with that one.
                 if header.jwk.alg.is_none() {
-                    header.jwk.alg = Some(header.alg.clone());
+                    header.jwk.alg = Some(header.alg);
                 }
 
                 match rest.split_once('.') {
@@ -268,24 +268,23 @@ impl DPoPProof {
     /// 2. The DPoP HTTP request header field value is a single and well-formed JWT.
     /// 3. All required claims per Section 4.2 are contained in the JWT.
     /// 4. The typ JOSE Header Parameter has the value dpop+jwt.
-    /// 5. The alg JOSE Header Parameter indicates a registered asymmetric digital
-    ///    signature algorithm [IANA.JOSE.ALGS], is not none, is supported by the
-    ///    application, and is acceptable per local policy.
-    /// 6. The JWT signature verifies with the public key contained in the jwk
-    ///    JOSE Header Parameter.
+    /// 5. The alg JOSE Header Parameter indicates a registered asymmetric digital signature
+    ///    algorithm [IANA.JOSE.ALGS], is not none, is supported by the application, and is
+    ///    acceptable per local policy.
+    /// 6. The JWT signature verifies with the public key contained in the jwk JOSE Header
+    ///    Parameter.
     /// 7. The jwk JOSE Header Parameter does not contain a private key.
     /// 8. The htm claim matches the HTTP method of the current request.
-    /// 9. The htu claim matches the HTTP URI value for the HTTP request in
-    ///    which the JWT was received, ignoring any query and fragment parts.
-    /// 10. If the server provided a nonce value to the client,
-    ///     the nonce claim matches the server-provided nonce value.
-    /// 11. The creation time of the JWT, as determined by either the iat
-    ///     claim or a server managed timestamp via the nonce claim, is within an
-    ///     acceptable window (see Section 11.1).
+    /// 9. The htu claim matches the HTTP URI value for the HTTP request in which the JWT was
+    ///    received, ignoring any query and fragment parts.
+    /// 10. If the server provided a nonce value to the client, the nonce claim matches the
+    ///     server-provided nonce value.
+    /// 11. The creation time of the JWT, as determined by either the iat claim or a server managed
+    ///     timestamp via the nonce claim, is within an acceptable window (see Section 11.1).
     /// 12. If presented to a protected resource in conjunction with an access token:
     /// - ensure that the value of the ath claim equals the hash of that access token, and
-    /// - confirm that the public key to which the access token is bound matches the
-    ///   public key from the DPoP proof.
+    /// - confirm that the public key to which the access token is bound matches the public key from
+    ///   the DPoP proof.
     pub fn validate(&self, raw_token: &str) -> Result<(), String> {
         // 1. we do not need to validate that there is only one head field with DPoP since
         // actix serializes into a HashMap which implies this anyway
@@ -345,8 +344,8 @@ impl DPoPProof {
 
         // 12. If presented to a protected resource in conjunction with an access token:
         // - ensure that the value of the ath claim equals the hash of that access token, and
-        // - confirm that the public key to which the access token is bound matches the
-        //   public key from the DPoP proof.
+        // - confirm that the public key to which the access token is bound matches the public key
+        //   from the DPoP proof.
         // TODO does this even apply to Rauthy? Maybe when refreshing? -> double check
 
         Ok(())
@@ -367,7 +366,7 @@ impl DPoPProof {
                 err.message.to_string()
             });
             return Err(latest);
-        };
+        }
 
         Ok(())
     }
@@ -378,12 +377,13 @@ mod tests {
     use crate::entity::dpop_proof::{DPoPClaims, DPoPHeader, DPoPProof};
     use crate::entity::jwk::{JWKSPublicKey, JwkKeyPairAlg, JwkKeyPairType};
     use actix_web::http;
+    use aws_lc_rs::rand::SystemRandom;
+    use aws_lc_rs::rsa::{KeySize, PublicKeyComponents};
+    use aws_lc_rs::signature::{KeyPair, RSA_PKCS1_SHA256, RsaKeyPair};
     use chrono::Utc;
     use ed25519_compact::Noise;
     use rauthy_common::constants::DPOP_TOKEN_ENDPOINT;
     use rauthy_common::utils::{base64_url_encode, base64_url_no_pad_encode};
-    use rsa::sha2::Sha256;
-    use rsa::traits::PublicKeyParts;
     use std::fmt::Write;
 
     #[test]
@@ -412,7 +412,7 @@ mod tests {
         let claims = DPoPClaims {
             jti: "-BwC3ESc6acc2lTc".to_string(),
             htm: http::Method::POST.to_string(),
-            htu: DPOP_TOKEN_ENDPOINT.get().unwrap().to_string(),
+            htu: DPOP_TOKEN_ENDPOINT.get().unwrap().clone(),
             iat: Utc::now().timestamp(),
             nonce: None,
         };
@@ -440,11 +440,9 @@ mod tests {
     #[test]
     fn test_dpop_validation_rsa() {
         // manually build up a dpop token
-        let mut rng = rand_08::thread_rng();
-        let rsa_sk = rsa::RsaPrivateKey::new(&mut rng, 2048).unwrap();
-        let rsa_pk = rsa_sk.to_public_key();
-        let n = rsa_pk.n().to_bytes_be();
-        let e = rsa_pk.e().to_bytes_be();
+        let rsa_sk = RsaKeyPair::generate(KeySize::Rsa2048).unwrap();
+        let PublicKeyComponents { n, e } =
+            PublicKeyComponents::<Vec<u8>>::from(rsa_sk.public_key());
 
         let header = DPoPHeader {
             typ: "dpop+jwt".to_string(),
@@ -469,7 +467,7 @@ mod tests {
         let claims = DPoPClaims {
             jti: "-BwC3ESc6acc2lTc".to_string(),
             htm: http::Method::POST.to_string(),
-            htu: DPOP_TOKEN_ENDPOINT.get().unwrap().to_string(),
+            htu: DPOP_TOKEN_ENDPOINT.get().unwrap().clone(),
             iat: Utc::now().timestamp(),
             nonce: None,
         };
@@ -481,9 +479,14 @@ mod tests {
         let claims_b64 = base64_url_no_pad_encode(claims_json.as_bytes());
         let mut token_raw = format!("{}.{}", header_b64, claims_b64);
 
-        let hash = hmac_sha256::Hash::hash(token_raw.as_bytes());
-        let signature = rsa_sk
-            .sign(rsa::Pkcs1v15Sign::new::<Sha256>(), hash.as_slice())
+        let mut signature = vec![0; rsa_sk.public_modulus_len()];
+        rsa_sk
+            .sign(
+                &RSA_PKCS1_SHA256,
+                &SystemRandom::new(),
+                token_raw.as_bytes(),
+                &mut signature,
+            )
             .unwrap();
         let sig_b64 = base64_url_no_pad_encode(&signature);
         write!(token_raw, ".{}", sig_b64).unwrap();

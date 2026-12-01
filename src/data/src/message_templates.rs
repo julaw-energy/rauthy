@@ -533,23 +533,20 @@ pub(crate) fn apply(rows: &[(String, String)]) {
         let sig = format!("{app_name}|{}", sig_parts.join("|"));
 
         let mut last = LAST_BUILD.lock().expect("templates build lock poisoned");
-        match last.as_ref().filter(|(s, _)| *s == sig) {
-            Some((_, built)) => *built,
-            None => {
-                let mut t = RauthyConfig::get().vars.templates.clone();
-                for ((id, lang), values) in &overrides {
-                    let Some(d) = def(id).filter(|d| d.kind == Kind::Email) else {
-                        continue;
-                    };
-                    let Some(slot) = email_slot(&mut t, id).and_then(|l| lang_slot(l, lang)) else {
-                        continue;
-                    };
-                    *slot = apply_values(d, slot, values, &app_name);
-                }
-                let built: &'static VarsTemplates = Box::leak(Box::new(t));
-                *last = Some((sig, Some(built)));
-                Some(built)
+        if let Some((_, built)) = last.as_ref().filter(|(s, _)| *s == sig) { *built } else {
+            let mut t = RauthyConfig::get().vars.templates.clone();
+            for ((id, lang), values) in &overrides {
+                let Some(d) = def(id).filter(|d| d.kind == Kind::Email) else {
+                    continue;
+                };
+                let Some(slot) = email_slot(&mut t, id).and_then(|l| lang_slot(l, lang)) else {
+                    continue;
+                };
+                *slot = apply_values(d, slot, values, &app_name);
             }
+            let built: &'static VarsTemplates = Box::leak(Box::new(t));
+            *last = Some((sig, Some(built)));
+            Some(built)
         }
     } else {
         None

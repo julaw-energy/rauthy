@@ -41,15 +41,13 @@ without being asked for anything) and **before** the [access rules](client_acces
 Custom attributes are managed by admins unless you marked them as editable by users. For those the user is told
 to ask an administrator.
 
-```admonish info
-This is checked at **every login** for the client, not just the first one. If you add a requirement later,
-existing users are asked to complete their data the next time they sign in to that client.
-```
+> [!NOTE]
+> This is checked at **every login** for the client, not just the first one. If you add a requirement later,
+> existing users are asked to complete their data the next time they sign in to that client.
 
-```admonish note
-The `rauthy` client (the Admin UI and account page) is never blocked by this, otherwise users could not reach the
-page where they fix their data.
-```
+> [!NOTE]
+> The `rauthy` client (the Admin UI and account page) is never blocked by this, otherwise users could not reach the
+> page where they fix their data.
 
 ## How It Relates to the Global Settings
 

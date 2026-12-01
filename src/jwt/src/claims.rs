@@ -1,5 +1,5 @@
 use rauthy_api_types::country_names::country_name;
-use rauthy_api_types::oidc::{Audience, JktClaim};
+use rauthy_api_types::oidc::{ActClaim, Audience, JktClaim};
 use rauthy_data::entity::users_values::UserValues;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 use serde::{Deserialize, Serialize};
@@ -59,8 +59,8 @@ impl From<AddressClaim<'_>> for rauthy_api_types::oidc::AddressClaim {
 }
 
 /// The value if it is filled in: spaces around it are removed, blank counts as nothing.
-fn filled(v: &Option<String>) -> Option<&str> {
-    v.as_deref().map(str::trim).filter(|s| !s.is_empty())
+fn filled(v: Option<&String>) -> Option<&str> {
+    v.map(String::as_str).map(str::trim).filter(|s| !s.is_empty())
 }
 
 impl AddressClaim<'_> {
@@ -73,10 +73,10 @@ impl AddressClaim<'_> {
     pub fn try_build(values: &UserValues) -> Option<AddressClaim<'_>> {
         let mut slf = AddressClaim {
             formatted: String::new(),
-            street_address: filled(&values.street),
-            locality: filled(&values.city),
-            postal_code: filled(&values.zip),
-            country: filled(&values.country),
+            street_address: filled(values.street.as_ref()),
+            locality: filled(values.city.as_ref()),
+            postal_code: filled(values.zip.as_ref()),
+            country: filled(values.country.as_ref()),
         };
 
         let mut lines: Vec<String> = Vec::with_capacity(3);
@@ -105,7 +105,7 @@ impl AddressClaim<'_> {
 impl<'a> From<&'a rauthy_api_types::oidc::AddressClaim> for AddressClaim<'a> {
     fn from(value: &rauthy_api_types::oidc::AddressClaim) -> AddressClaim<'_> {
         AddressClaim {
-            formatted: value.formatted.to_string(),
+            formatted: value.formatted.clone(),
             street_address: value.street_address.as_deref(),
             locality: value.locality.as_deref(),
             postal_code: value.postal_code.as_deref(),
@@ -143,16 +143,6 @@ pub struct JwtAccessClaims<'a> {
     /// collides with a reserved claim; see [`validate_no_reserved_collision`].
     #[serde(flatten, skip_serializing_if = "Option::is_none")]
     pub custom_flattened: Option<HashMap<String, serde_json::Value>>,
-}
-
-/// RFC 8693 §4.1 `act` (actor) claim. Identifies the party acting on behalf of the `sub`.
-/// Nests recursively, so a chain of delegation keeps the whole history: the outermost `act`
-/// is the current actor, and each nested `act` is the one it in turn acts for.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ActClaim<'a> {
-    pub sub: &'a str,
-    #[serde(borrow, skip_serializing_if = "Option::is_none")]
-    pub act: Option<Box<ActClaim<'a>>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -205,6 +195,29 @@ pub struct JwtIdClaims<'a> {
     pub webid: Option<Cow<'a, str>>,
     #[serde(borrow, skip_serializing_if = "Option::is_none")]
     pub zoneinfo: Option<&'a str>,
+}
+
+/// The Identity Assertion JWT Authorization Grant (draft-ietf-oauth-identity-assertion-authz-grant
+/// §3.1). It has no `typ` claim, it is identified by its `oauth-id-jag+jwt` header instead.
+#[derive(Debug, Serialize)]
+pub struct JwtIdJagClaims<'a> {
+    pub iss: &'a str,
+    pub sub: &'a str,
+    pub aud: &'a str,
+    pub client_id: &'a str,
+    pub jti: &'a str,
+    pub iat: i64,
+    pub exp: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resource: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope: Option<&'a str>,
+    pub auth_time: i64,
+    pub amr: &'a [&'a str],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub email: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cnf: Option<JktClaim<'a>>,
 }
 
 /// JWT claim names that Rauthy may emit at the token root: the registered claims
@@ -273,8 +286,8 @@ pub const RESERVED_ROOT_CLAIMS: &[&str] = &[
 /// [`RESERVED_ROOT_CLAIMS`] name. On collision, returns an error listing the
 /// offending keys so the misconfigured scope can be fixed; the token is never
 /// issued with a shadowed claim.
-pub fn validate_no_reserved_collision(
-    flattened: &HashMap<String, serde_json::Value>,
+pub fn validate_no_reserved_collision<S: ::std::hash::BuildHasher>(
+    flattened: &HashMap<String, serde_json::Value, S>,
 ) -> Result<(), ErrorResponse> {
     // Hot path: this runs on every token issuance, so avoid any allocation in the
     // overwhelmingly common no-collision case. `.any()` short-circuits and collects
@@ -291,7 +304,7 @@ pub fn validate_no_reserved_collision(
     let mut collisions = flattened
         .keys()
         .filter(|k| RESERVED_ROOT_CLAIMS.contains(&k.as_str()))
-        .map(|k| k.as_str())
+        .map(String::as_str)
         .collect::<Vec<_>>();
     collisions.sort_unstable();
     Err(ErrorResponse::new(
@@ -333,6 +346,11 @@ pub struct JwtRefreshClaims<'a> {
     /// `default` for backwards compatibility with tokens issued by an older version.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource: Option<&'a str>,
+    /// Issued by a grant without a consent step (password, device code), carried through
+    /// rotation. `false` for tokens issued by an older version, which are still exempt if they
+    /// carry a signed `did`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub consent_exempt: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -343,6 +361,10 @@ pub enum JwtTokenType {
     #[serde(rename = "logout+jwt")]
     Logout,
     Refresh,
+    /// RFC 8693 §2.2.1 `token_type` for an issued token that is not an access token, like an
+    /// ID-JAG. Never used as the `typ` claim.
+    #[serde(rename = "N_A")]
+    NA,
 }
 
 impl JwtTokenType {
@@ -353,6 +375,7 @@ impl JwtTokenType {
             Self::Id => "Id",
             Self::Logout => "logout+jwt",
             Self::Refresh => "Refresh",
+            Self::NA => "N_A",
         }
     }
 }
@@ -403,8 +426,8 @@ impl JwtAmrValue {
 #[cfg(test)]
 mod tests {
     use super::{
-        ActClaim, Audience, JwtAccessClaims, JwtCommonClaims, JwtIdClaims, JwtTokenType,
-        validate_no_reserved_collision,
+        ActClaim, Audience, JwtAccessClaims, JwtCommonClaims, JwtIdClaims, JwtRefreshClaims,
+        JwtTokenType, validate_no_reserved_collision,
     };
     use serde_json::json;
     use std::borrow::Cow;
@@ -681,6 +704,36 @@ mod tests {
             "a token issued without an `actor_token` must not carry `act`"
         );
     }
+
+    #[test]
+    fn refresh_consent_exempt_claim() {
+        let claims = |consent_exempt| JwtRefreshClaims {
+            common: JwtCommonClaims {
+                typ: JwtTokenType::Refresh,
+                sub: None,
+                scope: None,
+                ..common()
+            },
+            uid: "user-id",
+            auth_time: Some(1_700_000_000),
+            resource: None,
+            consent_exempt,
+        };
+
+        // only serialized when set
+        let v = serde_json::to_value(claims(false)).unwrap();
+        assert!(v.get("consent_exempt").is_none());
+        let v = serde_json::to_value(claims(true)).unwrap();
+        assert_eq!(v["consent_exempt"], json!(true));
+
+        // round trip, a token without the claim (older version) is not exempt
+        let json = serde_json::to_string(&claims(true)).unwrap();
+        let parsed: JwtRefreshClaims = serde_json::from_str(&json).unwrap();
+        assert!(parsed.consent_exempt);
+        let json = serde_json::to_string(&claims(false)).unwrap();
+        let parsed: JwtRefreshClaims = serde_json::from_str(&json).unwrap();
+        assert!(!parsed.consent_exempt);
+    }
 }
 
 #[cfg(test)]
@@ -748,7 +801,7 @@ mod address_tests {
     fn blank_values_count_as_missing() {
         let v = UserValues {
             street: Some("  ".into()),
-            city: Some("".into()),
+            city: Some(String::new()),
             country: Some(" UG ".into()),
             ..Default::default()
         };

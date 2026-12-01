@@ -15,8 +15,7 @@ use crate::language::Language;
 use rauthy_api_types::api_keys::{AccessGroup, AccessRights};
 use rauthy_api_types::clients::ScimClientRequestResponse;
 use rauthy_api_types::cust_validation::*;
-use rauthy_api_types::oidc::GrantType;
-use rauthy_api_types::oidc::JwkKeyPairAlg;
+use rauthy_api_types::oidc::{GrantType, JwkKeyPairAlg};
 use rauthy_api_types::users::{UserAttrValueRequest, UserValuesRequest};
 use rauthy_common::regex::*;
 use regex::Regex;
@@ -100,10 +99,10 @@ impl Validate for ApiKey {
         }
 
         if let Some(exp) = self.exp
-            && exp < 1719784800
+            && exp < 1_719_784_800
         {
             let mut err = ValidationError::new("range");
-            err.add_param(std::borrow::Cow::from("min"), &1719784800);
+            err.add_param(std::borrow::Cow::from("min"), &1_719_784_800);
             err.add_param(std::borrow::Cow::from("value"), &exp);
             errors.add("exp", err);
         }
@@ -238,8 +237,8 @@ pub enum ClientSecret {
     // Plain text secret
     Plain(String),
     // Must be encrypted using [cryptr](https://github.com/sebadob/cryptr) with an `ENC_KEY` that
-    // the Rauthy instance must have available. This is a bit tricky right now. A rough explanation
-    // can be found in an old discussion:
+    // the Rauthy instance must have available. This is a bit tricky right now. A rough
+    // explanation can be found in an old discussion:
     // https://github.com/sebadob/rauthy/discussions/853#discussioncomment-12869750
     // The encrypted data is expected as **base64** (not as HEX as mentioned in the comment). This
     // is the default output format when you encrypt with `cryptr` from the command line.
@@ -305,7 +304,7 @@ pub struct User {
     pub enabled: bool,
     pub email_verified: bool,
     /// Unix timestamp in seconds
-    #[validate(range(min = 1719784800))]
+    #[validate(range(min = 1_719_784_800))]
     pub user_expires: Option<i64>,
     #[validate(nested)]
     pub user_values: Option<UserValuesRequest>,

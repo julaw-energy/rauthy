@@ -18,8 +18,9 @@ use rauthy_data::entity::users::User;
 use rauthy_data::rauthy_config::RauthyConfig;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 use rauthy_service::oidc::client_gate::same_origin;
+use rauthy_service::oidc::consent_grant::exists_consent_grant;
 use rauthy_service::token_set::{
-    AuthCodeFlow, AuthTime, DeviceCodeFlow, SessionId, TokenNonce, TokenSet,
+    AuthCodeFlow, AuthTime, ConsentCheck, DeviceCodeFlow, SessionId, TokenNonce, TokenSet,
 };
 use tracing::{debug, error, warn};
 use validator::Validate;
@@ -152,7 +153,8 @@ pub async fn get_fed_cm_config(req: HttpRequest) -> Result<HttpResponse, ErrorRe
 //
 //     // TODO like it is defined in the spec now, the disconnect endpoint does not really work with
 //     // revoking OIDC refresh tokens, since we only get a `client_id` and an `account_id`, but for
-//     // these 2 we don't keep any persistent links. Something like an `id_token` hint would be helpful.
+//     // these 2 we don't keep any persistent links. Something like an `id_token` hint would be
+// helpful.
 //
 //     Ok(HttpResponse::Ok().finish())
 // }
@@ -323,6 +325,11 @@ pub async fn post_fed_cm_token(
     // no page to send the user to, so anything the login would turn into a step is a refusal here.
     rauthy_service::oidc::client_gate::validate_user_for_client(&client, &user, session.is_mfa)
         .await?;
+    // FedCM has no consent step: with `consent.enable`, the user must have consented to the
+    // client already, at an authorization request without a `resource`
+    exists_consent_grant(&user.id, &client.id, None)
+        .await
+        .map_err(consent_required_as_www_authenticate)?;
 
     // We are good - issue a TokenSet
     //
@@ -350,8 +357,11 @@ pub async fn post_fed_cm_token(
         None,
         amr_flow,
         DeviceCodeFlow::No,
+        // The refresh token is never handed out -> fail closed should that ever change.
+        ConsentCheck::Required,
     )
-    .await?;
+    .await
+    .map_err(consent_required_as_www_authenticate)?;
 
     Ok(HttpResponse::Ok()
         .insert_header(HEADER_ALLOW_CREDENTIALS)
@@ -394,6 +404,17 @@ fn is_fed_cm_enabled() -> Result<(), ErrorResponse> {
             ErrorResponseType::Internal,
             "The FedCM API is disabled on this instance",
         ))
+    }
+}
+
+fn consent_required_as_www_authenticate(err: ErrorResponse) -> ErrorResponse {
+    if err.error == ErrorResponseType::ConsentRequired {
+        ErrorResponse::new(
+            ErrorResponseType::WWWAuthenticate("consent-required".to_string()),
+            err.message,
+        )
+    } else {
+        err
     }
 }
 
@@ -481,7 +502,7 @@ async fn fed_cm_session_from_req(req: &HttpRequest) -> Option<Session> {
     };
 
     if session.is_valid(
-        RauthyConfig::get().vars.fedcm.session_timeout as i64,
+        i64::from(RauthyConfig::get().vars.fedcm.session_timeout),
         real_ip_from_req(req).ok(),
         req.path(),
     ) {
@@ -503,5 +524,32 @@ async fn login_status_from_req(req: &HttpRequest) -> (FedCMLoginStatus, String) 
             session.user_id.unwrap_or_default(),
         ),
         None => (FedCMLoginStatus::LoggedOut, String::default()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use actix_web::ResponseError;
+
+    fn assert_consent_required(err: &ErrorResponse) {
+        assert_eq!(
+            err.error,
+            ErrorResponseType::WWWAuthenticate("consent-required".to_string())
+        );
+        assert_eq!(err.status_code(), 401);
+    }
+
+    #[test]
+    fn test_consent_required_as_www_authenticate() {
+        assert_consent_required(&consent_required_as_www_authenticate(ErrorResponse::new(
+            ErrorResponseType::ConsentRequired,
+            "no consent grant for this client",
+        )));
+        for typ in [ErrorResponseType::Database, ErrorResponseType::InvalidGrant] {
+            let err =
+                consent_required_as_www_authenticate(ErrorResponse::new(typ.clone(), "other"));
+            assert_eq!(err.error, typ);
+        }
     }
 }

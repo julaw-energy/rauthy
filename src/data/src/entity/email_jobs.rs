@@ -42,7 +42,7 @@ impl From<tokio_postgres::Row> for EmailJob {
             id: row.get("id"),
             channel: row.get::<_, String>("channel").parse().unwrap_or_default(),
             scheduled: row.get("scheduled"),
-            status: EmailJobStatus::from(row.get::<_, i16>("status") as i64),
+            status: EmailJobStatus::from(i64::from(row.get::<_, i16>("status"))),
             updated: row.get("updated"),
             last_user_ts: row.get("last_user_ts"),
             filter: row.get::<_, String>("filter").parse().unwrap(),
@@ -246,10 +246,10 @@ impl EmailJob {
         let content_type = EmailContentType::from(payload.content_type).to_string();
         let channel = payload.channel.as_str().to_string();
 
-        let sql = r#"
+        let sql = r"
 INSERT INTO email_jobs (id, scheduled, status, updated, filter, content_type, subject, body, channel)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING *"#;
+RETURNING *";
 
         let slf = if is_hiqlite() {
             DB::hql()
@@ -318,9 +318,9 @@ RETURNING *"#;
     /// In HA deployments, only the current leader should look for orphaned jobs and pick them
     /// up to avoid duplicate emails because of possible race conditions.
     pub async fn find_orphaned_or_schedule() -> Result<Vec<Self>, ErrorResponse> {
-        let sql = r#"
+        let sql = r"
 SELECT * FROM email_jobs
-WHERE status = 0 AND updated < $2 AND (scheduled IS NULL OR scheduled <= $1)"#;
+WHERE status = 0 AND updated < $2 AND (scheduled IS NULL OR scheduled <= $1)";
 
         let now = Utc::now().timestamp();
         let threshold = now
@@ -346,10 +346,10 @@ WHERE status = 0 AND updated < $2 AND (scheduled IS NULL OR scheduled <= $1)"#;
     /// - updated
     /// - last_user_ts
     pub async fn save(&mut self) -> Result<(), ErrorResponse> {
-        let sql = r#"
+        let sql = r"
 UPDATE email_jobs
 SET scheduled = $1, status = $2, updated = $3, last_user_ts = $4
-WHERE id = $5"#;
+WHERE id = $5";
 
         self.updated = Utc::now().timestamp();
         let status = self.status.value();
@@ -393,7 +393,7 @@ impl EmailJob {
             EmailContentType::Markdown => {
                 Cow::from(markdown::render_sanitized_markdown(&self.body))
             }
-            EmailContentType::Html => Cow::from(self.body.to_string()),
+            EmailContentType::Html => Cow::from(self.body.clone()),
         };
 
         Ok(Some(email::custom::build_custom_html_email(&body).await?))
@@ -470,8 +470,8 @@ impl EmailJob {
                 }
 
                 if !via_smtp {
-                    match self.deliver_via_agent(&user, &text, &html).await {
-                        Ok(_) => consecutive_failures = 0,
+                    match self.deliver_via_agent(&user, text.as_ref(), html.as_ref()).await {
+                        Ok(()) => consecutive_failures = 0,
                         Err(err) => {
                             // one bad number / address must not kill the whole job, but a dead
                             // agent should
@@ -505,7 +505,7 @@ impl EmailJob {
                     )
                     .await
                     {
-                        Ok(_) => {
+                        Ok(()) => {
                             trace!(
                                 "E-Mail to {} sent to Mailer-Task (internally) successfully",
                                 user.email
@@ -552,8 +552,8 @@ impl EmailJob {
     async fn deliver_via_agent(
         &self,
         user: &User,
-        text: &Option<String>,
-        html: &Option<String>,
+        text: Option<&String>,
+        html: Option<&String>,
     ) -> Result<(), ErrorResponse> {
         // each channel delivers to the user value it is tied to, a user without it is skipped
         let source = crate::settings::channel(&self.channel).recipient;
@@ -574,8 +574,8 @@ impl EmailJob {
                 to,
             },
             self.channel.is_email().then(|| self.subject.clone()),
-            text.clone().unwrap_or_default(),
-            html.clone(),
+            text.cloned().unwrap_or_default(),
+            html.cloned(),
             Some(format!("emailjob-{}-{}", self.id, user.id)),
         );
         channel_send(&self.channel, &msg).await.map(|_| ())

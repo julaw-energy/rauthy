@@ -30,10 +30,9 @@ By default, you can only open the page with a valid session. If non-logged-in us
 scalar_public = true
 ```
 
-```admonish note
-`swagger_ui_enable` is ignored since the Swagger UI is gone. `swagger_ui_public` still works as an alias for
-`scalar_public`, so an existing config keeps its meaning.
-```
+> [!NOTE]
+> `swagger_ui_enable` is ignored since the Swagger UI is gone. `swagger_ui_public` still works as an alias for
+> `scalar_public`, so an existing config keeps its meaning.
 
 ## The Documentation Book
 

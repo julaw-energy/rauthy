@@ -1,23 +1,222 @@
 # Changelog
 
-## UNRELEASED
+## v0.38.0
 
 ### Breaking
 
+**YOU WILL NOT BE ABLE TO DOWNGRADE FROM THIS VERSION!**
+
+This is a big release, and the underlying storage layer has changed significantly. It is NOT
+backwards compatible! **Create a backup before you uprgade!**. The only way to ever downgrade from
+this version is by applying a backup!
+
+**If you are upgrading from an older version, it MUST be 0.37!**
+
 #### Upgrade: full restart of all nodes
 
-This release binds refresh tokens to their client and adds user consent (`[consent]`). It needs a
-full restart of all nodes, independent of `consent.enable`.
+For many reasons, this release needs a full cold restart of the whole cluster. If you run a HA
+deployment, nodes will even refuse to come up if nodes with an old version are reachable.
 
-- If you run a HA cluster, you **MUST** stop all nodes with the old version before you start the
-  new one. Do **NOT** do a **ROLLING RELEASE**. Mixed versions in one cluster are not supported.
 - A rollback to an older version after the upgrade is not supported. **CREATE A BACKUP BEFORE YOU
   UPGRADE!**
-- There is no backfill of consent grants for existing users. As long as `consent.enable` is
-  `false` (the default), nothing changes for existing logins and refresh tokens. See the
-  `[consent]` section in the config reference before you enable it.
+- If you run a HA cluster, you **MUST** stop all nodes with the old version before you start the
+  new one. Do **NOT** do a **ROLLING RELEASE**.
+- When the whole cluster is shut down, start nodes back up 1 by 1 with the new version.
+
+#### Hiqlite v0.17
+
+The DB and Cache layer was updated by a major version shift. It will not be able to downgrade from
+this version. You only way back is via a backup, if you ever need to. The Hiqlite release itself
+is huge, and I will not list every single detail here. If you are interested in the full changelog,
+check out the [Hiqlite Releases](https://github.com/sebadob/hiqlite/releases). I will list the parts
+that affect you the context of Rauthy here.
+
+##### TL;DR
+
+It is a lot faster: Combined, up to 6x in some cases in terms of throughput and 5.3x
+for latency and row mapping, and it got fully robust even when you reach i/o saturation.
+
+##### New Defaults
+
+Defaults for WAL size and `logs_until_snapshot` have been changed. Default WAL size is now 8 MiB and
+a snapshot will only created after 100k logs. If you run a tiny instance, and you want to save every
+bit of disk space, you can reduce WAL size back to 2MiB and `logs_until_snapshot = 10000` to get the
+old behavior. It's now also a lot snappier. If a leader is lost, it usually takes ~0.5 seconds now
+to elect a new one. The fsync callbacks for the Raft layer are now async, and the network requests
+between nodes are pipelined instead of sequential.
+
+##### Slow Queries
+
+If you run a bigger instance and have insufficient read connections for instance, it will emit
+warnings in logs. You have some new config options here:
+
+```toml
+[cluster]
+# The queue wait at which the node logs that its read pool is saturated.
+#
+# A local read waits in the queue of the read pool for one connection to be free, and only the
+# thread that owns the connection can see that wait.  The warning carries the wait, how many reads
+# are queued behind it, and how long this connection's previous query ran - that last number is
+# what separates one query holding a connection from a pool with more reads than connections.  A
+# pool that stays saturated warns once every 10 seconds, not once per query.
+#
+# default: 100ms
+# overwritten by: HQL_SATURATED_POOL_THRESHOLD
+saturated_pool_threshold = '100ms'
+
+# The time a local read may run on its connection before the node logs it as a slow query, naming
+# the statement and never its parameters.
+#
+# Independent of `saturated_pool_threshold` and normally higher than it: one is how long a read
+# waited for a connection, the other how long a read that got one took.
+#
+# A stream is measured from its first row to its drop, the pauses of its consumer included, because
+# its read actor is held for exactly that long. A stream you consume slowly is logged like a query
+# that ran that long, and it blocks its connection just as long.
+#
+# default: 1s
+# overwritten by: HQL_SLOW_QUERY_THRESHOLD
+slow_query_threshold = '1s'
+
+# Log the statement text of a read that ran longer than `slow_query_threshold`.
+#
+# A statement built by the `sql!()` macros carries no value in it - parameters never reach the log.
+# A query typed into the dashboard is different: its values are inline in its text, so a slow
+# dashboard query writes them into the log. Set this to false to keep statement text out of the log
+# entirely. The saturation warning is unaffected, because it never names a statement.
+#
+# default: true
+# overwritten by: HQL_LOG_SLOW_QUERIES
+log_slow_queries = true
+```
+
+##### Backups
+
+The old version required its own bucket on S3 storage. The new one can share a bucket and you can
+push backups from mulitple deployments, when you set a custom file prefix per instance:
+
+```toml
+[cluster]
+# The prefix of every backup file name. A backup is always written as
+# `{backup_file_prefix}_{node_id}_{unix_ts}.sqlite`, on the local disk
+# and in the bucket.
+#
+# Set one prefix per application when several Hiqlite clusters share a
+# single bucket: the cleanup jobs only ever delete files that match this
+# exact shape, so clusters with different prefixes can never delete each
+# other's backups, and objects that are not Hiqlite backups are never
+# touched at all.
+#
+# default: "backup_node"
+# overwritten by: HQL_BACKUP_FILE_PREFIX
+backup_file_prefix = "backup_node"
+
+[hiqlite]
+# On a backup restore, every node other than 1 deletes its state before
+# it joins the restored cluster. With this set, it moves the state into
+# `{data_dir}/pre_restore` instead, and only removes it once it is a
+# member of the restored cluster. If node 1 fails to apply the backup,
+# the previous state of the other nodes is then still there.
+#
+# CAUTION: the old state stays on disk next to the state the node
+# receives from the restored cluster. This needs as much additional disk
+# space as the database, its snapshots and logs take, on every node,
+# until the node joined.
+#
+# default: false
+# overwritten by: HQL_BACKUP_RESTORE_KEEP_PREVIOUS
+backup_restore_keep_previous = false
+```
+
+##### Metrics
+
+Full database metrics will come in a future version, but there is now a `/metrics` endpoint
+(Hiqlite API directly, not Rauthy) which at least gives you information about the backup status.
+
+```toml
+[cluster]
+# Secret for `GET /metrics` (Prometheus) and `GET /backup` (JSON), as
+# `Authorization: Bearer <secret>`. At least 16 characters long and
+# different from `secret_api`: it only reads metrics, so it can live in a
+# scrape config. Both endpoints answer 404 while it is not set.
+# May be set to "$SECRETS" to load from the `secrets_file` above.
+#
+# default: not set
+# overwritten by: HQL_SECRET_METRICS
+secret_metrics = "SuperSecureMetricsSecret1337"
+```
+
+##### Shutdown Delay
+
+You can now configure the shutdown delay. This must be done very carefully though. When not handled
+properly, and when it does not match your readiness checks and load balancers, it may be possible
+that a too low value can route requests to a shutting down instance.
+
+```toml
+[cluster]
+# The pause at the start of a graceful shutdown, before the node leaves
+# the cluster or hands its leadership over. `<API>/ready` answers 503
+# during it, so load balancers and `readinessProbe`s stop routing to
+# this node first. Skipped on a single instance.
+# Keep it at least one readiness check interval + 1s: a shorter delay
+# lets a load balancer route requests to a node that is already shutting
+# down, and those requests fail on the client side. A cluster refuses
+# to start with less than 3s.
+# The whole shutdown is bounded by this delay plus 10.5s for the
+# teardown itself, so keep the sum below your orchestrator's grace
+# period (`terminationGracePeriodSeconds`, 30s by default).
+#
+# default: "9500ms"
+# overwritten by: HQL_SHUTDOWN_DELAY
+shutdown_delay = "9500ms"
+```
+
+##### Documentation
+
+Hiqlite also got a new [Docs Section](https://github.com/sebadob/hiqlite/tree/main/docs). It could
+now be deployed as a classic master - slave like Postgres, or in a GEO replicated setup. These have
+caveats though, and switchovers will not happen automatically.
+
+#### `MIGRATE_DB_FROM` Is Validated At Startup
+
+Rauthy now refuses to start if `MIGRATE_DB_FROM` is set and:
+
+- `HQL_NODES` contains more than one node. Before, the migration was skipped with an error log and
+  the node started anyway, without the migrated data.
+- it does not start with `sqlite:` or `postgres`.
+
+#### SMTP Settings Are Validated At Startup
+
+When `email.smtp_url` is set, `email.smtp_conn_mode` is `default` or `xoauth2`, and
+`email.smtp_tls_mode` is not `danger-insecure`, Rauthy now refuses to start if:
+
+- `email.smtp_username` is not set
+- `email.smtp_password` is not set (`default` only)
+- `email.root_ca` is set but does not contain a valid PEM certificate
+
+The first two aborted the process before, but only later, when the mailer connected after the
+start. A `root_ca` without any certificate in it was silently ignored, so the connection used no
+custom root at all. Such a config needs to be fixed before the upgrade.
 
 ### Security
+
+**A timely update is strongly recommended!**
+
+Not all security issues are listed here. There were also 2 high ones which are left out on purpose.
+An advisory for each one of them will be published in the upcoming weeks.
+
+#### RSA signing moved to `aws-lc-rs`
+
+RSA key generation, token signing (`RS256` / `RS384` / `RS512`), and RSA signature validation now
+use `aws-lc-rs` instead of the `rsa` crate, which is affected by the Marvin timing side channel
+([RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071),
+[#197](https://github.com/sebadob/rauthy/issues/197)). Rauthy never was vulnerable to this (see
+#197), but using a non-vulnerable version is cleaner. Existing keys keep working without any
+migration. Generating the RSA JWKs is also much faster now, especially in debug builds.
+
+RSA public keys Rauthy validates against (DPoP proofs, upstream backchannel logout tokens) must
+now be between 2048 and 8192 bit. Before, anything up to 4096 bit was accepted, including keys
+below 2048 bit.
 
 #### Additional `device_code` checks
 
@@ -25,6 +224,17 @@ The `device_code` grant does additional validations for users (another round-tri
 not expired), and it checks for a `force_mfa` requirement by the client the user is verifying the
 device for. This is only a snaptshot in time though, since it's impossible to re-validate if the
 device is allowed to refresh tokens.
+
+#### Refreshed device tokens stay bound to their device
+
+A refresh of a `device_code` refresh token issued the new tokens as if they came from a normal
+login: the access token lost its `did` claim, and the rotated refresh token was stored as a normal
+refresh token with the normal lifetime. From the first refresh on, the chain no longer belonged to
+the device, so revoking the device did not end it. A device refresh now keeps the device binding,
+and it moves the device's expiry forward, so the cleanup does not remove a device that is still in
+use. Like a regular refresh, it keeps its source token until the replacement exists, so a
+revocation that lands during the refresh ends the chain as well. Chains that were refreshed before
+the update stay unbound until they expire, or until the user's refresh tokens are revoked.
 
 #### Token Exchange is limited to the exchanging client's scopes and lifetime
 
@@ -34,10 +244,19 @@ only keeps scopes the exchanging client is allowed. Inherited scopes outside of 
 and explicitly requesting one is rejected. The lifetime is now capped by the `subject_token`'s own
 expiry and the user's expiry as well, so a client can no longer extend access by re-exchanging.
 
+#### Token Exchange keeps the session of the `subject_token`
+
+A token issued via the Token Exchange now inherits the session of its `subject_token`, like
+refreshed tokens do since [#1775](https://github.com/sebadob/rauthy/issues/1775). With
+`access.token_revoke_on_logout = true`, a logout of that session revokes it as well, and so does an
+admin deleting the session. Before, only a logout of the whole user did.
+
+[#1902](https://github.com/sebadob/rauthy/pull/1902)
+
 #### Forward Auth cookie can no longer be used as a Rauthy session
 
-The Forward Auth session cookie, which the reverse proxy passes on to the protected upstream app, 
-held the exact same value as Rauthy's own session cookie. That was on purpose, so that an 
+The Forward Auth session cookie, which the reverse proxy passes on to the protected upstream app,
+held the exact same value as Rauthy's own session cookie. That was on purpose, so that an
 invalidation of the main session would immediately log the user out of all forwarded apps. However,
 if was theoretically possible that such a protected app (which knows nothing about authentication
 in the first place, otherwise it would have a native auth), could be malicious and replay the
@@ -55,16 +274,529 @@ not rotate the session, so only invalidating it closes the window. Rauthy does n
 automatically, because it would log out every user on every instance, including the ones that
 never used Forward Auth.
 
+#### Self-Service E-Mail Changes Respect the Registration Domain Restrictions
+
+The `domain_restriction` and `domain_blacklist` of `[user_registration]` were only applied to the
+open registration form. An account could move itself to any address, including a restricted or
+blacklisted one, via the E-Mail change on the account dashboard, and the confirmation of that
+address applied it without any domain check. Both the request that creates the confirmation link and
+the confirmation of that link are validated now. Admins are not affected: creating a user, or
+editing the address of an existing one, is an admin decision and can still set any address.
+
+[#1939](https://github.com/sebadob/rauthy/pull/1939)
+
+#### Registration Can Be Blocked For Reserved Mailbox Names
+
+`user_registration.reserved_names` blocks the local part of an E-Mail address, the way
+`domain_blacklist` blocks a domain, for the open registration and for a self-service E-Mail change.
+The default is the RFC 2142 team addresses plus the usual system accounts (`postmaster`, `abuse`,
+`root`, `mailer-daemon`, …). The match is exact and case-insensitive. A self-hosted mail server
+behind Rauthy can list every mailbox it does not want to be claimed by whoever registers first.
+
+`user_registration.reject_plus_subaddressing = true` rejects any address with a `+` in its local
+part for the same two paths, which is what makes such a list non-bypassable on a mail server that
+canonicalizes `ceo+news` into the mailbox `ceo`.
+
+```toml
+[user_registration]
+# The default redirect target for a browser after a user has
+# successfully reset their password via a magic link, or completed  the
+# initial setup of a new account. It can be a relative path, like
+# '/auth/v1/account', or a full URL to your own application.
+#
+# Only used when the magic link itself did not carry a 'redirect_uri',
+# which can be set during a user registration, or with a password reset
+# request from a client. Such a 'redirect_uri' always has priority.
+#
+# If this is not set, no 'Location' header will be returned, and the
+# frontend redirects to the account dashboard, which keeps the current
+# behavior.
+#
+# overwritten by: USER_REG_POST_RESET_REDIRECT_URI
+#post_reset_redirect_uri = 'https://example.com'
+
+# Reject any E-Mail address which contains a `+` in its local part,
+# for the open registration and for a self-service E-Mail change.
+#
+# default: false
+# overwritten by: USER_REG_REJECT_PLUS_SUBADDRESSING
+reject_plus_subaddressing = false
+
+# The local parts of an E-Mail address that are blocked for the open
+# registration and for a self-service E-Mail change. The match is exact
+# and case-insensitive.
+#
+# default: [ 'abuse', 'admin', 'administrator', 'daemon', 'ftp',
+#   'hostmaster', 'mailnull', 'mailer-daemon', 'noc', 'no-reply',
+#   'noreply', 'null', 'operator', 'postmaster', 'proxy', 'root',
+#   'security', 'support', 'uucp', 'usenet', 'webmaster', 'www'
+# ]
+# overwritten by: USER_REG_RESERVED_NAMES - single String, \n separated values
+reserved_names = []
+```
+
+[#1939](https://github.com/sebadob/rauthy/pull/1939)
+
 ### Changes
 
-#### Always Show *Password Forgotten*
+#### OpenSSL Removed
+
+The vendored `openssl` / `openssl-sys` dependency has been removed completely from Rauthy.
+`webauthn-rs` has been upgraded to `0.6` (using the pure-Rust RustCrypto backend), `atrium-oauth`
+now uses Rauthy's `rustls`-backed `[http_client]` instead of `native-tls`, and the release binary
+is ~5.3 MB smaller. Existing Passkeys stay compatible without migration.
+
+**CAUTION:** RustCrypto's ASN.1/DER parser is stricter than OpenSSL: if you use FIDO device
+attestation (`webauthn.force_passkey_*` or `webauthn.optimistic_attestation`), non-canonical X.509
+attestation root certificates in the FIDO MDS dataset are now skipped with a warning, and
+authenticators presenting malformed DER attestation certificates will fail attestation (falling
+back to plain registration when `optimistic_attestation = true`).
+
+[#1988](https://github.com/sebadob/rauthy/pull/1988)
+
+#### User Consent
+
+You can now require user consents during login. The default is disabled. If you run a public
+instance, you may need to be required to request them for legal reasons. You get a few more config
+variables:
+
+```toml
+[consent]
+# Set to `true` to ask users for their consent to a client on the
+# login page. The consent content comes from `[[consent.sources]]`
+# below, the client's consent source in the Admin UI, or the
+# built-in one, which shows the requested scopes. Without it,
+# configured `[[consent.sources]]` log a warning at startup.
+#
+# While it is enabled:
+# - the login page asks for consent, the Admin UI included: a login
+#   without a valid session, which includes one forced by
+#   `prompt=login` or an exceeded `max_age`, always shows the
+#   consent block, while a valid session skips it only when the
+#   user's consent grant for the client and `resource` covers the
+#   requested scopes for the current consent content and there is
+#   no `prompt=consent`. With `prompt=none`, an uncovered request is
+#   answered with `consent_required`. The client's `default_scopes`
+#   are always accepted, other requested scopes can be declined.
+#   The grant is stored with the time, IP and user agent of the
+#   login.
+# - the authorization code exchange, FedCM and a refresh require the
+#   user's consent grant for the client (password, device code and
+#   token exchange tokens issued by this version are exempt). FedCM
+#   has no consent screen: it needs a grant from an earlier login
+#   on the login page.
+# - a client deletion also deletes all legacy refresh tokens (issued
+#   before refresh tokens were bound to a client) of all users, and a
+#   user's consent revoke also deletes that user's legacy refresh
+#   tokens.
+# - every non-exempt refresh token without a consent grant is
+#   deleted, and its access token revoked, on its next refresh.
+#   Turning the flag off again does not restore them.
+#
+# default: false
+# overwritten by: CONSENT_ENABLE
+enable = false
+
+# Lifetime of cached consent content fetched from a remote consent
+# source (see `[[consent.sources]]` below and the per-client
+# consent source in the Admin UI). Accepts Durations like '60s',
+# '10m', '1h', or an Integer as seconds. Only the TOML value takes
+# a bare Integer, the env var needs a unit, e.g. `3600s`.
+# Must be at least 1s.
+# A failed fetch is cached as well, for `min(content_cache_ttl, 60s)`,
+# so an unavailable source is not requested on every lookup.
+#
+# default: 1h
+# overwritten by: CONSENT_CONTENT_CACHE_TTL
+content_cache_ttl = '1h'
+
+# Remote consent sources are configured by an admin, so the source
+# itself may resolve to a loopback, private or otherwise non-public
+# address, unlike ephemeral client documents, and may redirect to
+# another one. A redirect from a source on a public address into
+# the internal network is refused. Consent source fetches follow
+# redirects only to https, never use system proxies and time out
+# after 3 seconds.
+
+[[consent.sources]]
+# The consent source per RFC 8707 resource indicator, with
+# precedence over the client's own consent source.
+#
+# NOTE: This is an array value, and you can specify it multiple
+# times for different resources. Each `resource` may only exist
+# once.
+#
+# The resource indicator, an absolute URI without a fragment.
+# It is matched verbatim against the requested `resource` and
+# must only contain the characters allowed there:
+# [a-zA-Z0-9,.:/_\-&?=~!$'()*+%@]
+#resource = 'https://api.example.com'
+# Either `local` for the built-in consent content (the requested
+# scopes), or an `https://` URL of at most 1024 bytes of the
+# `resource` characters above, without userinfo, fragment or a
+# `lang` query key in any case or form (`LANG`, `lang[]`,
+# `lang.x`, `l%61ng`, ...). Rauthy fetches
+# `GET <url>?lang=<BCP47 language>` and expects:
+# {
+#   "name": "Example API",
+#   "scopes": {
+#     "data.read": {
+#       "title": "Read your data",
+#       "description": "...",
+#       "warning": false
+#     }
+#   },
+#   "intro": "...",
+#   "terms_url": "https://example.com/terms"
+# }
+# The `lang=en` response is required and the default: the
+# response for the user's language is used, the `lang=en` one
+# if that is unavailable.
+# All fields are shown as plain text: HTML in a scope
+# `description` is not rendered, only its text is shown.
+# The version of the consent content is the hash of the content
+# as shown: the name, intro, terms_url and the requested scopes
+# with their title, description and warning (the warnings of
+# the `lang=en` response are shown in every language). The hash
+# covers the field values as received, HTML markup included, so
+# an edit that only changes the markup asks for consent again.
+# Any edit to a shown field asks for consent again, an edit to a
+# scope that was not requested does not. A user who switches the
+# language may be asked again.
+# If the `lang=en` response is unavailable or invalid, the
+# built-in content is used instead.
+# These fallbacks change the version as well and may ask again:
+# the built-in content while `lang=en` is unavailable or
+# invalid, and the `lang=en` content while the translation is
+# unavailable.
+source = 'local'
+# The name of the resource shown on the consent screen. It wins
+# over the `name` of a remote consent document, which is only
+# used for a client's own consent source from the Admin UI.
+name = 'Example API'
+```
+
+[#1843](https://github.com/sebadob/rauthy/pull/1843)
+[#1844](https://github.com/sebadob/rauthy/pull/1844)
+[#1845](https://github.com/sebadob/rauthy/pull/1845)
+[#1959](https://github.com/sebadob/rauthy/pull/1959)
+
+#### Credential Stuffing Detection Can Be Disabled
+
+`cred_stuff_detection.enable` turns the detector off completely. This is not new, only the config
+switch is.
+
+```toml
+[cred_stuff_detection]
+# Switches the detector on or off. It records every login
+# attempt with a password against a non-existing email or a
+# wrong password per source IP, and it blacklists that IP for
+# `blacklist_duration` once `blacklist_threshold` different
+# combinations appear inside `scan_window`. Set this to
+# `false` when a big group of users shares one source address,
+# like a corporate NAT gateway, where the detector would
+# blacklist all of them. A blacklist lives in the database, so
+# it survives restarts until it expires.
+#
+# default: true
+# overwritten by: CRED_STUFF_ENABLE
+enable = true
+```
+
+#### ID-JAG via Token Exchange
+
+The token exchange can issue an Identity Assertion JWT Authorization Grant (ID-JAG) for an ID token
+with `requested_token_type=urn:ietf:params:oauth:token-type:id-jag`. The client redeems it at
+another authorization server, as used by the MCP Enterprise-Managed Authorization and Okta's Cross
+App Access. It is disabled until a Resource Authorization Server is configured, and the client
+needs the `token_exchange` flow. Token exchange responses now include `issued_token_type`. Check the
+book chapter _Token Exchange_ for the details.
+
+```toml
+[id_jag]
+#[[id_jag.audiences]]
+# A Resource Authorization Server that the token exchange may
+# issue an ID-JAG for, with `requested_token_type`
+# `urn:ietf:params:oauth:token-type:id-jag`. Without an entry,
+# no ID-JAG is ever issued.
+#
+# NOTE: This is an array value, and you can specify it multiple
+# times for different audiences. Each `audience` may only exist
+# once.
+#
+# The issuer of the Resource Authorization Server, matched
+# verbatim against the requested `audience`.
+#audience = 'https://as.example.com/'
+# The clients that may request an ID-JAG for this `audience`.
+# They also need the `token_exchange` flow. The ID-JAG carries
+# the Rauthy `client_id`, so the client must be registered under
+# the same id at the Resource Authorization Server.
+#clients = ['mcp-client']
+# The resources that may be requested. Empty rejects any
+# `resource`.
+#resources = ['https://mcp.example.com/mcp']
+# The scopes that may be requested, with the meaning of the
+# Resource Authorization Server. Empty rejects any `scope`.
+#scopes = ['chat.read']
+# The signing algorithm of the ID-JAG. RS256 is the only one
+# every Resource Authorization Server must support.
+# Possible values: RS256, RS384, RS512, EdDSA, Ed25519
+# default: 'RS256'
+#alg = 'RS256'
+```
+
+[#1896](https://github.com/sebadob/rauthy/issues/1896)
+
+#### RFC 8707 resource indicators for the device authorization grant
+
+RFC 8707 resource indicators can now be used with the device authorization grant flow.
+
+[#1831](https://github.com/sebadob/rauthy/pull/1831)
+
+#### Rolling App Log Files
+
+By default, Rauthy only logs to stdout. With `logging.log_file`, it writes a rolling app log file
+instead: the file is rolled over every day (UTC) into `<file_name>.<YYYY-MM-DD>` files and stdout
+gets no logs at all. A background task, running on the cron schedule of `logging.log_file_cleanup`,
+cleans the files up afterwards: it deletes everything older than `logging.log_file_keep_for` and
+compresses the ones older than `logging.log_file_archive_after` into `.gz` files first.
+
+```toml
+[logging]
+# If you want Rauthy to log into a file instead of stdout, set the
+# path to that log file here. The file is rolled over every day into
+# `<file_name>.<YYYY-MM-DD>` files and stdout will get no logs at all.
+# The parent directory is created if it does not exist.
+#
+# default: None - logs go to stdout
+# overwritten by: LOG_FILE
+log_file = './rauthy.log'
+
+# When the rolling log file cleanup task runs.
+# Accepts cron syntax:
+# "sec min hour day_of_month month day_of_week year"
+#
+# default: "0 0 3 * * * *" - every day at 03:00
+# overwritten by: LOG_FILE_CLEANUP
+log_file_cleanup = "0 0 3 * * * *"
+
+# How long rolling log files are kept before the cleanup task deletes
+# them. Accepts Durations like '60s', '10h', '7d', ...
+# '0' disables the cleanup task entirely, including compression.
+#
+# default: 30d
+# overwritten by: LOG_FILE_KEEP_FOR
+log_file_keep_for = '30d'
+
+# Rolling log files older than this Duration are compressed into a
+# `.gz` file before the cleanup deletes them, for instance '3d'.
+# Needs `log_file` to be set.
+#
+# default: None - log files are never compressed
+# overwritten by: LOG_FILE_ARCHIVE_AFTER
+log_file_archive_after = '3d'
+```
+
+[#1962](https://github.com/sebadob/rauthy/pull/1962)
+
+#### Custom JSON path claim matcher
+
+Rauthy now ships a customized, simplified JSONPath matcher. It brings new possibilities and fixes
+some issues with the old one, and it improves the performance for many concurrent provider logins:
+the old matcher re-parsed the path on every single login, the new one compiles a provider's paths
+and regexes once at config save and caches them.
+
+A non-string claim node is compared by its text form, which is what the old matcher did as well, so
+`true` matches a boolean claim and `23` a number. New on top of that are the sigils of a claim
+value, which the old exact comparison did not have: `^` is a prefix match, `~` a regex, and `^^`
+types a literal leading `^`.
+
+[#1961](https://github.com/sebadob/rauthy/pull/1961)
+
+#### Claim mapping to roles and groups
+
+An upstream provider can map values from the ID token of a federated login to existing local roles
+and groups.
+
+Each rule is a `claim_path`, a `claim_value`, a `typ` (`role` / `group`) and the existing `target`
+name, and it is reconciled on every login. Only the targets a provider maps are ever removed, and a
+mapped target belongs to that provider: a login without a match revokes it even when an admin granted
+that role or group to the user by hand. The paths use Rauthy's own reduced JSONPath parser, the
+values support `^` prefix and `~` regex sigils, a provider supports at most 32 rules, a target name
+cannot contain a `,` - the separator of a user's role and group lists - and every path and regex is
+validated when the config is saved.
+
+The `rauthy_admin` prefix is not valid rule targets, because the admin role is granted by the
+provider's own admin claim mapping only. The Admin UI has a rule editor for it, and the
+[provider docs](https://sebadob.github.io/rauthy/auth_providers/) document the grammar and the
+reconcile behavior.
+
+[#1961](https://github.com/sebadob/rauthy/pull/1961)
+
+#### Hide the login button of an upstream provider
+
+An auth provider has a new `hide_login` flag. When it is active, the button of that provider is
+not rendered on the login page and the registration page, which keeps an internal provider away
+from normal users. Everything else about the provider behaves like before, including a targeted
+login via the `idp_hint` query parameter, which is the intended way to reach such a provider.
+
+#### Self-Service E-Mail Change Can Be Denied
+
+You can now deny user self-service email changes via the account dashboard. This usually only comes
+in handy if you have an open registration with a domain restriction, and you want to prevent users
+from switching to something else afterwards.
+
+```toml
+[user_values]
+# Deny any self-service E-Mail address change. The account dashboard
+# will disable the E-Mail field. Changing the address of a user is an
+# admin only action.
+#
+# default: false
+# overwritten by: USER_VALUES_SELF_SERVICE_EMAIL_CHANGE_DENY
+self_service_email_change_deny = false
+```
+
+[#1939](https://github.com/sebadob/rauthy/pull/1939)
+
+#### Immediate Account Init From The Registration Form
+
+If you are in a special scenario where Rauthy is your IdP for your own(!) email server, you run into
+a chicken-and-egg problem when you want to have an open user registration.
+
+In that case, users will likely want the domain your server runs on as their login, and your mail
+server then creates a new mailbox on first login. However, Rauthy requires the user to validate the
+email via magic link, and then a user can only initialize the account with that link. That breaks
+the self-hosted mail server flow.
+
+You now have the option to solve this, but it requires you to GUARANTEE that Rauthy is the single
+source of truth for your users, and that you protect any possibly locally existing accounts on that
+server yourself. To make this whole flow possible, a user needs to set a password directly during
+registration (cannot validate email without access), AND the `email_verified` will be set to `true`,
+because OIDC clients usually reject logins when set to `false`.
+
+Rauthy tries as best as possible to prevent you from any issues in your config, and it only allows
+this flow when you have set the most secure settings for the user registration:
+
+```toml
+user_registration.enable = true
+user_registration.domain_restriction = '<your domain>'
+user_registration.reject_plus_subaddressing = true
+user_registration.reserved_names = [] # -> must not be empty, leave default (RFC 2142) otherwise
+user_values.self_service_email_change_deny = true
+user_registration.allow_open_redirect = false
+```
+
+**If you mess you the guarantees and deployment config, this can leads to trivial account
+takeover!**
+
+You have the following new config variables:
+
+```toml
+[user_values]
+# Deny any self-service E-Mail address change. The account dashboard
+# will disable the E-Mail field. Changing the address of a user is an
+# admin only action.
+#
+# default: false
+# overwritten by: USER_VALUES_SELF_SERVICE_EMAIL_CHANGE_DENY
+self_service_email_change_deny = false
+
+[user_registration]
+# Reject any E-Mail address which contains a `+` in its local part,
+# for the open registration and for a self-service E-Mail change.
+#
+# default: false
+# overwritten by: USER_REG_REJECT_PLUS_SUBADDRESSING
+reject_plus_subaddressing = false
+
+# The local parts of an E-Mail address that are blocked for the open
+# registration and for a self-service E-Mail change. The match is exact
+# and case-insensitive.
+#
+# default: [ 'abuse', 'admin', 'administrator', 'daemon', 'ftp',
+#   'hostmaster', 'mailnull', 'mailer-daemon', 'noc', 'no-reply',
+#   'noreply', 'null', 'operator', 'postmaster', 'proxy', 'root',
+#   'security', 'support', 'uucp', 'usenet', 'webmaster', 'www'
+# ]
+# overwritten by: USER_REG_RESERVED_NAMES - single String, \n separated values
+reserved_names = []
+
+[user_registration]
+# Ask for the password in the open registration form and init the account
+# right away, instead of sending out the password reset Magic Link.
+#
+# default: false
+# overwritten by: USER_REG_DANGER_REG_ACC_INIT_IMEDIATE
+danger_reg_acc_init_immediate = false
+```
+
+> This flow makes it possible for an attacker to do email account enumeration. It is impossible to
+> guard against it with this setup. Only do this with an open registration if this is your only
+> choice, and you have secured your setup properly!
+>
+> Also, keep in mind that whenever a password expires for a user, they have no way to request a
+> password reset, since the same mailbox is guarded by Rauthy, where they might not be able to log
+> in anymore, so such a case will always become a support task for an admin.
+
+[#1939](https://github.com/sebadob/rauthy/pull/1939)
+
+#### PoW Difficulty Is Validated At Startup
+
+`pow.difficulty` outside of the range `spow` accepts (`10..=99`) made every challenge request fail
+with a `500` at runtime. Rauthy exits at startup with such a config now.
+
+#### Token Exchange keeps the delegation chain of the `subject_token`
+
+The Token Exchange now keeps the `act` of the `subject_token` as well, like it already does for the
+`actor_token`: it is nested inside the new one, or passed on unchanged without an `actor_token`. If
+both tokens carry an `act`, the exchange is rejected, because the two chains cannot be merged. A
+chain is limited to 32 actors.
+
+[#1902](https://github.com/sebadob/rauthy/pull/1902)
+
+#### Token Exchange can bind the `actor_token` to the exchanging client
+
+With the new per-client option _Actor token from this client only_ (`actor_same_client` via the
+API), an `actor_token` in a Token Exchange must have been issued to the exchanging client itself,
+and any other is rejected with `invalid_request`. It is off by default, which keeps the current
+behavior of accepting any valid access token.
+
+[#1902](https://github.com/sebadob/rauthy/pull/1902)
+
+#### `act` in the Token Introspection
+
+The `/oidc/introspect` response now contains the `act` claim of a token issued via a Token Exchange
+with delegation, including a nested chain, as registered by
+[RFC 8693](https://www.rfc-editor.org/rfc/rfc8693#section-7.5). Nothing changes for tokens without
+an `act`.
+
+[#1902](https://github.com/sebadob/rauthy/pull/1902)
+
+#### Let the user choose MFA method
+
+When a user has OTP + Passkeys registered, you can not opt-in that the user can choose which one to
+use. The default is to always require the way safer passkey if both are registerd, and handles OTP
+only as a fallback.
+
+[#1888](https://github.com/sebadob/rauthy/pull/1888)
+
+#### Always Show _Password Forgotten_
 
 The 'Password forgotten?' link on the login page only shows up after a failed login. With the new
-`access.password_reset_link_always` (`PASSWORD_RESET_LINK_ALWAYS`) set to `true`, it is visible
-from the start, even before the password input is shown. The default is `false`, which keeps the
-current behavior.
-Older versions refuse to start with an unknown config key, so in a mixed-version cluster set it
-via `PASSWORD_RESET_LINK_ALWAYS` until every node is upgraded.
+`access.password_reset_link_always`, it is visible from the start, even before the password input
+is shown. The default is `false`, which keeps the current behavior.
+
+```toml
+[access]
+# By default, the 'Password forgotten?' link on the login page will
+# only show up after a failed login. If set to `true`, it will be
+# visible from the start, even before the password input is shown.
+#
+# default: false
+# overwritten by: PASSWORD_RESET_LINK_ALWAYS
+password_reset_link_always = false
+```
 
 #### Password Reset Redirect Timeout
 
@@ -72,7 +804,7 @@ After a successful password reset, the reset page redirected after a fixed 5 sec
 who missed the confirmation could think the reset had sent them back to where they started. The
 new `user_values.password_reset_redirect_timeout` (`PASSWORD_RESET_REDIRECT_TIMEOUT`) sets the
 timeout in seconds, and `0` disables the redirect, which keeps the confirmation visible with a
-link to continue. That link now reads *Continue to sign in* when it leads back to the client, and
+link to continue. That link now reads _Continue to sign in_ when it leads back to the client, and
 the message shows the actual number of seconds. The default is `5`, which keeps the current
 behavior.
 
@@ -89,7 +821,33 @@ behavior.
 password_reset_redirect_timeout = 5
 ```
 
-[#1722](https://github.com/sebadob/rauthy/issues/1722)
+[#1880](https://github.com/sebadob/rauthy/issues/1880)
+
+#### Post Reset Redirect
+
+The redirect after a successful password reset via a magic link, and after the initial setup of a
+new account, always ended on Rauthy's account dashboard, unless the magic link was created with its
+own `redirect_uri`, which a client can provide during a registration or a reset request.
+
+You now have a new config variable to set a custom fallback if not specific overwrite was given.
+
+```toml
+[user_registration]
+# The default redirect target for a browser after a user has
+# successfully reset their password via a magic link, or completed
+# the initial setup of a new account. Can be a relative path, like
+# '/auth/v1/account', or a full URL to your own application.
+#
+# Only used when the magic link itself did not carry a
+# 'redirect_uri'. Such a 'redirect_uri' always has priority. When
+# this is not set, no 'Location' header is returned, and the
+# frontend redirects to the account dashboard.
+#
+# overwritten by: USER_REG_POST_RESET_REDIRECT_URI
+post_reset_redirect_uri = 'https://example.com'
+```
+
+[#1899](https://github.com/sebadob/rauthy/issues/1899)
 
 #### Opt-in Bootstrap Reconcile
 
@@ -120,7 +878,7 @@ Rauthy can now serve apps that can only log in with an LDAP bind, like the Jelly
 with a minimal, read-only LDAPS server. It is disabled by default and configured in the new
 `[ldap]` section. Each LDAP app is a client with the `password` flow enabled and gets its own
 subtree at `cn=<client_id>,ou=clients,<base_dn>`. User binds run the same checks as the `password`
-grant. See the book chapter *LDAP* for details.
+grant. See the book chapter _LDAP_ for details.
 
 Apps send the binds of all users from a single IP. If the LDAPS port is only reachable for your
 apps, `disable_ip_brute_force_protection` makes user binds skip the per-IP checks, so a few failed
@@ -223,23 +981,60 @@ disable_ip_brute_force_protection = false
 max_connections = 1000
 ```
 
-[#1851](https://github.com/sebadob/rauthy/issues/1851)
+> CAUTION: See this as experimental for now. Since each client is different, they might use more
+> or less functions, or others. The current impl does not mean every client will work for logins,
+> it means this is a starting point. We only want to implement the minimum of functionality we
+> actually need. If you have an LDAP client that does not work, we need to know the functionality
+> it's missing, so it can be added.
+
+[#1852](https://github.com/sebadob/rauthy/issues/1852)
+
+#### Compatibility for iOS Resident Keys
+
+iOS resident keys were not working properly. This was not an issue on Rauthys side, but actually
+on Apples, which ignored cred extensions and did not provide the necessary information. More work
+is being done now that tries to also cover such cases, and resident keys should work on iOS now.
+
+[#1825](https://github.com/sebadob/rauthy/pull/1825)
+
+#### Search Users by Name and Username in the Admin UI
+
+The Users page in the Admin UI can search `given_name` / `family_name` and `preferred_username` in
+addition to the existing E-Mail and ID. Server-side searches are case-insensitive, and the `q`
+validation accepts names from any script.
+
+[#1933](https://github.com/sebadob/rauthy/pull/1933)
+
+#### Users of a Group / Role in the Admin UI
+
+The _Groups_ and _Roles_ views of the Admin UI have a new _Users_ tab that lists every user that
+is assigned to the selected group / role.
+
+[#1933](https://github.com/sebadob/rauthy/pull/1933)
+
+#### Added I18n: Czech
+
+Czech (`cs`) translations are now available for the UI (common and admin) and for e-mails. The
+e-mail date format can be set with `email.tz_fmt.cs` (`TZ_FMT_CS`).
+
+[#1904](https://github.com/sebadob/rauthy/pull/1904)
 
 #### Externally Provisioned Client Secrets
 
 `PUT /clients/{id}/secret` accepts an optional `secret` in its payload. When given, this value is
-stored (encrypted with the active `ENC_KEY`) instead of generating a new random secret. This makes
-continuous declarative provisioning of clients against a running instance possible, which the
-bootstrap `Plain` secret cannot do, since the bootstrap only runs on an empty database. When
-`secret` is not given, the behavior is unchanged and a new random secret is generated, so existing
-callers (like the Admin UI) are not affected.
+stored instead of generating a new random secret. This makes continuous declarative provisioning of
+clients against a running instance possible, which the bootstrap `Plain` secret cannot do, since the
+bootstrap only runs on an empty database. When `secret` is not given, the behavior is unchanged and
+a new random secret is generated, so existing callers (like the Admin UI) are not affected.
+
+[#1826](https://github.com/sebadob/rauthy/pull/1826)
 
 #### Open Native Apps after MFA Login
 
 When a client uses a custom scheme `redirect_uri` for a native App (RFC 8252), like
 `myapp://callback`, and the login requires a Passkey, the browser silently blocked the final
 redirect to the App: external protocols require a user activation, which the Passkey ceremony
-consumed. The MFA *Acknowledged* page now shows an *Open the App to continue* link for non-http
+consumed. The MFA _Acknowledged_ page now shows an _Open the App to continue_ link for non-http
 locations in this case. A click provides a fresh user activation, and the App receives the
 authorization code. Http(s) redirects are unchanged and remain automatic.
 
@@ -250,19 +1045,66 @@ authorization code. Http(s) redirects are unchanged and remain automatic.
 When the same user is deleted by two requests at the same time, the one that loses the race now
 gets a `404` instead of succeeding a second time.
 
+[#1931](https://github.com/sebadob/rauthy/pull/1931)
+
+#### UI Sesison Keep-Alive
+
+The login page, the account dashboard and the admin UI now keep their own session alive. The new
+`GET /auth/v1/keep_alive` answers the session's next idle timeout deadline, and each open page
+beats once per timeout, one minute before that deadline, so a page that sits open no longer runs
+into its own session timeout. A logged-out device code page now redirects to the login page instead
+of reloading its own document on every load.
+
+[#1929](https://github.com/sebadob/rauthy/issues/1929)
+
+#### Password Length Up To `1024`
+
+The max password length was validated twice with different values: the password policy's
+`length_max` was capped at `128`, and the request validators hard-capped plain passwords at `256`.
+Both are now `1024`, so a user base can be imported from an application that allowed longer
+passwords. The default password policy is untouched.
+
+[#1943](https://github.com/sebadob/rauthy/pull/1943)
+
 ### Bugfix
 
+- The `state` param validation during upstream provider logins was more strict than it should have
+  been. This prevented the use of upstream providers with clients like e.g. Proxmox.
+  [#1838](https://github.com/sebadob/rauthy/pull/1838)
+- An RP Initiated Logout rejected an expired `id_token_hint` with `Token has expired`, so the user
+  ended up on a JSON error and was not logged out. Clients like Outline store the `id_token` at
+  login and send it as the hint when the user logs out, which is usually long after the token
+  expired. The hint is now accepted as long as Rauthy issued it, as RP-Initiated Logout 1.0
+  section 2 recommends. The signature, `iss`, `typ`, `iat` and `nbf` are still validated.
+- `prompt=none` together with `prompt=login`, or with a `max_age` that is exceeded or has no
+  session to check, now redirects with `error=login_required`, as OIDC Core requires, instead of
+  showing the login page.
+- A busy fetcher of ephemeral client documents now answers `503` with the `x-retry-not-before`
+  and the standard `Retry-After` headers instead of `429`, which is the status of a lockout after
+  failed logins.
 - Changing the password from the account page cleared the given and family name and all user
   values, like phone, address and timezone, because the request only contained the password and
   the self-update replaces the whole profile with the request. The password form now sends the
   current profile values along with the new password.
-  [#1866](https://github.com/sebadob/rauthy/issues/1866)
+  [#1867](https://github.com/sebadob/rauthy/issues/1867)
+- `session_validate_ip = false` was not honored for forward auth. It was impossible to disable the
+  additional IP validation.
+  [#1869](https://github.com/sebadob/rauthy/pull/1869)
 - Registering an email OTP from the account page showed the activation code input without ever
   creating the OTP, and therefore without sending the email, whenever the MFA modification token
   was obtained through the re-authentication modal. The pending registration is now resumed after
   a successful re-authentication, and it is dropped when that re-authentication is aborted, so an
   interrupted flow cannot trigger an action on a later, unrelated fetch.
   [#1846](https://github.com/sebadob/rauthy/issues/1846)
+- With `preferred_username.email_fallback` on, `/userinfo` was supposed to return the email as
+  `preferred_username` when none is set. It never did.
+  [#1877](https://github.com/sebadob/rauthy/pull/1877)
+- `at_hash` was computed with the access token alg instead of id token. This could lead to
+  validation issues, theoretically.
+  [#1875](https://github.com/sebadob/rauthy/pull/1875)
+- The clock-skew allowance was meant to accept tokens that expired a few seconds ago. Instead it
+  rejected tokens that were still valid for a few more seconds.
+  [#1871](https://github.com/sebadob/rauthy/pull/1871)
 - Typing the activation code of an email OTP could send the activation twice, because the
   auto-submit that runs once the code has the expected length also re-ran on other changes. It now
   only runs when the code itself changes to a complete value, so each action sends a single request
@@ -270,6 +1112,21 @@ gets a `404` instead of succeeding a second time.
 - An invalid `lifetimes.jwk_autorotate_cron` or `geo.maxmind_update_cron`, or one without a future
   occurrence, made its scheduler silently die after boot. Rauthy now refuses to start instead.
   [#1857](https://github.com/sebadob/rauthy/pull/1857)
+- A bug in the JWKS cleanup scheduler always kept the oldest instead of the latest JWK for each
+  alg, and then cleaned up all others that were older than 90 days.
+  [#1927](https://github.com/sebadob/rauthy/pull/1927)
+- A login page that sat open longer than the session timeout answered every login attempt with
+  _Invalid credentials_, even though the entered email and password were never looked at, because
+  its own session had expired. A `401` for a login request without any session now answers with the
+  `x-session-expired` header, and the login page restarts its flow on its own when it gets that
+  header, without claiming anything about the credentials.
+  [#1929](https://github.com/sebadob/rauthy/issues/1929)
+- With `consent.enable`, a login that only needed its Passkey because of a valid MFA cookie asked
+  for consent on every single login, because the cookie proved no first factor and the user's
+  consent grant was never used. A valid MFA cookie for the email the form signs in now proves that
+  user, both on the login page and on the login itself, so its grant covers the request and the
+  consent block is skipped. The cookie of another user on a shared device still proves nothing, and
+  that login needs its password.
 
 ## v0.37.2
 
@@ -294,19 +1151,19 @@ gets a `404` instead of succeeding a second time.
 
 #### Passkey Types
 
-Users often added a *Default* Passkey and then could not log in with the *Passkey* button on the
+Users often added a _Default_ Passkey and then could not log in with the _Passkey_ button on the
 login page, which only finds Resident Keys. The UI explains this better now:
 
-- The *Passkey Type* selection on the Account Dashboard and during a password reset shows what the
+- The _Passkey Type_ selection on the Account Dashboard and during a password reset shows what the
   chosen type means at login, highlighted.
 - The Resident Key warning mentions that an existing Passkey must be deleted before it can be added
   again as a Resident Key.
-- When a login with the *Passkey* button fails, a hint says that Passkeys not added as a Resident
+- When a login with the _Passkey_ button fails, a hint says that Passkeys not added as a Resident
   Key cannot be found this way, and that the E-Mail should be entered instead.
 
 A new, optional `webauthn.passkey_reg_type` (`WEBAUTHN_PASSKEY_REG_TYPE`) controls which types
 users can choose from. With a single value, users have no choice. With both, the first one is
-selected by default. With only `default`, the *Passkey* button on the login page is hidden. Already
+selected by default. With only `default`, the _Passkey_ button on the login page is hidden. Already
 registered Passkeys are not changed.
 
 ```toml
@@ -328,7 +1185,7 @@ upstream provider login. That was fine, and you could have initialized it with l
 the "request password reset" button from the Account Dashboard. You then have the option to
 initialize with either Password or Passkey.
 
-The issue was, that these users still saw the *MFA* tab as the default. But, since they were unable
+The issue was, that these users still saw the _MFA_ tab as the default. But, since they were unable
 to authenticate locally, they had no possibility to reqeust an MFA Mod Token to add MFA keys. The
 logic for requesting these was simple: When the user has MFA active, request MFA authentication, and
 password otherwise. Federated-only users do have none of these. This version makes it possible for
@@ -636,8 +1493,8 @@ duration configuration, we needed to rename quite a few of them anyway, so it ma
 of these in one batch. Make sure to update your config, if you used any of these. Values in all
 capital letters and snake_case are env vars.
 
-| Old Name         | New Name          | 
-|------------------|-------------------|
+| Old Name         | New Name          |
+| ---------------- | ----------------- |
 | GEO_BLOCK_UNKONW | GEO_BLOCK_UNKNOWN |
 | pasword_argon2id | password_argon2id |
 
@@ -655,12 +1512,12 @@ provide them either as a integer, and they will be interpretet as seconds, or wi
 - `y` -> years
 
 | Table                | Old Name                            | New Name                              | Old Unit     |
-|----------------------|-------------------------------------|---------------------------------------|--------------|
+| -------------------- | ----------------------------------- | ------------------------------------- | ------------ |
 | backchannel_logout   | token_lifetime                      |                                       |              |
 |                      | LOGOUT_TOKEN_LIFETIME               |                                       |              |
 | backchannel_logout   | allow_clock_skew                    |                                       |              |
 |                      | LOGOUT_TOKEN_ALLOW_CLOCK_SKEW       |                                       |              |
-| backchannel_logout   | allowed_token_lifetime              |                                       |              | 
+| backchannel_logout   | allowed_token_lifetime              |                                       |              |
 |                      | LOGOUT_TOKEN_ALLOWED_LIFETIME       |                                       |              |
 | bootstrap            | generated_secrets_ttl               |                                       |              |
 |                      | BOOTSTRAP_GENERATED_SECRETS_TTL     |                                       |              |
@@ -694,8 +1551,8 @@ provide them either as a integer, and they will be interpretet as seconds, or wi
 |                      | DYN_CLIENT_DEFAULT_TOKEN_LIFETIME   |                                       |              |
 | dynamic_clients      | cleanup_interval                    |                                       | Minutes      |
 |                      | DYN_CLIENT_CLEANUP_INTERVAL         |                                       | Minutes      |
-| dynamic_clients      | cleanup_minutes                     | cleanup_threshold                     | Minutes      | 
-|                      | DYN_CLIENT_CLEANUP_MINUTES          | DYN_CLIENT_CLEANUP_THRESHOLD          | Minutes      | 
+| dynamic_clients      | cleanup_minutes                     | cleanup_threshold                     | Minutes      |
+|                      | DYN_CLIENT_CLEANUP_MINUTES          | DYN_CLIENT_CLEANUP_THRESHOLD          | Minutes      |
 | dynamic_clients      | cleanup_inactive_days               | cleanup_inactive_threshold            | Days         |
 |                      | DYN_CLIENT_CLEANUP_INACTIVE_DAYS    | DYN_CLIENT_CLEANUP_INACTIVE_THRESHOLD | Days         |
 | dynamic_clients      | rate_limit_sec                      | rate_limit_reg                        |              |
@@ -914,8 +1771,8 @@ The security and usability was improved in lots of places with small changes:
   malformed or unexpected.
 - When a client does not respect the rate-limiting during polls for a pending device code, the code
   is now deleted after 3 violations.
-- The `access.token_revoke_device_tokens` config setting is now being respected during *Delete All
-  Sessions Everywhere* triggered via the Admin UI, and when doing a force-logout for a user. If set,
+- The `access.token_revoke_device_tokens` config setting is now being respected during _Delete All
+  Sessions Everywhere_ triggered via the Admin UI, and when doing a force-logout for a user. If set,
   it will in addition to the normal ones invalidate all possibly existing **Device** Refresh Tokens.
   Keep in mind that you usually don't want this when you have IoT devices with limited capabilities,
   that are cumbersome to log in because of limited capabilities. You could still log them out
@@ -1212,7 +2069,7 @@ exp = '5m'
 # Default digest algorithm's length, HMAC using SHA-X.
 # SHA-1 is forbidden.
 #
-# NOTE: This value currently has no effect. It's a 
+# NOTE: This value currently has no effect. It's a
 # preparation for future support for TOTP. At the time
 # of writing, only E-Mail-based OTP is implemented.
 #
@@ -1427,7 +2284,7 @@ If you don't want to support the project, or you already do, you can disable thi
 # Rauthy will send en E-Mail to the Rauthy admin, and to possibly
 # configured event notification targets, once a year. This message
 # kindly asks for sponsoring the project. As said, it will only be
-# sent once a year in the time between 6th and 28th of december. It 
+# sent once a year in the time between 6th and 28th of december. It
 # will send it to the configured `rauthy_admin_email` and possibly
 # existing `contacts` on the `rauthy` client. In addition, it will
 # create an event notification to Slack / Matrix, if it exists.
@@ -2231,11 +3088,7 @@ Now instead, since the UI can parse and type the input properly, you will get:
 ```json
 {
   "custom": {
-    "arr": [
-      1,
-      2,
-      3
-    ],
+    "arr": [1, 2, 3],
     "num": 1337,
     "obj": {
       "key": "value",
@@ -3507,7 +4360,7 @@ metadata:
 spec:
   type: ClusterIP
   clusterIP: None
-  # Make sure to only publish them on the headless service 
+  # Make sure to only publish them on the headless service
   # and NOT the one you are using via your reverse proxy!
   publishNotReadyAddresses: true
   sessionAffinity: None
@@ -3974,7 +4827,7 @@ for either the free GeoLite databases, or a paid version of it. These GeoLite da
 published under the Creative Commons License, you only need to create a free account to generate a
 License. Rauthy will download the configured DB and update it regularly.
 
-This IpGeo information will also be used for the *Remembered Login Locations* feature above. The
+This IpGeo information will also be used for the _Remembered Login Locations_ feature above. The
 country and depending on the chosen DB type also the city will be added to the E-Mail notice.
 
 ```toml
@@ -4260,7 +5113,7 @@ Some new Rauthy Event types have been added. These are now configurable in their
 as all the other ones. The new Events are the following:
 
 - An `Event::ForceLogout` will be created during `DELETE /sessions/{user_id}`. This will happen when
-  and Admin clicks   "Force Logout" for a user in the Admin UI.
+  and Admin clicks "Force Logout" for a user in the Admin UI.
 - An `Event::UserLoginRevoke` will be created after a user clicked the login revoke link in the
   (new) notification E-Mail that is sent out after a login from an unknown location.
 - An `Event::SispiciousApiScan` will be created when Rauthy detects a suspicious, very much likely
@@ -4422,7 +5275,7 @@ itself. For instance, when it says
 
 ```
 access.userinfo_strict
-access.sec_header_block    
+access.sec_header_block
 ```
 
 It will look like this in the `config.toml`:
@@ -4437,7 +5290,7 @@ For a complete documentation for each value, please take a look at the reference
 book.
 
 | ENV VAR                                    | TOML path                                   | type       | required |
-|--------------------------------------------|---------------------------------------------|------------|----------|
+| ------------------------------------------ | ------------------------------------------- | ---------- | -------- |
 | USERINFO_STRICT                            | access.userinfo_strict                      | bool       |          |
 | DANGER_DISABLE_INTROSPECT_AUTH             | access.danger_disable_introspect_auth       | bool       |          |
 | DISABLE_REFRESH_TOKEN_NBF                  | access.disable_refresh_token_nbf            | bool       |          |
@@ -4685,7 +5538,7 @@ book.
    perform all these actions.
 7. Required when running behind a reverse proxy
 8. The `[templates]` block can be given multiple times for different languages / templates, but if
-   so, `lang` + `typ`    are required inside.
+   so, `lang` + `typ` are required inside.
 
 > NOTE: All `\[String\]` types are Arrays inside the TOML, but a single String value for an ENV VAR,
 > which separates the values by `\n`.
@@ -5217,7 +6070,7 @@ aware of this. After the new version has been started up, your default admin wil
 
 If you have been providing your own, custom login UI, be aware of the fact that the `LoginRequest` +
 `ProviderLoginRequest` now require a solved PoW inside the request body. For further information
-about this, see the notes down below -> *Defense in depth*;
+about this, see the notes down below -> _Defense in depth_;
 
 [#883](https://github.com/sebadob/rauthy/pull/883)
 
@@ -5344,7 +6197,7 @@ parameter. Groups syncing is optional.
 You can also define a group prefix which will act as a filter for the to-be-synced data. For
 instance, if you define a prefix of `myapp:`, only the groups starting with it will be synced, like
 e.g. `myapp:admin`, `myapp:user`. Additionally, only users that are assigned to at least one of
-these filtered groups will by synced, while others are skipped.   
+these filtered groups will by synced, while others are skipped.  
 The advantage of this is, let's say you have an application with limited seats, or where each
 existing user costs a license (Gitlab Enterprise would be an example), you need to pay for each
 registered user. If you now split your users into groups and only your developers need to exist on
@@ -5401,7 +6254,7 @@ depth or safety-nets during maintenance and development.
 The `LoginRequest` during `POST /authorize`, as well as the `ProviderLoginRequest` require a
 solved [Proof of Work](https://github.com/sebadob/spow) from the frontend now. This is an additional
 DoS protection, and it mitigates any automated login checks / brute-force by bots or even tools like
-burp suite, in addition to the already existing login rate-limiting.   
+burp suite, in addition to the already existing login rate-limiting.  
 As an additional UX optimization, all PoW calculations have been removed from the JS main thread and
 pushed into a Web Worker. This keeps the UI responsive, even if you set a higher difficulty which
 takes a bit longer to compute.
@@ -5425,7 +6278,7 @@ To be able to follow security best practices, you can now rotate client secrets 
 Rauthy does not allow multiple client secrets, and up until now, if you generated a new one, the old
 one would be gone immediately. Now, when you generate a new secret, you have the option to cache the
 hash of the current one in-memory. You can also enter a time between 1 and 24 hours. This makes it
-possible to rotate secrets as a best practice without any interruption in service.   
+possible to rotate secrets as a best practice without any interruption in service.  
 If you however need to generate a new secret because of a leak somewhere, you should of course not
 enable this option.
 
@@ -6191,8 +7044,8 @@ HQL_SECRET_API=SuperSecureSecret1337
 # default: 20
 #DATABASE_MAX_CONN=20
 
-# If specified, the currently configured Database will be DELETED and 
-# OVERWRITTEN with a migration from the given database with this variable. 
+# If specified, the currently configured Database will be DELETED and
+# OVERWRITTEN with a migration from the given database with this variable.
 # Can be used to migrate between different databases.
 #
 # !!! USE WITH CARE !!!
@@ -6223,9 +7076,9 @@ HQL_SECRET_API=SuperSecureSecret1337
 #
 # Do not confuse this with a pool size for network databases, as it
 # is much more efficient. You can't really translate between them,
-# because it depends on many things, but assuming a factor of 10 is 
-# a good start. This means, if you needed a (read) pool size of 40 
-# connections for something like a postgres before, you should start 
+# because it depends on many things, but assuming a factor of 10 is
+# a good start. This means, if you needed a (read) pool size of 40
+# connections for something like a postgres before, you should start
 # at a `read_pool_size` of 4.
 #
 # Keep in mind that this pool is only used for reads and writes will
@@ -6241,7 +7094,7 @@ HQL_SECRET_API=SuperSecureSecret1337
 # The default is `false`, and a flush + sync will be done in 200ms
 # intervals. Even if the application should crash, the OS will take
 # care of flushing left-over buffers to disk and no data will get
-# lost. If something worse happens, you might lose the last 200ms 
+# lost. If something worse happens, you might lose the last 200ms
 # of commits (on that node, not the whole cluster). This is only
 # important to know for single instance deployments. HA nodes will
 # sync data from other cluster members after a restart anyway.
@@ -6480,8 +7333,8 @@ logging output from text to json with the following new config variable:
 # `LOG_FMT=json`.
 # Keep in mind, that some logs will include escaped values,
 # for instance when `Text` already logs a JSON in debug level.
-# Some other logs like an Event for instance will be formatted 
-# as Text anyway. If you need to auto-parse events, please consider 
+# Some other logs like an Event for instance will be formatted
+# as Text anyway. If you need to auto-parse events, please consider
 # using an API token and listen ot them actively.
 # default: text
 #LOG_FMT=text
@@ -6628,12 +7481,12 @@ solves a chicken-and-egg problem.
 You usually do not need to care about it, but this value can of course be configured:
 
 ```
-# Defines the time in seconds after which the `/health` endpoint 
-# includes HA quorum checks. The initial delay solves problems 
-# like Kubernetes StatefulSet starts that include the health 
-# endpoint in the scheduling routine. In these cases, the scheduler 
+# Defines the time in seconds after which the `/health` endpoint
+# includes HA quorum checks. The initial delay solves problems
+# like Kubernetes StatefulSet starts that include the health
+# endpoint in the scheduling routine. In these cases, the scheduler
 # will not start other Pods if the first does not become healthy.
-# 
+#
 # This is a chicken-and-egg problem which the delay solves.
 # There is usually no need to adjust this value.
 #
@@ -6740,7 +7593,7 @@ with your client application. If so, you can disable the authentication on this 
 ```
 # Can be set to `true` to disable authorization on `/oidc/introspect`.
 # This should usually never be done, but since the auth on that endpoint is not
-# really standardized, you may run into issues with your client app. If so, 
+# really standardized, you may run into issues with your client app. If so,
 # please open an issue about it.
 # default: false
 DANGER_DISABLE_INTROSPECT_AUTH=true
@@ -6779,7 +7632,7 @@ bigger release.
 The current behavior of reading in config variables was not working as intended.
 
 Rauthy reads the `rauthy.cfg` as a file first and the environment variables afterward. This makes it
-possible to configure it in any way you like and even mix and match.   
+possible to configure it in any way you like and even mix and match.  
 However, the idea was that any existing variables in the environment should overwrite config
 variables and therefore have the higher priority. This was exactly the other way around up until
 `v0.24.1` and has been fixed now.
@@ -6830,7 +7683,7 @@ One of them was my own [cryptr](https://github.com/sebadob/cryptr). This was usi
 crate beforehand, which is a nice one when working with S3 storages, but had 2 issues. One of them
 is that it is using pre-signed URLs. That is not a flaw in the first place, just a design decision
 to become network agnostic. The other one was that it signed the URL in a way that would make the
-request not compatible with [Garage](https://garagehq.deuxfleurs.fr/).   
+request not compatible with [Garage](https://garagehq.deuxfleurs.fr/).  
 I migrated `cryptr` to my own [s3-simple](https://github.com/sebadob/s3-simple) which solves these
 issues.
 
@@ -6895,7 +7748,7 @@ here, if they are not being sent via a trusted proxy.
 
 If you are using an open user registration without domain restriction, you now have the possibility
 to blacklist certain E-Mail provider domains. Even if your registration endpoint allows
-registrations, this blacklist will be checked and deny requests with these domains.   
+registrations, this blacklist will be checked and deny requests with these domains.  
 This is mainly useful if you want to prevent malicious E-Mail providers from registering and
 spamming your database.
 
@@ -6942,7 +7795,7 @@ returned JWT token after a successful user login flow.
 Since JWT tokens should use UNICODE encoding in these cases, it is not possible to do zero-copy
 deserialization into Rust UTF8 string slices in that case. This has been fixed in a way, that only
 when there are existing special characters, Rauthy will now do the additional, necessary String
-allocations for the deserialization process.   
+allocations for the deserialization process.  
 This should fix current issues when logging in via an upstream IdP with special characters inside
 the E-Mail address for instance.  
 [aa97cb8](https://github.com/sebadob/rauthy/commit/aa97cb8ba2100f540d48e98aa597c11963c84be3)
@@ -7237,7 +8090,7 @@ devices, can give them a friendly name and revoke refresh tokens, if they exist.
 
 Until now, the Admin UI used client side searching and pagination. This is fine for most endpoints,
 but the users can grow quite large depending on the instance while all other endpoints will return
-rather small "GET all" data.   
+rather small "GET all" data.  
 To keep big Rauthy instances with many thousands of users fast and responsive, you can set a
 threshold for the total users count at which Rauthy will dynamically switch from client side to
 server side pagination and searching for the Admin UI's Users and Sessions page.
@@ -7295,7 +8148,7 @@ initial setup in production. This makes it possible to create an admin account w
 database setup with a custom E-Mail + Password, instead of the default `admin@localhost.de` with a
 random password, which you need to pull from the logs. A single API Key may be bootstrapped as well.
 
-```
+````
 #####################################
 ############# BOOSTRAP ##############
 #####################################
@@ -7368,7 +8221,7 @@ BOOTSTRAP_ADMIN_PASSWORD_ARGON2ID='$argon2id$v=19$m=32768,t=3,p=2$mK+3taI5mnA+Gx
 #
 # `Authorization: API-Key <your_key_name_from_above>$<this_secret>`
 #BOOTSTRAP_API_KEY_SECRET=
-```
+````
 
 [1a7d9e4](https://github.com/sebadob/rauthy/commit/1a7d9e40aad551a44648fe39e24c05d36a621fab)
 
@@ -7600,7 +8453,7 @@ developers and new contributors. These changes are not listed in the release not
 #### Upstream Auth Providers
 
 Rauthy v0.22.0 brings (beta) support for upstream authentication providers.  
-This is a huge thing. It will basically allow you to set up things like *Sign In with GitHub* into
+This is a huge thing. It will basically allow you to set up things like _Sign In with GitHub_ into
 Rauthy. You could use your GitHub account for signup and login, and manage custom groups, scopes,
 and so on for the users on Rauthy. This simplifies the whole onboarding and login for normal users a
 lot.
@@ -7661,7 +8514,7 @@ branding (and for the new auth providers). In the backend, Rauthy will actually 
 data, convert the images to the optimized `webp` format, scale the original down, and save 2
 different versions of it. The first version will be saved internally to fit into 128x128px for
 possible later use, the second one even smaller. The smaller version will be the one actually being
-displayed on the login page for Clients and Auth Providers.   
+displayed on the login page for Clients and Auth Providers.  
 This optimization reduces the payload sent to clients during the login by a lot, if the image has
 not been manually optimized beforehand. Client Logos will typically be in the range of ~5kB now
 while the Auth Providers ones will usually be less than 1kB.
@@ -7674,7 +8527,7 @@ With the name config variable `PEER_IP_HEADER_NAME`, you can specify a custom he
 be used for extracting the clients IP address. For instance, if you are running Rauthy behind a
 Cloudflare proxy, you will usually only see the IP of the proxy itself in the `X-FORWARDED-FOR`
 header. However, cloudflare adds a custom header called `CF-Connecting-IP` to the request, which
-then shows the IP you are looking for.    
+then shows the IP you are looking for.  
 Since it is very important for rate limiting and blacklisting that Rauthy knows the clients IP, this
 can now be customized.
 
@@ -7834,7 +8687,7 @@ Whenever a dynamic client does a `PUT` on its own modification endpoint with the
 `registration_token` will be rotated and the response will contain new ones, even if no other value
 has been modified. This is the only "safe" way to rotate secrets for dynamic clients in a fully
 automated manner. The secret expiration is not set on purpose, because this could easily cause
-troubles, if not implemented properly on the client side.   
+troubles, if not implemented properly on the client side.  
 If you have a badly implemented client that does not catch the secret rotation and only if you
 cannot fix this on the client side, maybe because it's not under your control, you may deactivate
 the auto-rotation with `DYN_CLIENT_SECRET_AUTO_ROTATE=false`. Keep in mind, that this reduces the
@@ -7845,7 +8698,7 @@ you set the registration endpoint to need a `DYN_CLIENT_REG_TOKEN`. Even though 
 for completeness, it does not really make sense to me though. If you need to communicate a token
 beforehand, you could just register the client directly. Dynamic clients are a tiny bit less
 performant than static ones, because we need one extra database round trip on successful token
-creation to make the spam protection work.   
+creation to make the spam protection work.  
 However, if you do not set a `DYN_CLIENT_REG_TOKEN`, the registration endpoint would be just open to
 anyone. To me, this is the only configuration for dynamic client registration, that makes sense,
 because only that is truly dynamic. The problem then are of course bots and spammers, because they
@@ -8009,9 +8862,9 @@ changed. You need to convert your currently used `ENC_KEYS` to the new format:
 
 If you have Rust available on your system, just execute:
 
-  ```
-  cargo install cryptr --features cli --locked
-  ```
+```
+cargo install cryptr --features cli --locked
+```
 
 Otherwise, pre-built binaries do exist:
 
@@ -8021,36 +8874,36 @@ Windows: https://github.com/sebadob/cryptr/raw/main/out/cryptr_0.2.2.exe
 
 **2. Execute:**
 
-  ```
-  cryptr keys convert legacy-string
-  ```
+```
+cryptr keys convert legacy-string
+```
 
 **3. Paste your current ENC_KEYS into the command line.**
 
 For instance, if you have
 
-  ```
-  ENC_KEYS="bVCyTsGaggVy5yqQ/S9n7oCen53xSJLzcsmfdnBDvNrqQ63r4 q6u26onRvXVG4427/3CEC8RJWBcMkrBMkRXgx65AmJsNTghSA"
-  ```
+```
+ENC_KEYS="bVCyTsGaggVy5yqQ/S9n7oCen53xSJLzcsmfdnBDvNrqQ63r4 q6u26onRvXVG4427/3CEC8RJWBcMkrBMkRXgx65AmJsNTghSA"
+```
 
 in your config, paste
 
-  ```
-  bVCyTsGaggVy5yqQ/S9n7oCen53xSJLzcsmfdnBDvNrqQ63r4 q6u26onRvXVG4427/3CEC8RJWBcMkrBMkRXgx65AmJsNTghSA
-  ```
+```
+bVCyTsGaggVy5yqQ/S9n7oCen53xSJLzcsmfdnBDvNrqQ63r4 q6u26onRvXVG4427/3CEC8RJWBcMkrBMkRXgx65AmJsNTghSA
+```
 
 If you provide your ENC_KEYS via a Kubernetes secret, you need to do a base64 decode first. For
 instance, if your secret looks something like this
 
-  ```
-  ENC_KEYS: YlZDeVRzR2FnZ1Z5NXlxUS9TOW43b0NlbjUzeFNKTHpjc21mZG5CRHZOcnFRNjNyNCBxNnUyNm9uUnZYVkc0NDI3LzNDRUM4UkpXQmNNa3JCTWtSWGd4NjVBbUpzTlRnaFNB
-  ```
+```
+ENC_KEYS: YlZDeVRzR2FnZ1Z5NXlxUS9TOW43b0NlbjUzeFNKTHpjc21mZG5CRHZOcnFRNjNyNCBxNnUyNm9uUnZYVkc0NDI3LzNDRUM4UkpXQmNNa3JCTWtSWGd4NjVBbUpzTlRnaFNB
+```
 
 Then decode via shell or any tool your like:
 
-  ```
-  echo -n YlZDeVRzR2FnZ1Z5NXlxUS9TOW43b0NlbjUzeFNKTHpjc21mZG5CRHZOcnFRNjNyNCBxNnUyNm9uUnZYVkc0NDI3LzNDRUM4UkpXQmNNa3JCTWtSWGd4NjVBbUpzTlRnaFNB | base64 -d
-  ```
+```
+echo -n YlZDeVRzR2FnZ1Z5NXlxUS9TOW43b0NlbjUzeFNKTHpjc21mZG5CRHZOcnFRNjNyNCBxNnUyNm9uUnZYVkc0NDI3LzNDRUM4UkpXQmNNa3JCTWtSWGd4NjVBbUpzTlRnaFNB | base64 -d
+```
 
 ... and paste the decoded value into cryptr
 
@@ -8062,7 +8915,7 @@ Then decode via shell or any tool your like:
 #### Option 2: Manual
 
 Rauthy expects the `ENC_KEYS` now base64 encoded, and instead of separated by whitespace it expects
-them to be separated by `\n` instead.   
+them to be separated by `\n` instead.  
 If you don't want to use `cryptr` you need to convert your current keys manually.
 
 For instance, if you have
@@ -8183,6 +9036,7 @@ The new scope `address` adds:
 - `address` in JSON format
 
   The new scope `phone` adds:
+
 - `phone`
 
 ### Changes
@@ -8281,10 +9135,10 @@ be used as a last resort, to make it usable by giving up some security.
 #
 # When using such a link, you will get a so called binding cookie. This
 # happens on the very first usage of such a reset link. From that moment on,
-# you will only be able to access the password reset form with this very 
+# you will only be able to access the password reset form with this very
 # device and browser. This is just another security mechanism and prevents
-# someone else who might be passively sniffing network traffic to extract 
-# the (unencrypted) URI from the header and just use it, before the user 
+# someone else who might be passively sniffing network traffic to extract
+# the (unencrypted) URI from the header and just use it, before the user
 # has a change to fill out the form. This is a mechanism to prevent against
 # account takeovers during a password reset.
 #
@@ -8767,7 +9621,7 @@ Once a user has expired, a few things will happen:
 #### `WEBAUTHN_NO_PASSWORD_EXPIRY`
 
 With this new config variable, you can define, if users with at least one valid registered passkey
-will have expiring passwords (depending on the current password policy), or not.   
+will have expiring passwords (depending on the current password policy), or not.  
 By default, these users do not need to renew their passwords like it is defined in the password
 policy.
 

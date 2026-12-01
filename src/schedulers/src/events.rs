@@ -10,12 +10,12 @@ use tracing::{debug, error};
 
 /// Cleans up all Events that exceed the configured EVENT_CLEANUP_THRESHOLD
 pub async fn events_cleanup() {
-    let mut interval = tokio::time::interval(Duration::from_secs(3600));
+    let mut interval = tokio::time::interval(Duration::from_hours(1));
 
     loop {
         interval.tick().await;
 
-        if !DB::hql().is_leader_cache().await {
+        if !DB::hql().is_leader_cache() {
             debug!("Running HA mode without being the leader - skipping events_cleanup scheduler");
             continue;
         }
@@ -43,7 +43,7 @@ pub async fn events_cleanup() {
                 }
                 Err(err) => error!(?err, "Events cleanup"),
             }
-        };
+        }
 
         // For some reason, the interval could `.tick()` multiple times,
         // if it finished too quickly.

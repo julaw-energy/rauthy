@@ -47,7 +47,7 @@ pub async fn post_events(
         payload.from,
         payload.until.unwrap_or_else(|| Utc::now().timestamp()),
         payload.level.into(),
-        payload.typ.map(|t| t.into()),
+        payload.typ.map(Into::into),
     )
     .await?
     .into_iter()
@@ -91,7 +91,7 @@ pub async fn sse_events(
     let params = params.into_inner();
     let (tx, rx) = mpsc::channel(10);
 
-    let level = params.level.map(|l| l.into()).unwrap_or_default();
+    let level = params.level.map(Into::into).unwrap_or_default();
 
     // the read marker of this user goes first, so the client can count right from the start
     let read_updates = params.read.unwrap_or(false) && user_id.is_some();
@@ -158,7 +158,7 @@ pub async fn get_audit_log(
     params.validate()?;
 
     let before = params.before.unwrap_or(i64::MAX);
-    let limit = params.limit.unwrap_or(50) as i64;
+    let limit = i64::from(params.limit.unwrap_or(50));
     let entries = AuditLog::find(params.target_id.as_deref(), before, limit).await?;
     let labels = AuditLog::labels(
         entries.iter().map(|e| e.actor.as_str()).chain(
@@ -437,7 +437,7 @@ pub async fn post_event_test(
         Event::user_login_revoke(
             "alfred@batcave.io",
             "123.123.123.123".parse().unwrap(),
-            Some("Gotham City".to_string()),
+            Some("Gotham City"),
         )
         .send()
         .await?;
@@ -452,7 +452,7 @@ pub async fn post_event_test(
         Event::suspicious_request(
             "/.git/config",
             "123.123.123.123".parse().unwrap(),
-            Some("Gotham City".to_string()),
+            Some("Gotham City"),
         )
         .send()
         .await?;

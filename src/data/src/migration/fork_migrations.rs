@@ -44,23 +44,23 @@ const LEGACY: [(&str, i64, i32); 8] = [
 /// upstream's migrations run (`adopt_before_upstream`), so any later build can take that number.
 const LATE: [(&str, i64, i32); 1] = [("provider_trust_mfa", 36, 31)];
 
-const FORK_TABLE_HIQLITE: &str = r#"
+const FORK_TABLE_HIQLITE: &str = r"
 CREATE TABLE IF NOT EXISTS _fork_migrations
 (
     id   INTEGER NOT NULL CONSTRAINT _fork_migrations_pk PRIMARY KEY,
     name TEXT    NOT NULL,
     hash TEXT    NOT NULL,
     ts   INTEGER NOT NULL
-) STRICT"#;
+) STRICT";
 
-const FORK_TABLE_POSTGRES: &str = r#"
+const FORK_TABLE_POSTGRES: &str = r"
 CREATE TABLE IF NOT EXISTS _fork_migrations
 (
     id   BIGINT  NOT NULL CONSTRAINT _fork_migrations_pk PRIMARY KEY,
     name VARCHAR NOT NULL,
     hash VARCHAR NOT NULL,
     ts   BIGINT  NOT NULL
-)"#;
+)";
 
 #[derive(Debug, Clone)]
 struct Mig {
@@ -240,7 +240,7 @@ async fn apply_hiqlite() -> Result<(), ErrorResponse> {
 
         let res = db.txn(queries).await;
         let failed = match &res {
-            Ok(inner) => inner.iter().any(|r| r.is_err()),
+            Ok(inner) => inner.iter().any(std::result::Result::is_err),
             Err(_) => true,
         };
         if failed {
@@ -303,7 +303,7 @@ async fn adopt_hiqlite(migs: &[Mig]) -> Result<(), ErrorResponse> {
         ));
     }
     let res = db.txn(queries).await?;
-    if res.iter().any(|r| r.is_err()) {
+    if res.iter().any(std::result::Result::is_err) {
         return Err(mig_err(format!(
             "Adopting the fork migrations failed: {res:?}"
         )));
@@ -355,7 +355,7 @@ async fn adopt_late_hiqlite(migs: &[Mig], tracked: &[Tracked]) -> Result<bool, E
                 ),
             ])
             .await?;
-        if res.iter().any(|r| r.is_err()) {
+        if res.iter().any(std::result::Result::is_err) {
             return Err(mig_err(format!("Adopting '{name}' failed: {res:?}")));
         }
         adopted = true;
@@ -569,6 +569,6 @@ mod tests {
         }];
         let todo = pending(&migs, &t);
         assert_eq!(todo.iter().map(|m| m.id).collect::<Vec<_>>(), [2, 3]);
-        assert!(pending(&migs, &[]).len() == 3);
+        assert_eq!(pending(&migs, &[]).len(), 3);
     }
 }

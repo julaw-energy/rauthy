@@ -67,6 +67,22 @@
                 <p class="text-primary text-sm">
                     {t.authorize.mfaAck}
                 </p>
+                <!--
+                    A native App `redirect_uri` with a custom scheme (RFC 8252), like `myapp://callback`,
+                    is applied by the parent via `window.location.replace(loc)`. Right after the Passkey
+                    ceremony the browser has no user activation left and silently blocks navigation to
+                    external protocols. A click on this link provides a fresh one, so the App receives
+                    the authorization code. Only for non-http locations.
+                -->
+                {#if webauthnRes.data && 'loc' in webauthnRes.data}
+                    {@const loc = String(webauthnRes.data.loc)}
+                    {#if !loc.startsWith('http://') && !loc.startsWith('https://')}
+                        <a
+                            class="text-primary mt-2 inline-block text-sm font-medium underline underline-offset-2"
+                            href={loc}>{t.authorize.mfaOpenApp}</a
+                        >
+                    {/if}
+                {/if}
             {/if}
         {/if}
     </div>

@@ -1,37 +1,35 @@
 <script lang="ts">
+    // FORK: our page frame instead of upstream's PublicPage
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import Loading from '$lib5/Loading.svelte';
-    import { getProviderToken, getVerifierUpstreamFromStorage } from '$utils/helpers';
+    import LangSelector from '$lib5/LangSelector.svelte';
+    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
+    import ContentCenter from '$lib5/ContentCenter.svelte';
+    import Modal from '$lib5/Modal.svelte';
+    import { getProviderToken, getVerifierUpstreamFromStorage } from '$utils/helpers.ts';
     import { onMount } from 'svelte';
     import WebauthnRequest from '$lib5/WebauthnRequest.svelte';
-    import LangSelector from '$lib5/LangSelector.svelte';
     import Button from '$lib5/button/Button.svelte';
-    import { useI18n } from '$state/i18n.svelte';
-    import { useParam } from '$state/param.svelte';
-    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
+    import { useI18n } from '$state/i18n.svelte.ts';
+    import { useParam } from '$state/param.svelte.ts';
     import type { WebauthnAdditionalData } from '$mfa/webauthn/types.ts';
-    import { fetchGet, fetchPost, type IResponse } from '$api/fetch';
-    import type {
-        ActiveOtp,
-        OtpLoginResponse,
-        WebauthnLoginResponse,
-    } from '$api/types/authorize.ts';
+    import { fetchGet, fetchPost, type IResponse } from '$api/fetch.ts';
+    import type { ActiveOtp, LoginResponse } from '$api/types/authorize.ts';
     import type { ProviderCallbackRequest } from '$api/types/auth_provider.ts';
-    import { IS_DEV } from '$utils/constants';
-    import type { ToSAwaitLoginResponse, ToSLatestResponse } from '$api/types/tos';
-    import TosAccept from '$lib/TosAccept.svelte';
-    import ContentCenter from '$lib/ContentCenter.svelte';
-    import Modal from '$lib/Modal.svelte';
-    import type { MfaPurpose } from '$api/types/mfa';
+    import { IS_DEV, PROVIDER_LOGIN_PAGE } from '$utils/constants.ts';
+    import type { ToSAwaitLoginResponse, ToSLatestResponse } from '$api/types/tos.ts';
+    import TosAccept from '$lib5/TosAccept.svelte';
+    import type { MfaPurpose } from '$api/types/mfa.ts';
     import OtpRequest from '$lib5/OtpRequest.svelte';
-    import type { OtpAdditionalData } from '$mfa/otp/types';
+    import type { OtpAdditionalData } from '$mfa/otp/types.ts';
+    import MfaSelection from '$lib5/MfaSelection.svelte';
 
     let t = useI18n();
     let clientMfaForce = $state(false);
     let error = $state('');
 
     let mfaPurpose: undefined | MfaPurpose = $state();
-    let mfaKind: undefined | 'webauthn' | 'otp' = $state();
+    let mfaKind: undefined | 'webauthn' | 'otp' | 'selection' = $state();
     let activeOtps: undefined | ActiveOtp[] = $state();
 
     let tos: undefined | ToSLatestResponse = $state();
@@ -39,7 +37,7 @@
     let tosForceAccept = $state(false);
     let needsValuesUpdate = $state(false);
 
-    // Which application the login was for: the login page saved it before it went to the provider.
+    // FORK: which application the login was for: the login page saved it before it went to the provider.
     let accountUrl = $derived.by(() => {
         if (!needsValuesUpdate) return '/auth/v1/account';
         try {
@@ -52,6 +50,8 @@
         }
         return '/auth/v1/account';
     });
+    // the login page to ask the consent again is unknown, the account is the way on
+    let consentLost = $state(false);
 
     onMount(async () => {
         let pErr = useParam('error').get();
@@ -86,17 +86,16 @@
         if (IS_DEV) {
             url = '/auth/v1/dev/providers_callback';
         }
-        let res = await fetchPost<
-            undefined | WebauthnLoginResponse | ToSAwaitLoginResponse | OtpLoginResponse
-        >(url, payload);
+        let res = await fetchPost<undefined | LoginResponse[] | ToSAwaitLoginResponse>(
+            url,
+            payload,
+        );
 
         await handleAuthRes(res);
     });
 
     async function handleAuthRes(
-        res?: IResponse<
-            undefined | WebauthnLoginResponse | ToSAwaitLoginResponse | OtpLoginResponse
-        >,
+        res?: IResponse<undefined | LoginResponse[] | ToSAwaitLoginResponse>,
     ) {
         if (!res) {
             return;
@@ -109,11 +108,13 @@
             // -> all good, but needs additional passkey validation
             error = '';
             let body = res.body;
-            if (body && 'code' in body) {
-                mfaPurpose = { Login: body.code as string };
-                if ('active_otps' in body) {
-                    activeOtps = body.active_otps;
-                    mfaKind = 'otp';
+            if (Array.isArray(body) && body.length > 0) {
+                // one entry per MFA method the user may choose, all with the same code
+                mfaPurpose = { Login: body[0].code };
+                let otp = body.find(r => 'active_otps' in r);
+                if (otp && 'active_otps' in otp) {
+                    activeOtps = otp.active_otps;
+                    mfaKind = body.length > 1 ? 'selection' : 'otp';
                 } else {
                     mfaKind = 'webauthn';
                 }
@@ -143,6 +144,17 @@
             setTimeout(() => {
                 window.location.replace('/auth/v1/');
             }, 5000);
+        } else if (res.error?.error === 'consent_required') {
+            // The consent is missing or changed meanwhile. The login page asks for it again with the
+            // original request.
+            let loginPage = sessionStorage.getItem(PROVIDER_LOGIN_PAGE);
+            sessionStorage.removeItem(PROVIDER_LOGIN_PAGE);
+            if (loginPage?.startsWith(`${window.location.origin}/`)) {
+                window.location.replace(loginPage);
+            } else {
+                error = t.authorize.consent.changed;
+                consentLost = true;
+            }
         } else if (res.status === 406) {
             // 406 -> client forces MFA while the user has none
             error = t.authorize.clientForceMfa;
@@ -188,6 +200,7 @@
             window.location.replace(data.loc as string);
         }
     }
+
 </script>
 
 <svelte:head>
@@ -196,7 +209,9 @@
 
 <ContentCenter>
     {#if mfaPurpose}
-        {#if mfaKind == 'webauthn'}
+        {#if mfaKind == 'selection'}
+            <MfaSelection {activeOtps} onSelect={kind => (mfaKind = kind)} onError={onMfaError} />
+        {:else if mfaKind == 'webauthn'}
             <WebauthnRequest purpose={mfaPurpose} onSuccess={onMfaSuccess} onError={onMfaError} />
         {:else if mfaKind == 'otp' && activeOtps}
             <OtpRequest
@@ -223,6 +238,13 @@
             onToSAccept={handleAuthRes}
             {onToSCancel}
         />
+    {:else if consentLost}
+        <div class="grid max-w-md gap-4">
+            <ErrorAlert err={error} />
+            <Button onclick={() => window.location.replace('/auth/v1/account')}>
+                {t.authorize.navigateToAccount}
+            </Button>
+        </div>
     {:else if error}
         <ErrorAlert err={error} class="max-w-md" />
     {:else}

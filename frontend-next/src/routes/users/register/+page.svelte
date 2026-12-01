@@ -1,24 +1,29 @@
 <script lang="ts">
-    import ErrorAlert from '$lib5/ErrorAlert.svelte';
-    import InputGender from '$lib5/form/InputGender.svelte';
-    import * as Card from '$lib/components/ui/card';
     import Button from '$lib5/button/Button.svelte';
     import {
         IS_DEV,
         PKCE_VERIFIER,
         REDIRECT_URI,
         TPL_AUTH_PROVIDERS,
+        TPL_CLIENT_NAME,
+        TPL_REG_ACC_INIT_IMMEDIATE,
         TPL_RESTRICTED_EMAIL_DOMAIN,
         TPL_USER_VALUES_CONFIG,
-    } from '$utils/constants';
+    } from '$utils/constants.ts';
     import Input from '$lib5/form/Input.svelte';
+    import InputPassword from '$lib5/form/InputPassword.svelte';
+    import PasswordPolicy from '$lib5/PasswordPolicy.svelte';
+    // FORK: our page frame instead of upstream's PublicPage, and the gender field
+    import ErrorAlert from '$lib5/ErrorAlert.svelte';
+    import InputGender from '$lib5/form/InputGender.svelte';
+    import * as Card from '$lib/components/ui/card';
     import LangSelector from '$lib5/LangSelector.svelte';
     import Main from '$lib5/Main.svelte';
     import ContentCenter from '$lib5/ContentCenter.svelte';
-    import { useI18n } from '$state/i18n.svelte';
-    import Template from '$lib5/Template.svelte';
-    import { useParam } from '$state/param.svelte';
     import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
+    import { useI18n } from '$state/i18n.svelte.ts';
+    import Template from '$lib5/Template.svelte';
+    import { useParam } from '$state/param.svelte.ts';
     import Form from '$lib5/form/Form.svelte';
     import {
         PATTERN_ALNUM,
@@ -26,36 +31,57 @@
         PATTERN_PHONE,
         PATTERN_STREET,
         PATTERN_USER_NAME,
-    } from '$utils/patterns';
+    } from '$utils/patterns.ts';
     import type { NewUserRegistrationRequest } from '$api/types/register.ts';
-    import { fetchGet, fetchPost } from '$api/fetch';
-    import type { ToSLatestResponse } from '$api/types/tos';
-    import { fetchSolvePow } from '$utils/pow';
-    import TosAccept from '$lib/TosAccept.svelte';
-    import type { UserValuesConfig } from '$api/templates/UserValuesConfig';
-    import InputDateTimeCombo from '$lib/form/InputDateTimeCombo.svelte';
-    import TZSelect from '$lib/TZSelect.svelte';
-    import type { UserValuesRequest } from '$api/types/user';
-    import type { AuthProviderTemplate } from '$api/templates/AuthProvider';
-    import ButtonAuthProvider from '$lib/ButtonAuthProvider.svelte';
-    import { generateNonce, generatePKCE } from '$utils/pkce';
-    import type { ProviderLoginRequest } from '$api/types/auth_provider';
-    import { execProviderLogin } from '$utils/login';
-    import { genKey, saveCsrfToken } from '$utils/helpers';
-    import type { SessionInfoResponse } from '$api/types/session';
+    import { fetchGet, fetchPost } from '$api/fetch.ts';
+    import type { ToSLatestResponse } from '$api/types/tos.ts';
+    import { fetchSolvePow } from '$utils/pow.ts';
+    import TosAccept from '$lib5/TosAccept.svelte';
+    import type { UserValuesConfig } from '$api/templates/UserValuesConfig.ts';
+    import InputDateTimeCombo from '$lib5/form/InputDateTimeCombo.svelte';
+    import TZSelect from '$lib5/TZSelect.svelte';
+    import type { UserValuesRequest } from '$api/types/user.ts';
+    import type { AuthProviderTemplate } from '$api/templates/AuthProvider.ts';
+    import ButtonAuthProvider from '$lib5/ButtonAuthProvider.svelte';
+    import { generateNonce, generatePKCE } from '$utils/pkce.ts';
+    import type { ProviderLoginRequest } from '$api/types/auth_provider.ts';
+    import { execProviderLogin } from '$utils/login.ts';
+    import { emailDomainMatches, genKey, saveCsrfToken, generatePassword } from '$utils/helpers.ts';
+    import type { SessionInfoResponse } from '$api/types/session.ts';
+    import LoginConsent from '$lib5/LoginConsent.svelte';
+    import type { ConsentContentTemplate } from '$api/templates/ConsentContent.ts';
+    import type { RegAccInitImmediate } from '$api/templates/RegAccInitImmediate.ts';
 
     let t = useI18n();
 
     let refEmail: undefined | HTMLInputElement = $state();
 
     let restrictedDomain = $state('');
+    let accInit: undefined | RegAccInitImmediate = $state();
+    let passwordConfirm = $state('');
+    let policyAccepted = $state(false);
+    let reportValidityNew: undefined | (() => void) = $state();
+    let reportValidityConfirm: undefined | (() => void) = $state();
     let config: undefined | UserValuesConfig = $state();
     let redirectUri = useParam('redirect_uri');
     let providers: AuthProviderTemplate[] = $state([]);
+    // the name of the `rauthy` client, which a provider sign-up asks the consent for
+    let clientName = $state('Rauthy');
+    // `hide_login` providers are never rendered on this page
+    let visibleProviders = $derived(providers.filter(p => !p.hide_login));
+
+    let accInitImmediate = $derived(accInit?.enabled === true);
+    let passwordPolicy = $derived(accInit?.password_policy);
 
     let isLoading = $state(false);
     let err = $state('');
     let success = $state(false);
+
+    // the consent a provider sign-up was answered with `consent_required` for
+    let consent: undefined | ConsentContentTemplate = $state();
+    let consentAccepted: string[] = $state([]);
+    let consentConfirmed = $state(false);
+    let consentChoicesFor: undefined | ConsentContentTemplate = $state.raw();
 
     let tos: undefined | ToSLatestResponse = $state();
     let noTosExists = $state(false);
@@ -85,6 +111,11 @@
                 values.given_name = '';
                 active += 1;
             }
+            if (accInitImmediate) {
+                values.password = '';
+                // the password and its confirmation are two inputs in the form
+                active += 2;
+            }
             if (config.family_name === 'required') {
                 values.family_name = '';
                 active += 1;
@@ -95,6 +126,7 @@
                 uv.birthdate = '';
                 active += 1;
             }
+            // FORK: gender is a profile field of ours
             if (config.gender === 'required') {
                 uv.gender = '';
                 active += 1;
@@ -185,6 +217,10 @@
             provider_id: id,
             pkce_challenge: '',
             pow: '',
+            consent:
+                consent && consentConfirmed
+                    ? { content_hash: consent.content_hash, accepted_scopes: consentAccepted }
+                    : undefined,
         };
 
         // provider login will fail without a session in at least init state
@@ -192,12 +228,26 @@
 
         let res = await execProviderLogin(payload);
         isLoading = false;
-        // TODO(0.38 port): `consent_required` needs the consent screen
-        err = !res
-            ? ''
-            : res.status === 503
-              ? t.authorize.busy
-              : res.error?.message || `HTTP ${res.status}`;
+        err = '';
+        if (!res) {
+            return;
+        }
+        if (res.status === 503) {
+            err = t.authorize.busy;
+        } else if (res.error?.error === 'consent_required') {
+            try {
+                consent = JSON.parse(res.error.message) as ConsentContentTemplate;
+            } catch {
+                err = res.error.message;
+                return;
+            }
+            if (payload.consent) {
+                // the confirmed consent was refused, because the content changed meanwhile
+                err = t.authorize.consent.changed;
+            }
+        } else {
+            err = res.error?.message || `HTTP ${res.status}`;
+        }
     }
 
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
@@ -208,7 +258,17 @@
             return;
         }
 
-        if (restrictedDomain && !values.email.endsWith(restrictedDomain)) {
+        if (accInitImmediate) {
+            if (!policyAccepted) {
+                return;
+            }
+            if (values.password !== passwordConfirm) {
+                err = t.passwordReset.passwordNoMatch;
+                return;
+            }
+        }
+
+        if (restrictedDomain && !emailDomainMatches(values.email, restrictedDomain)) {
             err = t.register.domainErr;
             return;
         }
@@ -222,6 +282,21 @@
         } else {
             console.error('logic error in ToS fetch / accept');
         }
+    }
+
+    function generate() {
+        if (!passwordPolicy) {
+            return;
+        }
+
+        const pwd = generatePassword(passwordPolicy);
+        values.password = pwd;
+        passwordConfirm = pwd;
+
+        requestAnimationFrame(() => {
+            reportValidityNew?.();
+            reportValidityConfirm?.();
+        });
     }
 
     async function submitRegistration() {
@@ -254,6 +329,7 @@
 
         isLoading = false;
     }
+
 </script>
 
 <svelte:head>
@@ -261,8 +337,10 @@
 </svelte:head>
 
 <Template id={TPL_RESTRICTED_EMAIL_DOMAIN} bind:value={restrictedDomain} />
+<Template id={TPL_REG_ACC_INIT_IMMEDIATE} bind:value={accInit} />
 <Template id={TPL_USER_VALUES_CONFIG} bind:value={config} />
 <Template id={TPL_AUTH_PROVIDERS} bind:value={providers} />
+<Template id={TPL_CLIENT_NAME} clientId="rauthy" bind:value={clientName} />
 
 <Main>
     <ContentCenter>
@@ -278,6 +356,13 @@
             </Card.Header>
             <Card.Content>
                 <Form {action} {onSubmit}>
+                    {#if accInitImmediate && passwordPolicy}
+                        <PasswordPolicy
+                            bind:accepted={policyAccepted}
+                            policy={passwordPolicy}
+                            password={values.password ?? ''}
+                        />
+                    {/if}
                     <div class="grid gap-4 {valuesActive > 5 ? 'sm:grid-cols-2' : ''}">
                         <Input
                             bind:ref={refEmail}
@@ -289,6 +374,34 @@
                             bind:value={values.email}
                             required
                         />
+                        {#if accInitImmediate && passwordPolicy}
+                            <!-- the account is set up right away, so the password is set here -->
+                            <InputPassword
+                                name="password"
+                                autocomplete="new-password"
+                                label={t.account.passwordNew}
+                                placeholder={t.account.passwordNew}
+                                bind:value={values.password}
+                                maxLength={passwordPolicy.length_max}
+                                bind:reportValidity={reportValidityNew}
+                                showCopy={(values.password ?? '').length >= passwordPolicy.length_min}
+                                required
+                            />
+                            <InputPassword
+                                autocomplete="new-password"
+                                label={t.account.passwordConfirm}
+                                placeholder={t.account.passwordConfirm}
+                                bind:value={passwordConfirm}
+                                maxLength={passwordPolicy.length_max}
+                                bind:reportValidity={reportValidityConfirm}
+                                required
+                            />
+                            <div class="flex justify-end {valuesActive > 5 ? 'sm:col-span-2' : ''}">
+                                <Button level={2} onclick={generate}>
+                                    {t.passwordReset.generate}
+                                </Button>
+                            </div>
+                        {/if}
                         {#if values.preferred_username !== undefined}
                             <Input
                                 name="preferred_username"
@@ -421,18 +534,29 @@
                         <ErrorAlert {err} />
                     {/if}
 
-                    {#if providers.length > 0}
+                    {#if visibleProviders.length > 0}
                         <div class="grid gap-2">
                             <div class="flex items-center gap-3">
                                 <div class="bg-border h-px flex-1"></div>
                                 <span class="text-muted-foreground text-xs">{t.register.orRegisterWith}</span>
                                 <div class="bg-border h-px flex-1"></div>
                             </div>
-                            {#each providers as provider (provider.id)}
+                            {#if consent}
+                                <LoginConsent
+                                    {consent}
+                                    {clientName}
+                                    bind:accepted={consentAccepted}
+                                    bind:confirmed={consentConfirmed}
+                                    bind:choicesFor={consentChoicesFor}
+                                    disabled={isLoading}
+                                />
+                            {/if}
+                            {#each visibleProviders as provider (provider.id)}
                                 <ButtonAuthProvider
                                     ariaLabel={`${t.register.orRegisterWith}: ${provider.name}`}
                                     {provider}
                                     onclick={() => providerLogin(provider.id)}
+                                    isDisabled={!!consent && !consentConfirmed}
                                     {isLoading}
                                 />
                             {/each}

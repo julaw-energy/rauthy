@@ -1,11 +1,9 @@
 <script lang="ts">
-    import ErrorAlert from '$lib5/ErrorAlert.svelte';
-    import * as Card from '$lib/components/ui/card';
-    import { formatDateFromTs, normalizeClientUri, saveCsrfToken } from '$utils/helpers';
+
+    import { formatDateFromTs, normalizeClientUri, saveCsrfToken } from '$utils/helpers.ts';
     import Button from '$lib5/button/Button.svelte';
     import WebauthnRequest from '$lib5/WebauthnRequest.svelte';
     import Input from '$lib5/form/Input.svelte';
-    import LangSelector from '$lib5/LangSelector.svelte';
     import {
         IS_DEV,
         TPL_AUTH_PROVIDERS,
@@ -13,51 +11,67 @@
         TPL_CLIENT_LOGO_UPDATED,
         TPL_CLIENT_NAME,
         TPL_CLIENT_URL,
+        TPL_CONSENT_CONTENT,
         TPL_CSRF_TOKEN,
         TPL_IS_REG_OPEN,
         TPL_LOGIN_ACTION,
         TPL_PASSKEY_REG_TYPE,
         TPL_ATPROTO_ID,
+        TPL_PASSWORD_RESET_LINK_ALWAYS,
     } from '$utils/constants.js';
     import IconHome from '$icons/IconHome.svelte';
+    // FORK: our page frame instead of upstream's PublicPage
     import Main from '$lib5/Main.svelte';
     import ContentCenter from '$lib5/ContentCenter.svelte';
-    import { useI18n } from '$state/i18n.svelte';
-    import Template from '$lib5/Template.svelte';
-    import { useParam } from '$state/param.svelte';
     import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
+    import LangSelector from '$lib5/LangSelector.svelte';
+    import ErrorAlert from '$lib5/ErrorAlert.svelte';
+    import * as Card from '$lib/components/ui/card';
+    import { useI18n } from '$state/i18n.svelte.ts';
+    import Template from '$lib5/Template.svelte';
+    import { useParam } from '$state/param.svelte.ts';
+    import { startKeepAlive } from '$utils/keepAlive.ts';
     import type { AuthProviderTemplate } from '$api/templates/AuthProvider.ts';
     import InputPassword from '$lib5/form/InputPassword.svelte';
     import type { WebauthnAdditionalData } from '$mfa/webauthn/types.ts';
-    import { fetchGet, fetchPost, type IResponse } from '$api/fetch';
+    import { fetchGet, fetchPost, type IResponse } from '$api/fetch.ts';
     import type {
         ActiveOtp,
         CodeChallengeMethod,
+        LoginConsent as LoginConsentData,
         LoginRefreshRequest,
         LoginRequest,
-        OtpLoginResponse,
+        LoginResponse,
         RequestResetRequest,
-        WebauthnLoginResponse,
     } from '$api/types/authorize.ts';
     import Form from '$lib5/form/Form.svelte';
     import ButtonAuthProvider from '$lib5/ButtonAuthProvider.svelte';
-    import { onMount } from 'svelte';
+    import { onMount, untrack } from 'svelte';
     import type { SessionInfoResponse } from '$api/types/session.ts';
     import ClientLogo from '$lib5/ClientLogo.svelte';
     import type { ProviderLoginRequest } from '$api/types/auth_provider.ts';
-    import { fetchSolvePow } from '$utils/pow';
-    import { PATTERN_ATPROTO_ID } from '$utils/patterns';
-    import type { ToSAwaitLoginResponse, ToSLatestResponse } from '$api/types/tos';
-    import TosAccept from '$lib/TosAccept.svelte';
-    import { execProviderLogin } from '$utils/login';
-    import Modal from '$lib/Modal.svelte';
-    import Loading from '$lib/Loading.svelte';
+    import { fetchSolvePow } from '$utils/pow.ts';
+    import { PATTERN_ATPROTO_ID } from '$utils/patterns.ts';
+    import type { ToSAwaitLoginResponse, ToSLatestResponse } from '$api/types/tos.ts';
+    import TosAccept from '$lib5/TosAccept.svelte';
+    import { execProviderLogin } from '$utils/login.ts';
+    import Modal from '$lib5/Modal.svelte';
+    import Loading from '$lib5/Loading.svelte';
     import OtpRequest from '$lib5/OtpRequest.svelte';
-    import type { MfaPurpose } from '$api/types/mfa';
-    import type { OtpAdditionalData } from '$mfa/otp/types';
+    import type { MfaPurpose } from '$api/types/mfa.ts';
+    import type { OtpAdditionalData } from '$mfa/otp/types.ts';
     import IconKey from '$icons/IconKey.svelte';
+    import LoginConsent from '$lib5/LoginConsent.svelte';
+    import type { ConsentContentTemplate } from '$api/templates/ConsentContent.ts';
+    import MfaSelection from '$lib5/MfaSelection.svelte';
 
-    const inputWidth = '18rem';
+    const inputWidth = '100%';
+
+    // Minimum distance between two session-expired reloads. A reload restarts the whole authorize
+    // flow, so a second one right after the first means the backend does not provide a session at
+    // all - lowering this only shortens the loop a broken backend can run in.
+    const SESSION_EXPIRED_RELOAD_MIN_MS = 30_000;
+    const KEY_SESSION_EXPIRED_RELOAD = 'rauthy_session_expired_reload';
 
     let t = useI18n();
 
@@ -88,7 +102,7 @@
     let existingMfaUser: undefined | string = $state();
     let providers: AuthProviderTemplate[] = $state([]);
     let mfaPurpose: undefined | MfaPurpose = $state();
-    let mfaKind: undefined | 'webauthn' | 'otp' = $state();
+    let mfaKind: undefined | 'webauthn' | 'otp' | 'selection' = $state();
     let activeOtps: undefined | ActiveOtp[] = $state();
 
     let isLoading = $state(false);
@@ -100,6 +114,7 @@
     let clientMfaForce = $state(false);
     let showReset = $state(false);
     let showResetRequest = $state(false);
+    let resetLinkAlways = $state(false);
     let emailSuccess = $state(false);
     let tooManyRequests = $state(false);
     let emailAfterSubmit = $state('');
@@ -107,7 +122,9 @@
     // `webauthn.passkey_reg_type`: without Resident Keys, the Passkey button can never find one
     let passkeyRegType = $state('default resident_key');
     let isPasskeyDiscoverable = $derived(passkeyRegType.split(' ').includes('resident_key'));
-    let hasLoginAlternatives = $derived(isPasskeyDiscoverable || providers.length > 0);
+    // `hide_login` providers are never rendered, but stay in `providers` for an `idp_hint` login
+    let visibleProviders = $derived(providers.filter(p => !p.hide_login));
+    let hasLoginAlternatives = $derived(isPasskeyDiscoverable || visibleProviders.length > 0);
     // the error of a failed Passkey button login, to show a hint with it
     let passkeyDiscoverErr = $state('');
 
@@ -121,10 +138,29 @@
     let showPasswordInput = $derived(
         needsPassword && existingMfaUser !== email && !showReset && !isAtproto,
     );
+    let showResetLink = $derived(
+        !tooManyRequests &&
+            (resetLinkAlways ? !showReset && !isAtproto : showResetRequest && showPasswordInput),
+    );
+    let showRegLink = $derived(
+        isRegOpen &&
+            !tooManyRequests &&
+            !isAtproto &&
+            !(resetLinkAlways ? showReset : showResetRequest),
+    );
+
+    // the consent to ask for before the login, if any
+    let consent: undefined | ConsentContentTemplate = $state();
+    let consentAccepted: string[] = $state([]);
+    let consentConfirmed = $state(false);
+    let consentChoicesFor: undefined | ConsentContentTemplate = $state.raw();
+    let consentNotice = $state('');
+    let isConsentPending = $derived(!!consent && !consentConfirmed);
 
     let tos: undefined | ToSLatestResponse = $state();
     let tosAcceptCode = $state('');
 
+    let hintProvider = $derived(idpHint ? providers.find(p => p.id === idpHint) : undefined);
     let hasAutoLoggedIn = false;
     let showModalUpdate = $state(false);
 
@@ -136,7 +172,8 @@
             redirectUri &&
             redirectUri.length > 0
         ) {
-            onRefresh();
+            // untracked, so that a `consent_required` answer setting `consent` does not send it again
+            untrack(onRefresh);
         }
     });
 
@@ -180,13 +217,12 @@
         }
     });
 
+    // With a consent block, the `idp_hint` login waits for "Continue", so that optional scopes can
+    // be unchecked first.
     $effect(() => {
-        if (idpHint && providers.length > 0 && !isLoading && !err && !hasAutoLoggedIn) {
-            const provider = providers.find(p => p.id === idpHint);
-            if (provider) {
-                hasAutoLoggedIn = true;
-                providerLogin(provider.id);
-            }
+        if (hintProvider && !consent && !isLoading && !err && !hasAutoLoggedIn) {
+            hasAutoLoggedIn = true;
+            providerLogin(hintProvider.id);
         }
     });
 
@@ -231,6 +267,13 @@
         }
     }
 
+    function loginConsent(): undefined | LoginConsentData {
+        if (!consent || !consentConfirmed) {
+            return undefined;
+        }
+        return { content_hash: consent.content_hash, accepted_scopes: consentAccepted };
+    }
+
     function handleShowReset() {
         err = '';
         showReset = true;
@@ -257,6 +300,7 @@
             nonce: nonce,
             scopes,
             fwda,
+            consent: loginConsent(),
         };
         if (
             challenge &&
@@ -270,11 +314,11 @@
             payload.resource = resource;
         }
 
-        let res = await fetchPost<undefined | WebauthnLoginResponse | OtpLoginResponse>(
+        let res = await fetchPost<undefined | LoginResponse[]>(
             '/auth/v1/oidc/authorize/refresh',
             payload,
         );
-        await handleAuthRes(res);
+        await handleAuthRes(res, true);
     }
 
     function onPasskeyDiscover() {
@@ -287,11 +331,15 @@
         params?: URLSearchParams,
         residentKeyToken?: string,
     ) {
+        if (isLoading) {
+            return;
+        }
         if (isAtproto) {
             return providerLogin(atprotoId);
         }
 
         err = '';
+        consentNotice = '';
 
         if (!clientId) {
             console.error('clientId is undefined');
@@ -316,6 +364,7 @@
             scopes,
             resident_key_token: residentKeyToken,
             fwda,
+            consent: loginConsent(),
         };
         if (
             challenge &&
@@ -348,16 +397,18 @@
             url = '/auth/v1/dev/authorize';
         }
 
-        let res = await fetchPost<
-            undefined | WebauthnLoginResponse | ToSAwaitLoginResponse | OtpLoginResponse
-        >(url, payload, 'json', 'noRedirect');
+        let res = await fetchPost<undefined | LoginResponse[] | ToSAwaitLoginResponse>(
+            url,
+            payload,
+            'json',
+            'noRedirect',
+        );
         await handleAuthRes(res);
     }
 
     async function handleAuthRes(
-        res?: IResponse<
-            undefined | WebauthnLoginResponse | ToSAwaitLoginResponse | OtpLoginResponse
-        >,
+        res?: IResponse<undefined | LoginResponse[] | ToSAwaitLoginResponse>,
+        isRefresh = false,
     ) {
         isLoading = false;
         isAutoRefreshing = false;
@@ -365,6 +416,17 @@
         if (!res) {
             console.error('no result in handleAuthRes');
             return;
+        }
+
+        if (
+            loginAction === 'RefreshConsent' &&
+            (res.status === 0 || res.status >= 400) &&
+            res.status !== 503 &&
+            res.error?.error !== 'consent_required'
+        ) {
+            // The refresh failed for another reason, the login form is the way on. A busy server
+            // keeps the consent view, so that Continue can be retried.
+            loginAction = '';
         }
 
         if (res.status === 202) {
@@ -379,11 +441,13 @@
             // -> all good, but needs additional MFA validation
             err = '';
             let body = res.body;
-            if (body && 'code' in body) {
-                mfaPurpose = { Login: body.code as string };
-                if ('active_otps' in body) {
-                    activeOtps = body.active_otps;
-                    mfaKind = 'otp';
+            if (Array.isArray(body) && body.length > 0) {
+                // one entry per MFA method the user may choose, all with the same code
+                mfaPurpose = { Login: body[0].code };
+                let otp = body.find(r => 'active_otps' in r);
+                if (otp && 'active_otps' in otp) {
+                    activeOtps = otp.active_otps;
+                    mfaKind = body.length > 1 ? 'selection' : 'otp';
                 } else {
                     mfaKind = 'webauthn';
                 }
@@ -401,7 +465,17 @@
             tosAcceptCode = body.tos_await_code;
             await fetchTos();
         } else if (res.status === 400) {
-            err = res.error?.message || '';
+            if (res.error?.error === 'consent_required') {
+                showConsentRequired(res.error.message, isRefresh);
+            } else if (res.error?.error === 'PasswordRequired') {
+                needsPassword = true;
+                emailAfterSubmit = email;
+            } else if (res.error?.error === 'InvalidCredentials') {
+                err = t.authorize.invalidCredentials;
+                showResetRequest = true;
+            } else {
+                err = res.error?.message || '';
+            }
         } else if (res.status === 403) {
             if (res.error?.message.includes('contact your Administrator')) {
                 err = t.authorize.clientGroupPrefixForbidden;
@@ -438,15 +512,57 @@
                 tooManyRequests = false;
                 err = '';
             }, diff);
-        } else if (!needsPassword) {
-            // this will happen always if the user does the first try with a password-only account
-            // the good thing about this is, that it is a prevention against autofill passwords from the browser
-            needsPassword = true;
-            emailAfterSubmit = email;
+        } else if (res.status === 503) {
+            // the server is busy, e.g. fetching the consent content, the credentials stay
+            err = t.authorize.busy;
+        } else if (res.status === 0 || res.status >= 500) {
+            // network or server error -> not a credentials problem
+            err = res.error?.message || '';
+        } else if (res.status === 401 && res.headers.get('x-session-expired')) {
+            // The session of this page timed out. Neither the email nor the password was ever looked
+            // at, so this says nothing about the entered credentials - starting the flow again fixes
+            // it, and the authorize URL with all its query params is still in the address bar.
+            if (!reloadExpiredSession()) {
+                // The restart above did not bring a session up - do not loop, show the server message.
+                err = res.error?.message || `HTTP ${res.status}`;
+                return;
+            }
         } else {
-            err = t.authorize.invalidCredentials;
-            showResetRequest = true;
+            err = res.error?.message || `HTTP ${res.status}`;
         }
+    }
+
+    // The consent is missing or the content changed: shows the content the answer carries. The
+    // automatic refresh of a valid session continues with the consent block only.
+    function showConsentRequired(message: string, isRefresh = false) {
+        let sentConsent = !!loginConsent();
+        try {
+            consent = JSON.parse(message) as ConsentContentTemplate;
+        } catch {
+            err = message;
+            return;
+        }
+        if (isRefresh && loginAction === 'Refresh') {
+            loginAction = 'RefreshConsent';
+        } else {
+            // a confirmed consent that comes back refused means the content changed meanwhile; the
+            // first ask needs no message, the checkbox itself shows what is missing
+            consentNotice = sentConsent ? t.authorize.consent.changed : '';
+        }
+    }
+
+    // Restarts the whole authorize flow when the session of this page is gone. `false` means the
+    // restart already happened inside SESSION_EXPIRED_RELOAD_MIN_MS and did not bring a session up,
+    // which is the point where the server message shows instead of looping the browser.
+    function reloadExpiredSession(): boolean {
+        let lastReload = Number.parseInt(sessionStorage.getItem(KEY_SESSION_EXPIRED_RELOAD) ?? '0');
+        let now = Date.now();
+        if (now - lastReload < SESSION_EXPIRED_RELOAD_MIN_MS) {
+            return false;
+        }
+        sessionStorage.setItem(KEY_SESSION_EXPIRED_RELOAD, `${now}`);
+        window.location.reload();
+        return true;
     }
 
     function isProviderAtProto(providerId: string): boolean {
@@ -497,10 +613,12 @@
             pkce_challenge: '',
             pow: '',
             fwda,
+            consent: loginConsent(),
             ...(isAtproto && { handle: atprotoHandle }),
         };
-        // The page that comes back from the provider cannot know which application this was for. It
-        // needs that to tell the user what is missing, and to send them back after they filled it in.
+        // FORK: the page that comes back from the provider cannot know which application this was
+        // for. It needs that to tell the user what is missing, and to send them back after they
+        // filled it in.
         try {
             localStorage.setItem(
                 'rauthy_login_client',
@@ -515,12 +633,15 @@
         }
         execProviderLogin(payload).then(res => {
             isLoading = false;
-            // TODO(0.38 port): `consent_required` needs the consent screen of the login page
-            err = !res
-                ? ''
-                : res.status === 503
-                  ? t.authorize.busy
-                  : res.error?.message || `HTTP ${res.status}`;
+            if (!res) {
+                err = '';
+            } else if (res.status === 503) {
+                err = t.authorize.busy;
+            } else if (res.error?.error === 'consent_required') {
+                showConsentRequired(res.error.message);
+            } else {
+                err = res.error?.message || `HTTP ${res.status}`;
+            }
         });
     }
 
@@ -576,6 +697,11 @@
     }
 
     async function requestReset() {
+        if (!email) {
+            err = t.authorize.validEmail;
+            return;
+        }
+        err = '';
         isLoading = true;
         let pow = (await fetchSolvePow()) || '';
 
@@ -600,6 +726,15 @@
     function toggleAtproto() {
         isAtproto = !isAtproto;
     }
+
+    // The idle ticker is what keeps the session of this page alive while somebody reads the ToS,
+    // waits for a Passkey ceremony, or simply left the tab open. This page has no session request of
+    // its own, so the ticker's first beat is the one that learns the deadline. Its 401 restarts the
+    // flow through the same guarded reload as the `x-session-expired` branch in `handleAuthRes`.
+    onMount(() => {
+        startKeepAlive(() => reloadExpiredSession());
+    });
+
 </script>
 
 <svelte:head>
@@ -610,12 +745,29 @@
 <Template id={TPL_ATPROTO_ID} bind:value={atprotoId} />
 <Template id={TPL_CLIENT_NAME} bind:value={clientName} />
 <Template id={TPL_CLIENT_URL} bind:value={clientUri} />
+<Template id={TPL_CONSENT_CONTENT} bind:value={consent} />
 <Template id={TPL_CLIENT_FAVICON_UPDATED} {clientId} bind:value={clientFaviconUpdated} />
 <Template id={TPL_CLIENT_LOGO_UPDATED} bind:value={clientLogoUpdated} />
 <Template id={TPL_CSRF_TOKEN} bind:value={csrfToken} />
 <Template id={TPL_LOGIN_ACTION} bind:value={loginAction} />
 <Template id={TPL_IS_REG_OPEN} bind:value={isRegOpen} />
+<Template id={TPL_PASSWORD_RESET_LINK_ALWAYS} bind:value={resetLinkAlways} />
 <Template id={TPL_PASSKEY_REG_TYPE} bind:value={passkeyRegType} />
+
+{#snippet consentRow()}
+    {#if consent}
+        <!-- the choices live in this page, so that every place of this row keeps them -->
+        <LoginConsent
+            {consent}
+            clientName={clientName || clientId || ''}
+            bind:accepted={consentAccepted}
+            bind:confirmed={consentConfirmed}
+            bind:choicesFor={consentChoicesFor}
+            disabled={isLoading || tooManyRequests}
+            notice={consentNotice}
+        />
+    {/if}
+{/snippet}
 
 <Main>
     {#if isAutoRefreshing}
@@ -650,7 +802,14 @@
                     to output proper logs in case of misconfiguration.
                     Another approach would be to check this in the backend and emit warning logs.
                     -->
-                    {#if mfaKind == 'webauthn'}
+                    {#if mfaKind == 'selection'}
+                        <MfaSelection
+                            {activeOtps}
+                            isDisabled={isLoading}
+                            onSelect={kind => (mfaKind = kind)}
+                            onError={onMfaError}
+                        />
+                    {:else if mfaKind == 'webauthn'}
                         <WebauthnRequest
                             purpose={mfaPurpose}
                             onSuccess={onMfaSuccess}
@@ -666,7 +825,19 @@
                     {/if}
                 {/if}
 
-                {#if !clientMfaForce}
+                {#if loginAction === 'RefreshConsent' && consent}
+                    <!-- the session is still valid, only the consent is missing -->
+                    {@render consentRow()}
+                    <Button
+                        ariaLabel={t.authorize.consent.continue}
+                        onclick={onRefresh}
+                        isDisabled={isConsentPending}
+                        {isLoading}
+                        class="w-full"
+                    >
+                        {t.authorize.consent.continue}
+                    </Button>
+                {:else if !clientMfaForce}
                     <Form action={authorizeUrl} {onSubmit}>
                         {#if isAtproto}
                             <Input
@@ -701,25 +872,41 @@
                                 autocomplete="current-password"
                                 label={t.common.password}
                                 placeholder={t.common.password}
-                                maxLength={256}
+                                maxLength={1024}
                                 disabled={tooManyRequests || clientMfaForce || isLoading}
                                 required
                             />
-
-                            {#if showResetRequest && !tooManyRequests}
-                                <div class="-mt-2 flex justify-end">
-                                    <Button
-                                        ariaLabel={t.authorize.passwordForgotten}
-                                        invisible
-                                        onclick={handleShowReset}
-                                    >
-                                        <span class="text-sm">{t.authorize.passwordForgotten}</span>
-                                    </Button>
-                                </div>
-                            {/if}
                         {:else}
                             <!-- This only exists to help password managers to trigger an auto-fill  -->
                             <input type="password" hidden aria-hidden="true" style:display="none" />
+                        {/if}
+
+                        {#if showResetLink}
+                            <div class="-mt-2 flex justify-end">
+                                <Button
+                                    ariaLabel={t.authorize.passwordForgotten}
+                                    invisible
+                                    onclick={handleShowReset}
+                                >
+                                    <span class="text-sm">{t.authorize.passwordForgotten}</span>
+                                </Button>
+                            </div>
+                        {/if}
+
+                        {#if !showReset}
+                            {@render consentRow()}
+                        {/if}
+
+                        {#if consent && hintProvider && !showReset}
+                            <Button
+                                ariaLabel={t.authorize.consent.continue}
+                                onclick={() => hintProvider && providerLogin(hintProvider.id)}
+                                isDisabled={isConsentPending}
+                                {isLoading}
+                                class="w-full"
+                            >
+                                {t.authorize.consent.continue}
+                            </Button>
                         {/if}
 
                         {#if !tooManyRequests && !clientMfaForce}
@@ -736,7 +923,8 @@
                                     type="submit"
                                     ariaLabel={t.authorize.login}
                                     onclick={() => onSubmit()}
-                                    isDisabled={email.length === 0}
+                                    isDisabled={(isAtproto ? !atprotoHandle : !email) ||
+                                        isConsentPending}
                                     {isLoading}
                                     class="w-full"
                                 >
@@ -756,7 +944,7 @@
                         {/if}
                     </Form>
 
-                    {#if isRegOpen && !showResetRequest && !tooManyRequests && !isAtproto}
+                    {#if showRegLink}
                         <a
                             class="text-primary text-center text-sm hover:underline"
                             href={clientUri
@@ -800,7 +988,7 @@
                     <TosAccept {tos} {tosAcceptCode} onToSAccept={handleAuthRes} {onToSCancel} />
                 {/if}
 
-                {#if !showReset && !clientMfaForce && !isAtproto && hasLoginAlternatives}
+                {#if !showReset && !clientMfaForce && !isAtproto && hasLoginAlternatives && loginAction !== 'RefreshConsent'}
                     <div class="grid gap-2">
                         <div class="flex items-center gap-3">
                             <div class="bg-border h-px flex-1"></div>
@@ -813,19 +1001,21 @@
                                 level={2}
                                 ariaLabel={t.authorize.login}
                                 onclick={onPasskeyDiscover}
+                                isDisabled={isConsentPending}
                                 {isLoading}
                                 class="w-full"
                             >
                                 <IconKey width="1.2rem" />
-                                Passkey
+                                {t.authorize.passkey}
                             </Button>
                         {/if}
 
-                        {#each providers as provider (provider.id)}
+                        {#each visibleProviders as provider (provider.id)}
                             <ButtonAuthProvider
                                 ariaLabel={`Login: ${provider.name}`}
                                 {provider}
                                 onclick={isProviderAtProto(provider.id) ? toggleAtproto : providerLogin}
+                                isDisabled={isConsentPending}
                                 {isLoading}
                             />
                         {/each}
@@ -834,6 +1024,7 @@
 
                 <Modal bind:showModal={showModalUpdate} strict>
                     <p>{t.authorize.needsUserUpdate}</p>
+                    <!-- FORK: the account page is told which client needs which data, and where to go back -->
                     <Button
                         onclick={() =>
                             window.location.replace(

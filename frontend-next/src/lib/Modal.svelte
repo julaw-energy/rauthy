@@ -9,6 +9,7 @@
         strict = false,
         children,
         class: className,
+        ariaLabel,
     }: {
         showModal?: boolean;
         closeModal?: () => void;
@@ -17,6 +18,7 @@
         prerender?: boolean;
         children: Snippet;
         class?: string;
+        ariaLabel?: string;
     } = $props();
 
     $effect(() => {
@@ -34,6 +36,7 @@
         showCloseButton={!strict}
         interactOutsideBehavior={strict ? 'ignore' : 'close'}
         escapeKeydownBehavior={strict ? 'ignore' : 'close'}
+        aria-label={ariaLabel}
         class="max-h-[90dvh] max-w-[calc(100vw-1rem)] gap-4 overflow-x-hidden overflow-y-auto p-4 sm:max-w-xl sm:gap-6 sm:p-6 [&>*]:min-w-0 {className ?? ''}"
     >
         {@render children()}

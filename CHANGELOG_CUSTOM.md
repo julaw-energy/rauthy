@@ -10,7 +10,7 @@ rollout), not only what changed.
 
 ---
 
-## v0.38.2-custom.1 (unreleased)
+## v0.38.2-custom.1 (2026-12-11)
 
 Upstream **v0.38.1** and **v0.38.2** on top of `0.38.0-custom.1`. A patch release: **no migration, no storage change, no
 cold restart and no backup needed.** The upgrade guard sees the same minor version and only logs one line. You can go
@@ -77,8 +77,8 @@ back to `0.38.0-custom.1`, with one exception (ML-DSA, below). Upstream's notes:
 ### Tested
 
 Unit tests (516), clippy (pedantic, deny) and the formatter, and the whole integration suite with nextest on **Hiqlite
-and on PostgreSQL**: 632 tests each, none failed. A build of the image and an upgrade run from `0.38.0-custom.1` are not
-part of this entry yet.
+and on PostgreSQL**: 632 tests each, none failed. On the release image: the guard test and an upgrade run of a large
+`0.38.0-custom.1` database (the numbers are in the GitHub release). The image is only pushed when these pass.
 
 ---
 

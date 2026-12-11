@@ -3,7 +3,7 @@ use crate::database::{Cache, DB};
 use crate::entity::groups::Group;
 use crate::entity::logos::{Logo, LogoType};
 use crate::entity::roles::Role;
-use crate::entity::users::User;
+use crate::entity::users::{SaveOutcome, User};
 use crate::entity::users_values::{ProviderField as F, UserValues};
 use crate::entity::{atproto, auth_provider_cust_impls};
 use crate::language::Language;
@@ -41,7 +41,7 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::str::FromStr;
 use std::sync::{Arc, LazyLock};
-use tracing::{debug, error};
+use tracing::{debug, error, warn};
 use utoipa::ToSchema;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, postgres_types::FromSql)]
@@ -55,6 +55,7 @@ pub enum AuthProviderType {
 }
 
 impl AuthProviderType {
+    #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
             Self::Custom => "custom",
@@ -153,6 +154,7 @@ impl AuthProviderLinkCookie {
         Ok(ApiCookie::build(PROVIDER_LINK_COOKIE, value, 300))
     }
 
+    #[must_use]
     pub fn deletion_cookie<'a>() -> Cookie<'a> {
         ApiCookie::build(PROVIDER_LINK_COOKIE, "", 0)
     }
@@ -196,9 +198,14 @@ pub struct CompiledMappings {
 /// again — a nested `get` on the same shard deadlocks.
 static CLAIM_MAPPINGS: LazyLock<DashMap<String, Arc<CompiledMappings>, ahash::RandomState>> =
     LazyLock::new(|| {
+        // dashmap asserts a shard count that is a power of two and greater than 1. HTTP_WORKERS
+        // defaults to 0, which only means "derive it from the cores" when the server builds its
+        // workers, so the shard count is clamped and rounded from the raw config value here.
         DashMap::with_hasher_and_shard_amount(
             ahash::RandomState::default(),
-            usize::from(RauthyConfig::get().vars.server.http_workers) * 2,
+            (usize::from(RauthyConfig::get().vars.server.http_workers) * 2)
+                .clamp(2, 64)
+                .next_power_of_two(),
         )
     });
 
@@ -262,6 +269,7 @@ impl CompiledMappings {
 
     /// True when the provider manages any role name at all. The login path skips the whole
     /// reconcile when a provider has no admin claim, no MFA claim and no rules.
+    #[must_use]
     pub fn has_rules(&self) -> bool {
         self.admin.is_some()
             || self.mfa.is_some()
@@ -584,6 +592,7 @@ WHERE id = $24";
 
 impl AuthProvider {
     #[inline(always)]
+    #[must_use]
     pub fn cache_idx(id: &str) -> String {
         format!("{IDX_AUTH_PROVIDER}_{id}")
     }
@@ -600,17 +609,17 @@ impl AuthProvider {
     /// The provider's claim mapping rules, deserialized from the JSON column. Empty when
     /// the provider has no rules. A corrupt row is an `Err`, never a panic.
     pub fn claim_mappings(&self) -> Result<Vec<ClaimMapping>, ErrorResponse> {
-        self.claim_mappings
-            .as_deref()
-            .map(|json| {
+        self.claim_mappings.as_deref().map_or_else(
+            || Ok(Vec::new()),
+            |json| {
                 serde_json::from_str::<Vec<ClaimMapping>>(json).map_err(|err| {
                     ErrorResponse::new(
                         ErrorResponseType::Internal,
                         format!("Cannot deserialize claim_mappings of {}: {err}", self.id),
                     )
                 })
-            })
-            .unwrap_or_else(|| Ok(Vec::new()))
+            },
+        )
     }
 
     /// The provider's compiled claim rules: the paths and every `~` regex of a provider are
@@ -996,6 +1005,18 @@ impl AuthProvider {
             Ok(None)
         }
     }
+
+    #[inline]
+    pub fn validate_enabled(&self) -> Result<(), ErrorResponse> {
+        if self.enabled {
+            Ok(())
+        } else {
+            Err(ErrorResponse::new(
+                ErrorResponseType::Forbidden,
+                "providder is disabled",
+            ))
+        }
+    }
 }
 
 impl TryFrom<AuthProvider> for ProviderResponse {
@@ -1186,6 +1207,7 @@ impl AuthProviderCallback {
             return Err(ErrorResponse::new(ErrorResponseType::Internal, msg));
         }
 
+        let mut id_token_err = None;
         if let Some(id_token) = ts.id_token {
             let claims_bytes = AuthProviderIdClaims::self_as_bytes_from_token(&id_token)?;
 
@@ -1197,10 +1219,12 @@ impl AuthProviderCallback {
                     Ok(res) => return Ok(res),
                     Err(err) => {
                         debug!("Error validating the user extracted from the id_claims: {err}");
+                        id_token_err = Some(err);
                     }
                 },
                 Err(err) => {
                     debug!("Failed to extract claims from id_token: {err}. Trying access token.");
+                    id_token_err = Some(err);
                 }
             }
         }
@@ -1228,6 +1252,8 @@ impl AuthProviderCallback {
             }
 
             claims.validate_update_user(provider, link_cookie).await
+        } else if let Some(err) = id_token_err {
+            Err(err)
         } else {
             let err = "Neither `access_token` nor `id_token` existed";
             error!("{err}");
@@ -1348,8 +1374,7 @@ impl AuthProviderTemplate {
         for provider in providers {
             let updated = Logo::find_cached(&provider.id, &LogoType::AuthProvider)
                 .await
-                .map(|l| l.updated)
-                .unwrap_or(0);
+                .map_or(0, |l| l.updated);
 
             slf.push(Self {
                 id: provider.id,
@@ -1805,7 +1830,20 @@ impl AuthProviderIdClaims<'_> {
             user.last_failed_login = None;
             user.failed_login_attempts = None;
 
-            user.save(old_email).await?;
+            match user.save_checked(old_email).await? {
+                SaveOutcome::Saved => {}
+                SaveOutcome::EmailAlreadyInUse => {
+                    warn!(
+                        user_id = user.id,
+                        provider_id = provider.id,
+                        "Cannot sync email from auth provider because another account already uses it"
+                    );
+                    return Err(ErrorResponse::new(
+                        ErrorResponseType::BadRequest,
+                        "Cannot sync email from auth provider because another account already uses it",
+                    ));
+                }
+            }
             user
         } else {
             // Create a new federated user
@@ -1825,8 +1863,7 @@ impl AuthProviderIdClaims<'_> {
                 language: self
                     .locale
                     .as_ref()
-                    .map(|l| Language::from(l.as_ref()))
-                    .unwrap_or_default(),
+                    .map_or_default(|l| Language::from(l.as_ref())),
                 auth_provider_id: Some(provider.id.clone()),
                 federation_uid: Some(claims_user_id.clone()),
                 picture_id: self.picture_url(),

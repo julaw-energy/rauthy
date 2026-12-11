@@ -179,10 +179,12 @@ static DEFS: &[TemplateDef] = &[
     },
 ];
 
+#[must_use]
 pub fn defs() -> &'static [TemplateDef] {
     DEFS
 }
 
+#[must_use]
 pub fn def(id: &str) -> Option<&'static TemplateDef> {
     DEFS.iter().find(|d| d.id == id)
 }
@@ -192,10 +194,12 @@ fn bad(msg: impl Into<String>) -> ErrorResponse {
 }
 
 /// `default` (messages only) or the code of a language
+#[must_use]
 pub fn lang_is_valid(d: &TemplateDef, lang: &str) -> bool {
     (d.kind == Kind::Message && lang == "default") || Language::iter().any(|l| l.as_str() == lang)
 }
 
+#[must_use]
 pub fn languages(d: &TemplateDef) -> Vec<String> {
     let mut v: Vec<String> = Vec::new();
     if d.kind == Kind::Message {
@@ -228,6 +232,7 @@ fn placeholders_in(text: &str) -> Result<Vec<String>, String> {
 
 /// Replaces every `{{name}}` with its value. Unknown names are left as they are, [`validate`]
 /// keeps them from being saved.
+#[must_use]
 pub fn fill(text: &str, vars: &[(&str, &str)]) -> String {
     let mut out = String::with_capacity(text.len() + 16);
     let mut rest = text;
@@ -274,7 +279,7 @@ fn validate_with(
 
     let allowed: Vec<&str> = d.placeholders.iter().map(|p| p.name).collect();
     for field in d.fields {
-        let v = values.get(field.name).map(String::as_str).unwrap_or("");
+        let v = values.get(field.name).map_or("", String::as_str);
         let label = field.label;
 
         if v.trim().is_empty() {
@@ -314,7 +319,7 @@ fn validate_with(
     // placeholders that the message cannot work without
     let main = if d.kind == Kind::Message { "body" } else { "" };
     if !main.is_empty() {
-        let body = values.get(main).map(String::as_str).unwrap_or("");
+        let body = values.get(main).map_or("", String::as_str);
         for p in d.placeholders.iter().filter(|p| p.required) {
             if !placeholders_in(body)
                 .unwrap_or_default()
@@ -369,6 +374,7 @@ struct Stored {
     values: BTreeMap<String, String>,
 }
 
+#[must_use]
 pub fn key(id: &str, lang: &str) -> String {
     format!("{KEY_PREFIX}{id}.{lang}")
 }
@@ -395,6 +401,7 @@ fn state() -> std::sync::Arc<State> {
 }
 
 /// The email wording to use right now. This replaces reading it from the config directly.
+#[must_use]
 pub fn email_templates() -> &'static VarsTemplates {
     state()
         .emails
@@ -598,16 +605,17 @@ fn builtin_message(id: &str) -> BTreeMap<String, String> {
 }
 
 /// What a reset returns to: the config file / built-in wording
+#[must_use]
 pub fn defaults(d: &TemplateDef, lang: &str) -> BTreeMap<String, String> {
     match d.kind {
         Kind::Message => builtin_message(d.id),
         Kind::Email => email_ref(&RauthyConfig::get().vars.templates, d.id)
             .and_then(|l| lang_ref(l, lang))
-            .map(|t| wording_to_values(d, t))
-            .unwrap_or_default(),
+            .map_or_default(|t| wording_to_values(d, t)),
     }
 }
 
+#[must_use]
 pub fn detail(d: &TemplateDef, lang: &str) -> TemplateDetail {
     let st = state();
     let over = st.overrides.get(&(d.id.to_string(), lang.to_string()));
@@ -626,6 +634,7 @@ pub fn detail(d: &TemplateDef, lang: &str) -> TemplateDetail {
     }
 }
 
+#[must_use]
 pub fn info(d: &TemplateDef) -> TemplateInfo {
     let st = state();
     let mut customized: Vec<String> = st
@@ -669,6 +678,7 @@ pub fn info(d: &TemplateDef) -> TemplateInfo {
 }
 
 /// The verification message for a user: `(subject, body)`
+#[must_use]
 pub fn verification(lang: &str, code: &str, name: &str) -> (String, String) {
     let st = state();
     let d = def(VERIFICATION).expect("verification template");
@@ -689,7 +699,7 @@ pub fn verification(lang: &str, code: &str, name: &str) -> (String, String) {
         ("name", name),
         ("minutes", "10"),
     ];
-    let get = |k: &str| values.get(k).map(String::as_str).unwrap_or_default();
+    let get = |k: &str| values.get(k).map_or_default(String::as_str);
     (fill(get("subject"), &vars), fill(get("body"), &vars))
 }
 
@@ -717,7 +727,7 @@ pub async fn preview(
                 ("name", name.as_str()),
                 ("minutes", "10"),
             ];
-            let get = |k: &str| values.get(k).map(String::as_str).unwrap_or_default();
+            let get = |k: &str| values.get(k).map_or_default(String::as_str);
             Ok(TemplatePreviewResponse {
                 subject: fill(get("subject"), &vars),
                 text: fill(get("body"), &vars),

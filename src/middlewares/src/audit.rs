@@ -86,10 +86,10 @@ where
                 .strip_prefix("/auth/v1")
                 .unwrap_or_default()
                 .to_string();
-            let pattern = http_req
-                .match_pattern()
-                .map(|p| p.strip_prefix("/auth/v1").unwrap_or(&p).to_string())
-                .unwrap_or_else(|| rest.clone());
+            let pattern = http_req.match_pattern().map_or_else(
+                || rest.clone(),
+                |p| p.strip_prefix("/auth/v1").unwrap_or(&p).to_string(),
+            );
             let param = http_req
                 .match_info()
                 .iter()
@@ -152,6 +152,7 @@ fn actor_of(req: &ServiceRequest) -> Option<String> {
 /// Routes (below `/auth/v1`) that change something an admin or a user would want a record of.
 /// Logins, token requests, the steps of a passkey login, mails that only send a code and test
 /// buttons are not.
+#[must_use]
 pub fn audited(path: &str) -> bool {
     let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
     let Some(first) = segs.first() else {

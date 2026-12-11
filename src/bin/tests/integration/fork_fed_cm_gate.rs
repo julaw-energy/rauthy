@@ -173,11 +173,11 @@ async fn test_fed_cm_applies_client_checks() -> Result<(), Box<dyn Error>> {
     assert_eq!(res.0, 200, "{}", res.1);
     let approved = approved_clients(&cookie).await?;
     assert!(
-        approved.contains(&"fedcm_gate_silent".to_string()),
+        approved.iter().any(|i: &String| i == "fedcm_gate_silent"),
         "a trusted client the user signed in to is approved: {approved:?}"
     );
     assert!(
-        !approved.contains(&"fedcm_gate_ok".to_string()),
+        !approved.iter().any(|i: &String| i == "fedcm_gate_ok"),
         "a client that is not trusted is never approved: {approved:?}"
     );
 
@@ -197,7 +197,7 @@ async fn test_fed_cm_applies_client_checks() -> Result<(), Box<dyn Error>> {
     let cookie = fed_cm_cookie().await?;
     let approved = approved_clients(&cookie).await?;
     assert!(
-        !approved.contains(&"fedcm_gate_silent".to_string()),
+        !approved.iter().any(|i: &String| i == "fedcm_gate_silent"),
         "a revoked app is not approved any more: {approved:?}"
     );
     // and FedCM needs the consent again, from the login page

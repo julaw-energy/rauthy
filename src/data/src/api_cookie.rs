@@ -72,6 +72,7 @@ impl ApiCookie {
             .finish()
     }
 
+    #[must_use]
     pub fn from_req(req: &HttpRequest, cookie_name: &str) -> Option<String> {
         let name = match RauthyConfig::get().vars.access.cookie_mode {
             CookieMode::Host => Cow::Owned(format!("__Host-{cookie_name}")),
@@ -82,6 +83,7 @@ impl ApiCookie {
         Self::cookie_into_value(req.cookie(&name))
     }
 
+    #[must_use]
     pub fn from_svc_req(req: &ServiceRequest, cookie_name: &str) -> Option<String> {
         let name = match RauthyConfig::get().vars.access.cookie_mode {
             CookieMode::Host => Cow::Owned(format!("__Host-{cookie_name}")),
@@ -91,6 +93,7 @@ impl ApiCookie {
         Self::cookie_into_value(req.cookie(&name))
     }
 
+    #[must_use]
     pub fn cookie_into_value(cookie: Option<Cookie>) -> Option<String> {
         match cookie {
             None => None,

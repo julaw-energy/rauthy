@@ -98,6 +98,14 @@
                                     {jwk.e}
                                 </LabeledValue>
                             {/if}
+                            {#if jwk.pub}
+                                <!-- an ML-DSA key (RFC 9964): big, like the RSA modulus -->
+                                <LabeledValue label="pub" mono>
+                                    <div class="max-h-32 overflow-auto break-all whitespace-normal">
+                                        {jwk.pub}
+                                    </div>
+                                </LabeledValue>
+                            {/if}
                             {#if jwk.x}
                                 <LabeledValue label="x" mono>
                                     {jwk.x}

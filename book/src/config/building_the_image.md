@@ -21,8 +21,8 @@ tools/image/build.sh --fast
 tools/image/build.sh --push --tag ghcr.io/<owner>/rauthy:0.38.0-custom.1
 ```
 
-The build uses `Dockerfile.fork`: the UI, this documentation (mdbook 0.5) and a Rust release build (Rust 1.100.0, the
-version upstream pins in `rust-toolchain.toml`), in one image. The first build
+The build uses `Dockerfile.fork`: the UI, this documentation (mdbook 0.5) and a Rust release build (Rust 1.100.0 stable, set in
+`Dockerfile.fork` as `RUST_VERSION`; upstream's `rust-toolchain.toml` says `nightly`, which the image build overrides), in one image. The first build
 takes about 17 minutes, later ones reuse the layers. The version is taken from the newest `-custom.<n>` tag on the
 commit, or from `--version`.
 
@@ -34,7 +34,7 @@ overwrites a published image.
 1. Move the entries of `CHANGELOG_CUSTOM.md` under the new version and date.
 2. Commit, then tag: `git tag -a v0.38.0-custom.N`.
 3. Build the image. The UI build checks its own output (`frontend-next/tools/check-build.mjs`: CSP hashes, no `data:`
-   scripts, every script file exists) and stops the build on a problem. Then run the test suite against it, not only against a debug build. Release builds differ: no `--test`
+   scripts, every script file exists) and stops the build on a problem. Then run the test suite against it, not only against a debug build. Run the integration suite with `cargo nextest run` (not `cargo test`): upstream's tests expect one process per test. Release builds differ: no `--test`
    flag, no `/auth/v1/dev/*` routes (the back-channel logout test cannot pass there), and requests without a
    `User-Agent` are refused.
 4. Open the built UI in a browser once and look at the console: a CSP error there is a bug, the three requests that

@@ -93,6 +93,7 @@ pub enum HtmlTemplate {
 
 impl HtmlTemplate {
     /// Returns the `id` that will be used for the HTML `<template>` element.
+    #[must_use]
     pub fn id(&self) -> &'static str {
         match self {
             Self::AdminButtonHide(_) => "tpl_admin_btn_hide",
@@ -125,6 +126,7 @@ impl HtmlTemplate {
 
     // TODO find a way to borrow values dynamically, no matter the type
     //  -> does askama accept generic traits like `Display`?
+    #[must_use]
     pub fn inner(&self) -> String {
         match self {
             Self::AdminButtonHide(i)
@@ -139,8 +141,8 @@ impl HtmlTemplate {
             | Self::EmailOld(i)
             | Self::EmailNew(i)
             | Self::RestrictedEmailDomain(i) => i.clone(),
-            Self::ClientFaviconUpdated(i) => i.map(|i| i.to_string()).unwrap_or_default(),
-            Self::ClientLogoUpdated(i) => i.map(|i| i.to_string()).unwrap_or_default(),
+            Self::ClientFaviconUpdated(i) => i.map_or_default(|i| i.to_string()),
+            Self::ClientLogoUpdated(i) => i.map_or_default(|i| i.to_string()),
             Self::ConsentContent(i) => i.to_json_escaped(),
             Self::ErrorDetails(i) | Self::ErrorText(i) => i.to_string(),
             Self::DeviceUserCodeLength(i) | Self::OtpLength(i) => i.to_string(),
@@ -186,6 +188,7 @@ pub struct IndexHtml<'a> {
 }
 
 impl IndexHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = IndexHtml {
             lang: lang.html_lang(),
@@ -211,6 +214,7 @@ pub struct AccountHtml<'a> {
 }
 
 impl AccountHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64, templates: &[HtmlTemplate]) -> String {
         let res = AccountHtml {
             lang: lang.html_lang(),
@@ -232,6 +236,7 @@ pub struct AdminHtml<'a> {
 }
 
 impl AdminHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminHtml {
             lang: lang.html_lang(),
@@ -254,6 +259,7 @@ pub struct DeviceHtml<'a> {
 }
 
 impl DeviceHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = DeviceHtml {
             lang: lang.html_lang(),
@@ -278,6 +284,7 @@ pub struct FedCMHtml<'a> {
 }
 
 impl FedCMHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = FedCMHtml {
             lang: lang.html_lang(),
@@ -322,6 +329,7 @@ impl ErrorHtml<'_> {
         res.render().unwrap()
     }
 
+    #[must_use]
     pub fn response(body: String, status_code: StatusCode) -> HttpResponse {
         HttpResponseBuilder::new(status_code)
             .insert_header(HEADER_HTML)
@@ -444,6 +452,7 @@ pub struct AdminApiKeysHtml<'a> {
 }
 
 impl AdminApiKeysHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminApiKeysHtml {
             lang: lang.html_lang(),
@@ -466,6 +475,7 @@ pub struct AdminAttributesHtml<'a> {
 }
 
 impl AdminAttributesHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminAttributesHtml {
             lang: lang.html_lang(),
@@ -488,6 +498,7 @@ pub struct AdminBlacklistHtml<'a> {
 }
 
 impl AdminBlacklistHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminBlacklistHtml {
             lang: lang.html_lang(),
@@ -510,6 +521,7 @@ pub struct AdminClientsHtml<'a> {
 }
 
 impl AdminClientsHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminClientsHtml {
             lang: lang.html_lang(),
@@ -532,6 +544,7 @@ pub struct AdminConfigArgon2Html<'a> {
 }
 
 impl AdminConfigArgon2Html<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminConfigArgon2Html {
             lang: lang.html_lang(),
@@ -554,6 +567,7 @@ pub struct AdminConfigBackupsHtml<'a> {
 }
 
 impl AdminConfigBackupsHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminConfigBackupsHtml {
             lang: lang.html_lang(),
@@ -576,6 +590,7 @@ pub struct AdminConfigEncryptionHtml<'a> {
 }
 
 impl AdminConfigEncryptionHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminConfigEncryptionHtml {
             lang: lang.html_lang(),
@@ -598,6 +613,7 @@ pub struct AdminConfigJwksHtml<'a> {
 }
 
 impl AdminConfigJwksHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminConfigJwksHtml {
             lang: lang.html_lang(),
@@ -620,6 +636,7 @@ pub struct AdminConfigPolicyHtml<'a> {
 }
 
 impl AdminConfigPolicyHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminConfigPolicyHtml {
             lang: lang.html_lang(),
@@ -681,6 +698,7 @@ pub struct AdminConfigToSHtml<'a> {
 }
 
 impl AdminConfigToSHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminConfigToSHtml {
             lang: lang.html_lang(),
@@ -703,6 +721,7 @@ pub struct AdminDocsHtml<'a> {
 }
 
 impl AdminDocsHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminDocsHtml {
             lang: lang.html_lang(),
@@ -725,6 +744,7 @@ pub struct AdminEventsHtml<'a> {
 }
 
 impl AdminEventsHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminEventsHtml {
             lang: lang.html_lang(),
@@ -747,6 +767,7 @@ pub struct AdminGroupsHtml<'a> {
 }
 
 impl AdminGroupsHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminGroupsHtml {
             lang: lang.html_lang(),
@@ -769,6 +790,7 @@ pub struct AdminKVHtml<'a> {
 }
 
 impl AdminKVHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminKVHtml {
             lang: lang.html_lang(),
@@ -791,6 +813,7 @@ pub struct AdminRolesHtml<'a> {
 }
 
 impl AdminRolesHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminRolesHtml {
             lang: lang.html_lang(),
@@ -813,6 +836,7 @@ pub struct AdminScopesHtml<'a> {
 }
 
 impl AdminScopesHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminScopesHtml {
             lang: lang.html_lang(),
@@ -835,6 +859,7 @@ pub struct AdminPAMHtml<'a> {
 }
 
 impl AdminPAMHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminPAMHtml {
             lang: lang.html_lang(),
@@ -857,6 +882,7 @@ pub struct AdminSessionsHtml<'a> {
 }
 
 impl AdminSessionsHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminSessionsHtml {
             lang: lang.html_lang(),
@@ -879,6 +905,7 @@ pub struct AdminUsersHtml<'a> {
 }
 
 impl AdminUsersHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = AdminUsersHtml {
             lang: lang.html_lang(),
@@ -901,6 +928,7 @@ pub struct AuthorizeHtml<'a> {
 }
 
 impl AuthorizeHtml<'_> {
+    #[must_use]
     pub fn build(
         lang: &Language,
         client_id: &str,
@@ -928,6 +956,7 @@ pub struct CallbackHtml<'a> {
 }
 
 impl CallbackHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = CallbackHtml {
             lang: lang.html_lang(),
@@ -950,6 +979,7 @@ pub struct ProvidersHtml<'a> {
 }
 
 impl ProvidersHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = ProvidersHtml {
             lang: lang.html_lang(),
@@ -972,6 +1002,7 @@ pub struct ProviderCallbackHtml<'a> {
 }
 
 impl ProviderCallbackHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         let res = ProviderCallbackHtml {
             lang: lang.html_lang(),
@@ -994,6 +1025,7 @@ pub struct LogoutHtml<'a> {
 }
 
 impl LogoutHtml<'_> {
+    #[must_use]
     pub fn build(csrf_token: String, lang: &Language, theme_ts: i64) -> String {
         let res = LogoutHtml {
             lang: lang.html_lang(),
@@ -1018,6 +1050,7 @@ pub struct PwdResetHtml<'a> {
 impl PwdResetHtml<'_> {
     // If the email is Some(_), this means that the user has webauthn enabled and does not need
     // to provide the email manually
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64, template: TplPasswordReset) -> String {
         let res = PwdResetHtml {
             lang: lang.html_lang(),
@@ -1038,6 +1071,7 @@ impl PwdResetHtml<'_> {
 pub struct BlockedHtml;
 
 impl BlockedHtml {
+    #[must_use]
     pub fn build() -> String {
         BlockedHtml.render().unwrap()
     }
@@ -1051,6 +1085,7 @@ pub struct TooManyRequestsHtml {
 }
 
 impl TooManyRequestsHtml {
+    #[must_use]
     pub fn build(ip: String, exp: i64) -> String {
         TooManyRequestsHtml { ip, exp }.render().unwrap()
     }
@@ -1066,6 +1101,7 @@ pub struct UserEmailChangeConfirmHtml<'a> {
 }
 
 impl UserEmailChangeConfirmHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64, templates: &[HtmlTemplate]) -> String {
         UserEmailChangeConfirmHtml {
             lang: lang.html_lang(),
@@ -1088,6 +1124,7 @@ pub struct UserRegisterHtml<'a> {
 }
 
 impl UserRegisterHtml<'_> {
+    #[must_use]
     pub fn build(
         lang: &Language,
         theme_ts: i64,
@@ -1129,6 +1166,7 @@ pub struct UserRevokeHtml<'a> {
 }
 
 impl UserRevokeHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64) -> String {
         UserRevokeHtml {
             lang: lang.html_lang(),
@@ -1151,6 +1189,7 @@ pub struct UserPasswordResetHtml<'a> {
 }
 
 impl UserPasswordResetHtml<'_> {
+    #[must_use]
     pub fn build(lang: &Language, theme_ts: i64, logo_updated: Option<i64>) -> String {
         UserPasswordResetHtml {
             lang: lang.html_lang(),

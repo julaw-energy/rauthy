@@ -128,6 +128,7 @@ pub enum EmailJobStatus {
 }
 
 impl EmailJobStatus {
+    #[must_use]
     pub fn value(&self) -> i16 {
         match self {
             EmailJobStatus::Open => 0,

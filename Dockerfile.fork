@@ -10,7 +10,10 @@
 #
 # The old UI (frontend/) is NOT part of the image. frontend-next only shares its source with it.
 
-ARG RUST_IMAGE=rust:1.100.0-bookworm
+# The compiler of the image. Upstream's `rust-toolchain.toml` says `nightly` since v0.38.1 (for its rustfmt
+# options): a compiler that moves every day. The code builds on stable, so the build uses this pinned one.
+ARG RUST_VERSION=1.100.0
+ARG RUST_IMAGE=rust:${RUST_VERSION}-bookworm
 
 # ---------------------------------------------------------------------------------------------
 FROM ${RUST_IMAGE} AS ui
@@ -77,6 +80,9 @@ RUN bash book/build-embed.sh
 FROM ${RUST_IMAGE} AS build
 # a slow connection should retry instead of failing the whole build
 ENV CARGO_HTTP_TIMEOUT=180 CARGO_NET_RETRY=10
+# beats the `nightly` of the repo's rust-toolchain.toml, which would be downloaded at every build
+ARG RUST_VERSION
+ENV RUSTUP_TOOLCHAIN=${RUST_VERSION}
 
 # `release` for the images you roll out, `fast` for a quick test image (see Cargo.toml)
 ARG PROFILE=release

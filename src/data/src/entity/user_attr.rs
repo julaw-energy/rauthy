@@ -465,6 +465,7 @@ impl UserAttrConfigEntity {
         Ok(set)
     }
 
+    #[must_use]
     pub fn names_hash_set(mut slf: Vec<Self>) -> HashSet<String> {
         let mut res = HashSet::with_capacity(slf.len());
         slf.drain(..).for_each(|s| {
@@ -494,6 +495,7 @@ impl From<UserAttrConfigEntity> for UserAttrConfigValueResponse {
 
 impl UserAttrConfigEntity {
     /// The `Enum` options as a list
+    #[must_use]
     pub fn options_vec(&self) -> Option<Vec<String>> {
         self.options
             .as_deref()

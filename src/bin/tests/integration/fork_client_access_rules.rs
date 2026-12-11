@@ -448,7 +448,14 @@ async fn test_client_access_rules() -> Result<(), Box<dyn Error>> {
         ..Default::default()
     };
     let res = token_request(&refresh).await?;
-    assert_eq!(res.status(), 403, "a refresh is checked too");
+    // since 0.38.1 every rejected refresh grant is an RFC 6749 `invalid_grant` (400), whatever
+    // the reason; the message of the rule is still the reason
+    assert_eq!(res.status(), 400, "a refresh is checked too");
+    let body: Value = res.json().await?;
+    assert_eq!(
+        body["error"], "invalid_grant",
+        "the error type of a rejected refresh"
+    );
 
     // rules the user meets in several ways
     for met in [

@@ -109,6 +109,7 @@ pub fn lifetimes() -> Lifetimes {
     live().lifetimes.unwrap_or_else(Lifetimes::from_file)
 }
 
+#[must_use]
 pub fn lifetimes_view() -> LifetimesSettingsResponse {
     LifetimesSettingsResponse {
         values: lifetimes().to_api(),
@@ -252,6 +253,7 @@ pub struct EffectiveSmtp {
 
 impl EffectiveSmtp {
     /// `true` if there is a server to talk to
+    #[must_use]
     pub fn is_configured(&self) -> bool {
         self.url.as_deref().is_some_and(|u| !u.trim().is_empty())
     }
@@ -336,6 +338,7 @@ impl UserValuesEffective {
     }
 
     /// The requirements of a `[user_values]` config section, without the DB settings on top.
+    #[must_use]
     pub fn from_vars(v: &crate::rauthy_config::VarsUserValuesConfig) -> Self {
         Self {
             given_name: v.given_name,
@@ -419,6 +422,7 @@ fn tls_from_str(s: &str) -> EmailTlsMode {
     }
 }
 
+#[must_use]
 pub fn tls_to_str(m: &EmailTlsMode) -> &'static str {
     match m {
         EmailTlsMode::Tls => "tls",
@@ -448,12 +452,14 @@ pub fn user_values() -> UserValuesEffective {
         .unwrap_or_else(UserValuesEffective::from_file)
 }
 
+#[must_use]
 pub fn user_values_from_db() -> bool {
     live().user_values.is_some()
 }
 
 /// The whole `user_values` config as JSON for the frontend: the file config (which has the
 /// `preferred_username` block) with the DB values on top.
+#[must_use]
 pub fn user_values_json() -> serde_json::Value {
     let mut v = serde_json::to_value(&RauthyConfig::get().vars.user_values).unwrap_or_default();
     if let Some(o) = v.as_object_mut() {
@@ -466,6 +472,7 @@ pub fn user_values_json() -> serde_json::Value {
 }
 
 /// The name of this service as shown to users: the DB value if set, `server.app_name` otherwise.
+#[must_use]
 pub fn app_name() -> String {
     live()
         .general
@@ -476,6 +483,7 @@ pub fn app_name() -> String {
 }
 
 /// The SMTP settings to use right now.
+#[must_use]
 pub fn smtp() -> EffectiveSmtp {
     let live = live();
     if let Some((s, password)) = &live.smtp {
@@ -565,8 +573,7 @@ fn build_channel(name: &str, c: &ChannelStored, generation: u64) -> ChannelConfi
             .vars
             .channels
             .get(&ch)
-            .map(|f| f.label.clone())
-            .unwrap_or_else(|| name.to_string())
+            .map_or_else(|| name.to_string(), |f| f.label.clone())
     } else {
         c.label.clone()
     };
@@ -616,6 +623,7 @@ fn build_channel(name: &str, c: &ChannelStored, generation: u64) -> ChannelConfi
 }
 
 /// The config of a channel to use right now. A channel that does not exist is `Disabled`.
+#[must_use]
 pub fn channel(channel: &MessageChannel) -> ChannelConfig {
     if let Some(c) = live().channels.get(channel.as_str()) {
         return c.clone();
@@ -627,6 +635,7 @@ pub fn channel(channel: &MessageChannel) -> ChannelConfig {
 }
 
 /// `true` if the channel's current config comes from the DB
+#[must_use]
 pub fn channel_from_db(channel: &MessageChannel) -> bool {
     live().channels.contains_key(channel.as_str())
 }
@@ -649,6 +658,7 @@ pub fn all_channels() -> Vec<MessageChannel> {
 }
 
 /// Channels that can be used for sending right now: configured and not expired
+#[must_use]
 pub fn available_channels() -> Vec<(MessageChannel, ChannelConfig)> {
     all_channels()
         .into_iter()
@@ -662,10 +672,12 @@ pub fn available_channels() -> Vec<(MessageChannel, ChannelConfig)> {
 
 // ---- views for the admin API (no secrets) ----------------------------------------------
 
+#[must_use]
 pub fn general_from_db() -> bool {
     live().general.is_some()
 }
 
+#[must_use]
 pub fn smtp_view() -> SmtpSettingsResponse {
     let s = smtp();
     SmtpSettingsResponse {
@@ -689,6 +701,7 @@ fn kv_view(v: &[HttpKv]) -> Vec<HttpKvResponse> {
         .collect()
 }
 
+#[must_use]
 pub fn channel_view(ch: MessageChannel) -> ChannelSettingsResponse {
     let c = channel(&ch);
     ChannelSettingsResponse {
@@ -1038,6 +1051,7 @@ pub async fn save_user_values(stored: UserValuesStored) -> Result<(), ErrorRespo
     Ok(())
 }
 
+#[must_use]
 pub fn user_values_view() -> rauthy_api_types::settings::UserValuesSettingsResponse {
     let s = user_values().to_stored();
     rauthy_api_types::settings::UserValuesSettingsResponse {
@@ -1192,15 +1206,10 @@ fn http_stored_from(
     let headers = kv_stored(
         "header",
         req.headers,
-        old.map(|o| &o.headers).unwrap_or(&no_kv),
+        old.map_or(&no_kv, |o| &o.headers),
         true,
     )?;
-    let body = kv_stored(
-        "body",
-        req.body,
-        old.map(|o| &o.body).unwrap_or(&no_kv),
-        false,
-    )?;
+    let body = kv_stored("body", req.body, old.map_or(&no_kv, |o| &o.body), false)?;
 
     // without the recipient and the text, nothing useful can be sent. Secrets do not count, they
     // are used as they are.
@@ -1274,8 +1283,7 @@ pub async fn save_channel(
 
     let label = update
         .label
-        .map(|l| l.trim().to_string())
-        .unwrap_or_else(|| old.label.clone());
+        .map_or_else(|| old.label.clone(), |l| l.trim().to_string());
     if label.chars().count() > 64 || label.contains(['<', '>', '"', '\\', '\n', '\r']) {
         return Err(bad(
             "The label must be at most 64 characters without < > \" \\ or line breaks",

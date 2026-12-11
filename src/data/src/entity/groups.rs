@@ -257,6 +257,7 @@ impl Group {
         }
     }
 
+    #[must_use]
     pub fn value(&self) -> Option<serde_json::Value> {
         self.meta
             .as_ref()

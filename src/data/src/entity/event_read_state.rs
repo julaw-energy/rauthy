@@ -36,7 +36,7 @@ impl EventReadState {
         } else {
             DB::pg_query_opt(sql, &[&user_id]).await?
         };
-        Ok(row.map(|r| r.read_until).unwrap_or_default())
+        Ok(row.map_or_default(|r| r.read_until))
     }
 
     /// Moves the marker forward to `read_until`, never back. Returns the marker after the update.

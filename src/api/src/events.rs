@@ -90,7 +90,7 @@ pub async fn sse_events(
     let params = params.into_inner();
     let (tx, rx) = mpsc::channel(10);
 
-    let level = params.level.map(Into::into).unwrap_or_default();
+    let level = params.level.map_or_default(Into::into);
 
     // the read marker of this user goes first, so the client can count right from the start
     let read_updates = params.read.unwrap_or(false) && user_id.is_some();

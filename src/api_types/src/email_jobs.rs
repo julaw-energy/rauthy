@@ -34,10 +34,12 @@ pub struct EmailTargets {
 
 impl EmailTargets {
     /// `true` if there is neither an include nor an exclude entry
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         !self.has_includes() && self.not_roles.is_empty() && self.not_groups.is_empty()
     }
 
+    #[must_use]
     pub fn has_includes(&self) -> bool {
         !(self.roles.is_empty() && self.groups.is_empty() && self.users.is_empty())
     }
@@ -65,27 +67,33 @@ pub struct MessageChannel(String);
 impl MessageChannel {
     pub const BUILTIN: [&'static str; 2] = ["email", "sms"];
 
+    #[must_use]
     pub fn email() -> Self {
         Self("email".into())
     }
 
+    #[must_use]
     pub fn sms() -> Self {
         Self("sms".into())
     }
 
+    #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
     }
 
+    #[must_use]
     pub fn is_email(&self) -> bool {
         self.0 == "email"
     }
 
     /// `email` or `sms`: these cannot be deleted
+    #[must_use]
     pub fn is_builtin(&self) -> bool {
         Self::BUILTIN.contains(&self.0.as_str())
     }
 
+    #[must_use]
     pub fn is_valid_name(s: &str) -> bool {
         let mut chars = s.chars();
         s.len() <= 32

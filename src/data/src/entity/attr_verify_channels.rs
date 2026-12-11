@@ -41,7 +41,7 @@ impl AttrVerifyChannels {
         } else {
             DB::pg_query_opt(sql, &[&attr]).await?
         };
-        Ok(row.map(|r| split(&r.channels)).unwrap_or_default())
+        Ok(row.map_or_default(|r| split(&r.channels)))
     }
 
     /// Whether `channel` is able to verify the value of an attribute of this type.
@@ -49,6 +49,7 @@ impl AttrVerifyChannels {
     /// - recipient `attr:<name>`: only the attribute `<name>`
     /// - recipient `email`: attributes of type `verified_email`
     /// - recipient `phone`: attributes of type `verified_phone`
+    #[must_use]
     pub fn compatible(recipient: &str, attr: &str, typ: Option<&UserAttrConfigTyp>) -> bool {
         match recipient {
             "email" => matches!(typ, Some(UserAttrConfigTyp::VerifiedEmail)),
@@ -104,6 +105,7 @@ impl AttrVerifyChannels {
 
     /// All channels that exist and are able to deliver to the attribute, whether or not they
     /// are linked yet.
+    #[must_use]
     pub fn candidates(attr: &str, typ: Option<&UserAttrConfigTyp>) -> Vec<MessageChannel> {
         settings::all_channels()
             .into_iter()

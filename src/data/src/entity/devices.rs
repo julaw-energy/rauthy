@@ -43,12 +43,15 @@ pub struct DeviceEntity {
 
 impl DeviceEntity {
     /// `false` if `client` was deleted and recreated since the device was authorized.
+    #[must_use]
     pub fn is_for_client(&self, client: &Client) -> bool {
         self.client_id == client.id && self.client_created_micros == client.created_micros
     }
 
     /// The `access_exp` and `refresh_exp` of a device whose tokens are issued at `now` for
-    /// `client`, on the initial grant and on each refresh.
+    /// `client`, on the initial grant and on each refresh. Each of them is the `exp` of the token
+    /// issued at `now`: the refresh token's lifetime runs from the access token's `exp`.
+    #[must_use]
     pub fn expiries(client: &Client, now: DateTime<Utc>) -> (i64, Option<i64>) {
         let access_exp = now.add(chrono::Duration::seconds(i64::from(
             client.access_token_lifetime,
@@ -391,21 +394,25 @@ impl DeviceAuthCode {
 impl DeviceAuthCode {
     /// `false` if `client` was deleted and recreated since the code was issued.
     #[inline]
+    #[must_use]
     pub fn is_for_client(&self, client: &Client) -> bool {
         self.client_id == client.id && self.client_created_micros == client.created_micros
     }
 
     /// Validates the given `user_code`
     #[inline]
+    #[must_use]
     pub fn user_code(&self) -> &str {
         let len = RauthyConfig::get().vars.device_grant.user_code_length as usize;
         &self.device_code[..len]
     }
 
+    #[must_use]
     pub fn verification_uri(&self) -> String {
         format!("{}/auth/v1/device", RauthyConfig::get().pub_url_with_scheme)
     }
 
+    #[must_use]
     pub fn verification_uri_complete(&self) -> String {
         format!(
             "{}/auth/v1/device?code={}",

@@ -72,6 +72,7 @@ impl AddressClaim<'_> {
     /// recipient's name (the `name` claim has it) and without a trailing newline:
     /// the street, then the postal code with the city, then the country by its English name. A part
     /// the user did not fill in is left out; an empty or blank value counts as not filled in.
+    #[must_use]
     pub fn try_build(values: &UserValues) -> Option<AddressClaim<'_>> {
         let mut slf = AddressClaim {
             formatted: String::new(),
@@ -370,6 +371,7 @@ pub enum JwtTokenType {
 }
 
 impl JwtTokenType {
+    #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
             Self::Bearer => "Bearer",
@@ -416,6 +418,7 @@ impl Display for JwtAmrValue {
 }
 
 impl JwtAmrValue {
+    #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
             Self::Pwd => "pwd",

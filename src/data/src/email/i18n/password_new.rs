@@ -42,6 +42,7 @@ impl From<&'static VarsTemplate> for I18nEmailPasswordNew<'_> {
 }
 
 impl I18nEmailPasswordNew<'_> {
+    #[must_use]
     pub fn build(lang: &Language) -> Self {
         let tpls = &crate::message_templates::email_templates().password_new;
         match lang {

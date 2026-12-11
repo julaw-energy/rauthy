@@ -37,6 +37,7 @@ fn is_admin_role(name: &str) -> bool {
 }
 
 /// The roles and groups new users get right now
+#[must_use]
 pub fn new_users() -> NewUsersSettings {
     live().new_users.clone().unwrap_or_default()
 }
@@ -142,6 +143,7 @@ pub async fn apply_new_user_defaults(user: &mut User) -> Result<(), ErrorRespons
 
 // ---- reminders ---------------------------------------------------------------------------
 
+#[must_use]
 pub fn default_reminders() -> ReminderSettings {
     ReminderSettings {
         // off until an admin turns it on: switching it on for a big user base mails everyone
@@ -235,6 +237,7 @@ pub async fn save_reminders(v: ReminderSettings) -> Result<(), ErrorResponse> {
 }
 
 /// The subject and the text of the reminder for one user
+#[must_use]
 pub fn render_reminder(
     s: &ReminderSettings,
     name: &str,

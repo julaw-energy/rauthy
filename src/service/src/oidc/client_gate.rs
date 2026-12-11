@@ -62,6 +62,7 @@ pub async fn validate_user_for_client(
 
 /// When the session was opened, in seconds since the epoch: the `auth_time` of a token that is
 /// issued without a new login. Same calculation as the `max_age` check of the authorize endpoint.
+#[must_use]
 pub fn session_auth_time(session: &Session) -> i64 {
     let lifetime = rauthy_data::settings::lifetimes()
         .session_lifetime
@@ -91,6 +92,7 @@ pub fn validate_fed_cm_client(
 
 /// `scheme://host[:port]` of an `http(s)` URI, lowercased, without the default port. `None` for
 /// anything else, also for a URI with user info (`https://a.com@evil.com`).
+#[must_use]
 pub fn origin_of_uri(uri: &str) -> Option<String> {
     let (scheme, rest) = uri.split_once("://")?;
     let scheme = scheme.to_ascii_lowercase();
@@ -108,6 +110,7 @@ pub fn origin_of_uri(uri: &str) -> Option<String> {
 
 /// Whether `uri` is on exactly the origin `origin`. A prefix is not enough: `https://a.co` is a
 /// prefix of `https://a.com/client.json`, and `http://localhost:80` of `http://localhost:8099/`.
+#[must_use]
 pub fn same_origin(uri: &str, origin: &str) -> bool {
     match (origin_of_uri(uri), origin_of_uri(origin)) {
         (Some(a), Some(b)) => a == b,

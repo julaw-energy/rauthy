@@ -26,6 +26,7 @@
     import { onMount } from 'svelte';
     import TZSelect from '$lib/TZSelect.svelte';
     import PreferredUsername from '$lib/PreferredUsername.svelte';
+    import Tooltip from '$lib/Tooltip.svelte';
 
     let {
         config,
@@ -48,6 +49,10 @@
     }
 
     let t = useI18n();
+
+    // the email of a federated user is owned by the auth provider and synced from the upstream
+    // claim on every login, so it is not editable here
+    let isFederated = $derived(user.account_type?.startsWith('federated'));
 
     let err = $state('');
     let success = $state(false);
@@ -184,15 +189,30 @@
         <Form action={`/auth/v1/users/${user.id}/self`} {onSubmit}>
             <div class="grid gap-4 md:grid-cols-2">
                 <div class="grid content-start gap-4">
-                    <Input
-                        typ="email"
-                        name="email"
-                        label={t.common.email}
-                        placeholder={t.common.email}
-                        value={user.email}
-                        disabled={config.self_service_email_change_deny}
-                        required
-                    />
+                    {#if isFederated}
+                        <!-- owned by the auth provider and synced from its claim on every login -->
+                        <Tooltip text={t.account.emailManagedByProvider}>
+                            <Input
+                                typ="email"
+                                name="email"
+                                label={t.common.email}
+                                placeholder={t.common.email}
+                                value={user.email}
+                                disabled
+                                required
+                            />
+                        </Tooltip>
+                    {:else}
+                        <Input
+                            typ="email"
+                            name="email"
+                            label={t.common.email}
+                            placeholder={t.common.email}
+                            value={user.email}
+                            disabled={config.self_service_email_change_deny}
+                            required
+                        />
+                    {/if}
                     <ContactVerify userId={user.id} kind="email" current={user.email} />
                     {#if config.given_name !== 'hidden'}
                         <Input

@@ -88,6 +88,7 @@ pub struct FedCMClientMetadata {
 }
 
 impl FedCMClientMetadata {
+    #[must_use]
     pub fn new() -> Self {
         // Self {
         //     // Rauthy does not track any policy or ToS
@@ -190,6 +191,7 @@ pub enum FedCMLoginStatus {
 }
 
 impl FedCMLoginStatus {
+    #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
             FedCMLoginStatus::LoggedIn => "logged-in",
@@ -197,6 +199,7 @@ impl FedCMLoginStatus {
         }
     }
 
+    #[must_use]
     pub fn as_header_pair(&self) -> (&str, &str) {
         ("Set-Login", self.as_str())
     }

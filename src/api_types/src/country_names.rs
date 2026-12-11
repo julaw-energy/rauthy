@@ -261,6 +261,7 @@ const COUNTRY_NAMES: &[(&str, &str)] = &[
 
 /// The English name of a country code like `UG` (`Uganda`). `None` for anything that is not a known
 /// code, for example a name the user typed in already.
+#[must_use]
 pub fn country_name(code: &str) -> Option<&'static str> {
     COUNTRY_NAMES
         .binary_search_by(|(c, _)| (*c).cmp(code))

@@ -44,6 +44,7 @@ impl From<&'static VarsTemplate> for I18nEmailReset<'_> {
 }
 
 impl I18nEmailReset<'_> {
+    #[must_use]
     pub fn build(lang: &Language) -> Self {
         let tpls = &crate::message_templates::email_templates().password_reset;
         match lang {

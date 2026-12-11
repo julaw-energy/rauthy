@@ -340,7 +340,7 @@ async fn backup_s3(
                 found.describe()
             ));
         }
-        let size = fs::metadata(&local).map(|m| m.len()).unwrap_or(0);
+        let size = fs::metadata(&local).map_or(0, |m| m.len());
 
         info!(
             "{LOG} encrypting and uploading {} to S3 as `{name}`",
@@ -489,10 +489,7 @@ pub async fn check(node_config: &NodeConfig) {
         return;
     }
 
-    if env::var(ENV_SKIP)
-        .map(|v| v.trim().eq_ignore_ascii_case("true"))
-        .unwrap_or(false)
-    {
+    if env::var(ENV_SKIP).is_ok_and(|v| v.trim().eq_ignore_ascii_case("true")) {
         warn!(
             "{LOG} {ENV_SKIP}=true: upgrading WITHOUT a backup made by Rauthy. Only a backup or \
              snapshot you made yourself leads back to {}.",

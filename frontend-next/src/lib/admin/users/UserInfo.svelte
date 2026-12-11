@@ -133,10 +133,9 @@
         ),
     );
 
+    let isFederated = $derived(user.account_type?.startsWith('federated'));
     let providerName = $derived(
-        user.account_type?.startsWith('federated')
-            ? providers.filter(p => p.id == user.auth_provider_id)[0]?.name
-            : '',
+        isFederated ? providers.filter(p => p.id == user.auth_provider_id)[0]?.name : '',
     );
 
     let isUnsaved = $derived.by(() => {
@@ -512,14 +511,29 @@
 
             <div class="grid gap-4 md:grid-cols-2">
                 <div class="grid content-start gap-4">
-                    <Input
-                        typ="email"
-                        bind:value={email}
-                        autocomplete="off"
-                        label="E-Mail"
-                        placeholder="E-Mail"
-                        required
-                    />
+                    {#if isFederated}
+                        <!-- owned by the auth provider and synced on every login -->
+                        <Tooltip text={t.account.emailManagedByProvider}>
+                            <Input
+                                typ="email"
+                                bind:value={email}
+                                autocomplete="off"
+                                label="E-Mail"
+                                placeholder="E-Mail"
+                                required
+                                disabled
+                            />
+                        </Tooltip>
+                    {:else}
+                        <Input
+                            typ="email"
+                            bind:value={email}
+                            autocomplete="off"
+                            label="E-Mail"
+                            placeholder="E-Mail"
+                            required
+                        />
+                    {/if}
                     <Input
                         bind:value={givenName}
                         autocomplete="off"

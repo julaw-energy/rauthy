@@ -148,7 +148,7 @@ pub async fn get_settings_static(principal: ReqPrincipal) -> Result<HttpResponse
                     .keys
                     .iter()
                     // the part before the first `/` is the id, the rest is the key itself
-                    .map(|k| k.split_once('/').map(|(id, _)| id).unwrap_or("?"))
+                    .map(|k| k.split_once('/').map_or("?", |(id, _)| id))
                     .collect::<Vec<_>>()
                     .join(", "),
             )

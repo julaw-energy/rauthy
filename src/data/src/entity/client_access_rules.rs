@@ -393,8 +393,7 @@ fn actual_from_json(bytes: &[u8]) -> Actual {
 }
 
 fn opt_text(v: Option<&String>) -> Actual {
-    v.map(|s| Actual::Text(s.clone()))
-        .unwrap_or(Actual::Missing)
+    v.map_or(Actual::Missing, |s| Actual::Text(s.clone()))
 }
 
 fn csv_list(v: &str) -> Actual {
@@ -442,7 +441,7 @@ impl ClientAccessRules {
         } else {
             DB::pg_query_opt(sql, &[&client_id]).await?
         };
-        let json = row.map(|r| r.rules).unwrap_or_else(|| "[]".to_string());
+        let json = row.map_or_else(|| "[]".to_string(), |r| r.rules);
 
         DB::hql().put(Cache::App, idx, &json, CACHE_TTL_APP).await?;
         Ok(Self::parse(&json))
@@ -603,8 +602,7 @@ ON CONFLICT (client_id) DO UPDATE SET rules = $2";
                     .birthdate
                     .as_deref()
                     .and_then(|b| age_on(b, today))
-                    .map(|a| Actual::Text(a.to_string()))
-                    .unwrap_or(Actual::Missing),
+                    .map_or(Actual::Missing, |a| Actual::Text(a.to_string())),
                 "gender" => opt_text(uv.gender.as_ref()),
                 "tz" => opt_text(uv.tz.as_ref()),
                 "phone" => opt_text(uv.phone.as_ref()),
@@ -615,8 +613,7 @@ ON CONFLICT (client_id) DO UPDATE SET rules = $2";
                 other => other
                     .strip_prefix("attr:")
                     .and_then(|name| attrs.iter().find(|a| a.key == name))
-                    .map(|a| actual_from_json(&a.value))
-                    .unwrap_or(Actual::Missing),
+                    .map_or(Actual::Missing, |a| actual_from_json(&a.value)),
             }
         };
 

@@ -41,11 +41,13 @@ pub struct DueUser {
 
 impl DueUser {
     /// How many reminders this user will have had, with the one that is about to be sent
+    #[must_use]
     pub fn next_count(&self) -> i64 {
         next_count(self.last_activity, self.prev_last_sent, self.prev_count)
     }
 
     /// Full days since the last activity
+    #[must_use]
     pub fn days_inactive(&self, now: i64) -> i64 {
         ((now - self.last_activity) / DAY).max(0)
     }
@@ -166,7 +168,7 @@ SELECT u.id AS user_id,
                 DB::pg_query(&new_sql, &[&0i64, &cutoff, &true, &now], 1).await?,
             )
         };
-        let n = |v: &[Count]| v.first().map(|c| c.n).unwrap_or_default().max(0);
+        let n = |v: &[Count]| v.first().map_or_default(|c| c.n).max(0);
         Ok((n(&next) + n(&new)).min(i64::from(u32::MAX)) as u32)
     }
 

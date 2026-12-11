@@ -10,6 +10,78 @@ rollout), not only what changed.
 
 ---
 
+## v0.38.2-custom.1 (unreleased)
+
+Upstream **v0.38.1** and **v0.38.2** on top of `0.38.0-custom.1`. A patch release: **no migration, no storage change, no
+cold restart and no backup needed.** The upgrade guard sees the same minor version and only logs one line. You can go
+back to `0.38.0-custom.1`, with one exception (ML-DSA, below). Upstream's notes: `CHANGELOG.md`, v0.38.1 and v0.38.2.
+
+### What you have to know
+
+1. **Nothing is required.** The two things that change behaviour on their own are the refresh token `nbf` and the
+   `invalid_grant` answers (below). The post-quantum signatures are off until you switch them on.
+2. **ML-DSA token signatures (FIPS 204 / RFC 9964), opt-in.** `[access] pqc_signatures_enabled` (`PQC_SIGNATURES_ENABLED`,
+   default `false`) generates ML-DSA-44 and ML-DSA-65 keys at the next key rotation and lists them on `/oidc/certs`; a client
+   can then be set to *ML-DSA-44* / *ML-DSA-65* in the admin UI. Upstream does not recommend it yet: the tokens become
+   very big and few clients can check them. **Once the keys exist you can not go back to 0.38.0 or older**, those releases
+   answer `/oidc/certs` with a 500. Clients that choke on the new key type can ask for `/oidc/certs?skip_akp=true`.
+3. **Refresh tokens become valid earlier (`nbf`).** It is now the earlier of "access token `exp` minus 150 s" and "70 % of
+   the access token lifetime". Before, it was `exp` minus 60 s, which made clients that refresh earlier (most JS
+   libraries 120 s, Angular 75 %) lose their session at the first refresh. The two values are `[lifetimes]
+   refresh_nbf_skew_duration` and `refresh_nbf_skew_percent` (`REFRESH_NBF_SKEW_DURATION`, `REFRESH_NBF_SKEW_PERCENT`).
+   **In our fork they stay in the config file / environment**: the *Sessions & tokens* page in the admin UI
+   manages the other lifetimes, not these two. Tokens that already exist keep the `nbf` they were issued with. A client with
+   an access token lifetime under 150 s and the refresh flow gets a warning in the client editor.
+4. **A rejected refresh token or authorization code is always `invalid_grant`** (status 400, RFC 6749 section 5.2), also
+   when a client's **access rule** denies the user (it was 403). The message of the rule is kept. A client that looked for
+   the 403 must look for `invalid_grant`.
+5. **E-Mail change is denied for federated users**, self-service and by an admin: the provider owns the address and
+   syncs it on every login. The field is locked in the account page and in the admin user popup.
+6. **`email_verified` is in the tokens only when the `email` scope was requested or is a default scope** again.
+   `0.38.0` set it always (a mistake upstream reverted).
+
+### Security
+
+- Upstream's fixes of 0.38.1: it was possible to trigger a panic through the number of HTTP workers when using
+  upstream auth providers, and the forward auth `/authorize` ignored `access.session_validate_ip = false`.
+- A user picture upload no longer deletes the existing picture before the new one is validated, and does not panic on an
+  invalid storage setting. Our rule stays: the picture link of a federation provider is never "deleted" from storage.
+
+### Changes
+
+- ML-DSA keys, the refresh token `nbf` and the federated E-Mail lock (see above), with the matching admin UI: the
+  token algorithms of a client, the key on the *JWKs* page, the lock in `frontend-next`, and the warning for access
+  token lifetimes below 150 s.
+- Faster: the theme CSS is cached, the initial JWKs are generated in parallel at bootstrap.
+- **Build:** upstream's `rust-toolchain.toml` says `nightly` since v0.38.1 (a floating compiler, for its rustfmt options).
+  The code builds on stable, so `Dockerfile.fork` pins **Rust 1.100.0** (`RUST_VERSION`) and overrides it. Locally,
+  `cargo` still uses the nightly of that file. Upstream denies three more clippy lints (`map_unwrap_or`,
+  `must_use_candidate`, `unsafe_derive_deserialize`): our code was brought in line.
+- The integration suite has to run with **`cargo nextest run`**, one process per test, like upstream. Its new federated
+  tests share names inside a process, and `cargo test` runs them as threads of one process.
+
+### Bugfix
+
+- The sponsor reminder mail was sent every 10 minutes on Hiqlite instead of once a year. If you saw the mail, this is it.
+- A `refresh_token` or authorization code rejection no longer answers with a non-standard error code.
+- `Event::scim_task_failed` fired `BackchannelLogoutFailed` instead of `ScimTaskFailed`.
+- `dynamic_clients.reg_token` (`DYN_CLIENT_REG_TOKEN`) was not parsed.
+- Provider login explains an E-Mail conflict instead of failing without a reason.
+
+### Our fork on top of 0.38.2
+
+- Our system-user and system-address protections now sit in the new shared save of a user (`save_checked`), after
+  upstream replaced `is_email_free`.
+- The refresh token lifetime still comes from our database settings; only the new `nbf` skews are read from the file.
+
+### Tested
+
+Unit tests (516), clippy (pedantic, deny) and the formatter, and the whole integration suite with nextest on **Hiqlite
+and on PostgreSQL**: 632 tests each, none failed. A build of the image and an upgrade run from `0.38.0-custom.1` are not
+part of this entry yet.
+
+---
+
 ## v0.38.0-custom.1 (2026-12-01)
 
 Upstream **v0.38.0** with **Hiqlite 0.17**, plus everything of `0.37.2-custom.10`. **No way back without a backup:**

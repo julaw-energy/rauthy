@@ -64,7 +64,7 @@ impl ClientRequiredFields {
             } else {
                 DB::pg_query_opt(sql, &[&client_id]).await?
             };
-            let joined = row.map(|r| r.fields).unwrap_or_default();
+            let joined = row.map_or_default(|r| r.fields);
             DB::hql()
                 .put(Cache::App, idx, &joined, CACHE_TTL_APP)
                 .await?;

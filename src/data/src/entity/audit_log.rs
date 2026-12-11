@@ -27,6 +27,7 @@ pub const SYSTEM_USER_ID: &str = "101";
 pub const SYSTEM_EMAIL_DOMAIN: &str = "system.invalid";
 
 /// Ids of system users are short numbers. The ids of other users are 24 random characters.
+#[must_use]
 pub fn is_system_user_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 8 && id.bytes().all(|b| b.is_ascii_digit())
 }

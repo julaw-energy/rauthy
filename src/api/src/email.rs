@@ -149,8 +149,7 @@ pub async fn post_send_email(
                     && payload
                         .filter_value
                         .as_deref()
-                        .map(|g| principal.group_admin_manages_any([g]))
-                        .unwrap_or(false)
+                        .is_some_and(|g| principal.group_admin_manages_any([g]))
             }
         };
         if !allowed {

@@ -15,7 +15,8 @@ pub struct RauthyConfig {
     pub allowed_audiences: HashSet<String>,
     /// the `client_id` from Rauthy
     pub client_id: String,
-    /// If set to 'false', tokens with a non-verified email address will be rejected.
+    /// If set to 'true', tokens with an explicit `email_verified: false` claim are rejected.
+    /// Tokens without the claim pass, so requesting the 'email' scope stays optional.
     pub email_verified: bool,
     /// The issuer URL from your Rauthy deployment
     pub iss: String,
@@ -44,6 +45,7 @@ pub enum ClaimMapping {
 }
 
 impl ClaimMapping {
+    #[must_use]
     pub fn matches(&self, roles: &[String], groups: &[String]) -> bool {
         match self {
             ClaimMapping::Any => true,
@@ -61,6 +63,7 @@ pub struct JwtClaim {
 }
 
 impl JwtClaim {
+    #[must_use]
     pub fn matches(&self, roles: &[String], groups: &[String]) -> bool {
         match &self.typ {
             JwtClaimTyp::Roles => roles.contains(&self.value),

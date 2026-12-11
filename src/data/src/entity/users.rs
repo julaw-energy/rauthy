@@ -205,6 +205,13 @@ impl From<AccountType> for UserAccountTypeResponse {
     }
 }
 
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[must_use]
+pub(crate) enum SaveOutcome {
+    Saved,
+    EmailAlreadyInUse,
+}
+
 #[derive(Clone, Serialize, Deserialize, FromPgRow)]
 pub struct User {
     pub id: String,
@@ -1223,9 +1230,32 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $
     /// Writes every column of this copy but `id`, `created_at` and `picture_id`, which only
     /// [`Self::set_picture_id`] updates, then drops the cached user, also under `old_email`.
     pub async fn save(&self, old_email: Option<String>) -> Result<(), ErrorResponse> {
+        match self.save_checked(old_email).await? {
+            SaveOutcome::Saved => Ok(()),
+            SaveOutcome::EmailAlreadyInUse => Err(ErrorResponse::new(
+                ErrorResponseType::BadRequest,
+                "E-Mail is already in use",
+            )),
+        }
+    }
+
+    pub(crate) async fn save_checked(
+        &self,
+        old_email: Option<String>,
+    ) -> Result<SaveOutcome, ErrorResponse> {
+        // FORK: the system users (audit log, see audit_log.rs) can never be written through here
         self.refuse_system_user()?;
         if old_email.is_some() {
-            User::is_email_free(self.email.clone()).await?;
+            // FORK: an address of the system users (`@system.invalid`) can not be taken over
+            crate::entity::audit_log::check_not_system_email(&self.email)?;
+            match Self::find_by_email(self.email.clone()).await {
+                Ok(existing) if existing.id != self.id => {
+                    return Ok(SaveOutcome::EmailAlreadyInUse);
+                }
+                Ok(_) => {}
+                Err(err) if err.error == ErrorResponseType::NotFound => {}
+                Err(err) => return Err(err),
+            }
         }
 
         let lang = self.language.as_str();
@@ -1290,7 +1320,9 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $
 
         // `self` may be a copy read before a concurrent change of a column this save does not
         // write, like `picture_id`: drop the cached user instead of caching this copy
-        self.invalidate_cache_also(old_email.as_deref()).await
+        self.invalidate_cache_also(old_email.as_deref()).await?;
+
+        Ok(SaveOutcome::Saved)
     }
 
     /// Sets the `picture_id` of this user alone, in the database and in this copy, then drops
@@ -1616,18 +1648,32 @@ LIMIT $2"
         Ok(res)
     }
 
+    /// Sets the `email_verified` flag. The stored email is returned and the cached user is
+    /// dropped under id and email, because the flag is minted into ID tokens from that cache.
     pub async fn set_email_verified(
         user_id: String,
         email_verified: bool,
     ) -> Result<(), ErrorResponse> {
-        let sql = "UPDATE users SET email_verified = $1 WHERE id = $2";
-        if is_hiqlite() {
+        let sql = "UPDATE users SET email_verified = $1 WHERE id = $2 RETURNING email";
+        let email: Option<String> = if is_hiqlite() {
             DB::hql()
-                .execute(sql, params!(email_verified, user_id))
-                .await?;
+                .execute_returning(sql, params!(email_verified, &user_id))
+                .await?
+                .into_iter()
+                .next()
+                .transpose()?
+                .map(|mut row| row.get("email"))
         } else {
-            DB::pg_execute(sql, &[&email_verified, &user_id]).await?;
+            DB::pg_query_rows(sql, &[&email_verified, &user_id], 1)
+                .await?
+                .first()
+                .map(|row| row.get("email"))
+        };
+
+        if let Some(email) = email {
+            Self::invalidate_cache(&user_id, &email).await?;
         }
+
         Ok(())
     }
 
@@ -1711,27 +1757,18 @@ LIMIT $2"
                     upd_req.language = Some(lang);
                 }
                 "roles" => {
-                    upd_req.roles = put
-                        .value
-                        .as_array()
-                        .map(|arr| {
-                            arr.iter()
-                                .map(|v| v.as_str().unwrap_or_default().to_string())
-                                .collect()
-                        })
-                        .unwrap_or_default();
+                    upd_req.roles = put.value.as_array().map_or_default(|arr| {
+                        arr.iter()
+                            .map(|v| v.as_str().unwrap_or_default().to_string())
+                            .collect()
+                    });
                 }
                 "groups" => {
-                    upd_req.groups = Some(
-                        put.value
-                            .as_array()
-                            .map(|arr| {
-                                arr.iter()
-                                    .map(|v| v.as_str().unwrap_or_default().to_string())
-                                    .collect()
-                            })
-                            .unwrap_or_default(),
-                    );
+                    upd_req.groups = Some(put.value.as_array().map_or_default(|arr| {
+                        arr.iter()
+                            .map(|v| v.as_str().unwrap_or_default().to_string())
+                            .collect()
+                    }));
                 }
                 "enabled" => upd_req.enabled = put.value.as_bool().unwrap_or(true),
                 "email_verified" => upd_req.email_verified = put.value.as_bool().unwrap_or(true),
@@ -1829,6 +1866,17 @@ LIMIT $2"
         } else {
             None
         };
+
+        // The email of a federated user is owned by its auth provider and synced from the
+        // upstream claim on every login, so any local change would be silently reverted by
+        // the next login and can lock the account out of both logins.
+        if user.federation_uid.is_some() && old_email.is_some() {
+            return Err(ErrorResponse::new(
+                ErrorResponseType::BadRequest,
+                "Cannot change the E-Mail address of a federated user, it is managed by the \
+                 auth provider",
+            ));
+        }
 
         user.email = upd_user.email;
         user.given_name = upd_user.given_name.unwrap_or_default();
@@ -1935,6 +1983,16 @@ LIMIT $2"
             // if the email should be updated, we do not do it directly -> send out confirmation
             // email to old AND new address
             if email != user.email {
+                // the request-side gate of the federated email lock in `User::update`, so no
+                // useless confirmation mail is sent out for an account the provider owns
+                if user.federation_uid.is_some() {
+                    return Err(ErrorResponse::new(
+                        ErrorResponseType::BadRequest,
+                        "Cannot change the E-Mail address of a federated user, it is managed \
+                         by the auth provider",
+                    ));
+                }
+
                 // the gate for a self-service change, and `confirm_email_address` refuses to apply
                 // such a link, so a config change mid-flight stays without effect
                 if RauthyConfig::get()
@@ -2099,6 +2157,7 @@ LIMIT $2"
 
 impl User {
     #[inline]
+    #[must_use]
     pub fn account_type(&self) -> AccountType {
         if self.federation_uid.is_some() {
             if self.password.is_some() {
@@ -2308,6 +2367,16 @@ impl User {
 
         let mut user = Self::find(user_id).await?;
 
+        // A link created while the account was still local, or before the lock existed, must
+        // not overwrite the address the auth provider owns and syncs on every login.
+        if user.federation_uid.is_some() {
+            return Err(ErrorResponse::new(
+                ErrorResponseType::BadRequest,
+                "Cannot change the E-Mail address of a federated user, it is managed by the \
+                 auth provider",
+            ));
+        }
+
         // save data
         let old_email = user.email;
         user.email = new_email;
@@ -2451,6 +2520,7 @@ impl User {
         self.roles = csv_rename(&self.roles, old, new);
     }
 
+    #[must_use]
     pub fn email_recipient_name(&self) -> String {
         if let Some(n) = &self.family_name {
             format!("{} {n}", self.given_name)
@@ -2461,6 +2531,7 @@ impl User {
 
     /// The `name` claim for the `id_token` and `/userinfo`. With
     /// `user_values.name_order_reverse`, the family name comes first.
+    #[must_use]
     pub fn full_name(&self) -> String {
         let mut parts = [
             self.given_name.as_str(),
@@ -2505,11 +2576,13 @@ impl User {
     }
 
     #[inline]
+    #[must_use]
     pub fn groups_iter(&self) -> Split<'_, char> {
         self.groups.as_deref().unwrap_or_default().split(',')
     }
 
     #[inline]
+    #[must_use]
     pub fn get_roles(&self) -> Vec<String> {
         let mut res = Vec::new();
         if !self.roles.is_empty() {
@@ -2521,6 +2594,7 @@ impl User {
     }
 
     #[inline]
+    #[must_use]
     pub fn roles_iter(&self) -> Split<'_, char> {
         self.roles.as_str().split(',')
     }
@@ -2550,6 +2624,7 @@ impl User {
     }
 
     #[inline(always)]
+    #[must_use]
     pub fn has_webauthn_enabled(&self) -> bool {
         self.webauthn_user_id.is_some()
     }
@@ -2602,9 +2677,7 @@ impl User {
             user_expires: self.user_expires,
             account_type,
             webauthn_user_id: self.webauthn_user_id,
-            user_values: user_values
-                .map(UserValuesResponse::from)
-                .unwrap_or_default(),
+            user_values: user_values.map_or_default(UserValuesResponse::from),
             auth_provider_id: self.auth_provider_id,
             federation_uid: self.federation_uid,
             picture_id: self.picture_id,
@@ -2633,19 +2706,9 @@ impl User {
     }
 
     #[inline]
+    #[must_use]
     pub fn is_admin(&self) -> bool {
         self.roles_iter().any(|r| r == RAUTHY_ADMIN_ROLE)
-    }
-
-    async fn is_email_free(email: String) -> Result<(), ErrorResponse> {
-        crate::entity::audit_log::check_not_system_email(&email)?;
-        match User::find_by_email(email).await {
-            Ok(_) => Err(ErrorResponse::new(
-                ErrorResponseType::BadRequest,
-                "E-Mail is already in use",
-            )),
-            Err(_) => Ok(()),
-        }
     }
 
     /// Returns `true` if the passwords match and `false` if they don't.
@@ -2684,10 +2747,12 @@ impl User {
     /// A federated user starts with the picture link of the provider, kept in `picture_id` until
     /// the user uploads an own picture. Such an id is a full `https` link, not one of our ids.
     #[inline]
+    #[must_use]
     pub fn is_external_picture(picture_id: &str) -> bool {
         picture_id.starts_with("https://")
     }
 
+    #[must_use]
     pub fn picture_uri(&self) -> Option<String> {
         self.picture_id.as_ref().map(|pic_id| {
             if Self::is_external_picture(pic_id) {

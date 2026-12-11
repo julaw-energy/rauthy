@@ -52,6 +52,7 @@ pub enum ChannelDriver {
 }
 
 impl ChannelDriver {
+    #[must_use]
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Disabled => "",
@@ -62,6 +63,7 @@ impl ChannelDriver {
     }
 
     /// `None` for a value that is no driver
+    #[must_use]
     pub fn from_name(s: &str) -> Option<Self> {
         match s.trim().to_ascii_lowercase().as_str() {
             "" | "none" | "disabled" => Some(Self::Disabled),
@@ -97,6 +99,7 @@ pub enum BodyFormat {
 }
 
 impl BodyFormat {
+    #[must_use]
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Json => "json",
@@ -143,16 +146,19 @@ pub struct ChannelConfig {
 }
 
 impl ChannelConfig {
+    #[must_use]
     pub fn expired(&self) -> bool {
         self.expires.is_some_and(|e| e <= Utc::now().timestamp())
     }
 
     /// `true` if messages can go out through the channel right now
+    #[must_use]
     pub fn is_usable(&self) -> bool {
         self.driver != ChannelDriver::Disabled && !self.expired()
     }
 
     /// Whether HTML content can be sent through it: the mailer and its own-server copies
+    #[must_use]
     pub fn supports_html(&self, channel: &MessageChannel) -> bool {
         channel.is_email() || self.driver == ChannelDriver::Smtp
     }
@@ -171,6 +177,7 @@ impl ChannelConfig {
     }
 
     /// A channel that does not exist
+    #[must_use]
     pub fn missing(channel: &MessageChannel) -> Self {
         Self::plain(
             ChannelDriver::Disabled,
@@ -197,6 +204,7 @@ impl Default for VarsChannels {
 
 impl VarsChannels {
     /// The config-file values of a built-in channel. Custom channels only exist in the DB.
+    #[must_use]
     pub fn get(&self, channel: &MessageChannel) -> Option<&ChannelConfig> {
         match channel.as_str() {
             "email" => Some(&self.email),
@@ -270,6 +278,7 @@ pub struct ChannelRecipient {
 }
 
 impl ChannelMessage {
+    #[must_use]
     pub fn new(
         channel: &MessageChannel,
         purpose: MessagePurpose,
@@ -295,6 +304,7 @@ impl ChannelMessage {
 
 /// `true` for `email`, `phone` or `attr:<name>`. Whether the attribute exists is checked where
 /// the source is saved.
+#[must_use]
 pub fn recipient_source_is_valid(s: &str) -> bool {
     s == "email"
         || s == "phone"

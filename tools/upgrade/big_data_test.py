@@ -684,6 +684,8 @@ def main():
     ap.add_argument("to_image")
     ap.add_argument("--users", type=int, default=5000)
     ap.add_argument("--clone", type=int, default=4)
+    ap.add_argument("--via", nargs="*", default=[],
+                    help="images the data runs through once, in order, between FROM_IMAGE and TO_IMAGE")
     a = ap.parse_args()
     work = Path(a.work).resolve()
     (work / "data").mkdir(parents=True, exist_ok=False)
@@ -732,12 +734,12 @@ def main():
     log(f"    data dir {size / 1e6:.0f} MB")
 
     ok = True
-    for run in (1, 2):
-        log(f"[5.{run}] {a.to_image}")
+    for run, image in enumerate([*a.via, a.to_image, a.to_image], start=1):
+        log(f"[5.{run}] {image}")
         t0 = time.time()
         # the upgrade guard (0.38+) refuses old data without a backup location; older images ignore it
         (work / "backup").mkdir(exist_ok=True)
-        start(a.to_image, work, {"UPGRADE_BACKUP_DIR": "/backup"}, [(work / "backup", "/backup")])
+        start(image, work, {"UPGRADE_BACKUP_DIR": "/backup"}, [(work / "backup", "/backup")])
         if not wait_healthy(600):
             log("    NOT HEALTHY")
             log(stop(work, f"to{run}")[-4000:])

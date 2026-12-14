@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { valueRules } from '$lib/valueRules';
     import Msg from '$lib5/Msg.svelte';
     import AddFooter from '$lib5/form/AddFooter.svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -6,7 +7,6 @@
     import {
         PATTERN_CLIENT_ID_NEW,
         PATTERN_CLIENT_NAME,
-        PATTERN_CLIENT_URI,
     } from '$utils/patterns';
     import Form from '$lib5/form/Form.svelte';
     import { fetchPost } from '$api/fetch';
@@ -18,8 +18,6 @@
     import {
         invalidPostLogoutRedirectUrisMsg,
         invalidRedirectUrisMsg,
-        postLogoutRedirectUriShapeErrorMsg,
-        redirectUriShapeErrorMsg,
     } from '$utils/redirectUri';
 
     let {
@@ -105,21 +103,13 @@
         </InputCheckbox>
 
         <p class="text-muted-foreground text-sm">{@html ta.clients.descUri}</p>
-        <InputTags
-            typ="url"
+        <InputTags {...valueRules.redirectUri(ta)}
             bind:values={redirectURIs}
             label="Redirect URIs"
-            errMsg={ta.validation.uri}
-            pattern={PATTERN_CLIENT_URI}
-            validate={uri => redirectUriShapeErrorMsg(uri, ta.validation.redirectUri)}
         />
-        <InputTags
-            typ="url"
+        <InputTags {...valueRules.postLogoutUri(ta)}
             bind:values={postLogoutRedirectURIs}
             label="Post Logout Redirect URIs"
-            errMsg={ta.validation.uri}
-            pattern={PATTERN_CLIENT_URI}
-            validate={uri => postLogoutRedirectUriShapeErrorMsg(uri, ta.validation.redirectUri)}
         />
 
         <AddFooter bind:another {err} />

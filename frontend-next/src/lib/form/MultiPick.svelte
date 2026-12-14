@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { chipClass } from '$lib/chip';
+    import { pasteHint, splitValues } from '$lib/splitValues';
     import { Check, ChevronDown, X } from '@lucide/svelte';
     import * as Popover from '$lib/components/ui/popover';
     import * as Command from '$lib/components/ui/command';
@@ -47,6 +49,14 @@
         typed = '';
     }
 
+    // a pasted list, one value per line for example, becomes one chip per entry
+    function onPaste(ev: ClipboardEvent) {
+        const parts = splitValues(ev.clipboardData?.getData('text') ?? '');
+        if (parts.length < 2) return;
+        ev.preventDefault();
+        value = [...new Set([...value, ...parts])];
+    }
+
     function onKey(ev: KeyboardEvent) {
         if (ev.key === 'Enter' || ev.key === ',') {
             ev.preventDefault();
@@ -73,7 +83,7 @@
                 <span class="flex min-w-0 flex-wrap items-center gap-1">
                     {#each value as v (v)}
                         {@const it = labelOf(v)}
-                        <span class="bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
+                        <span class="{chipClass} bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
                             {#if it?.prefix}<span class="leading-none">{it.prefix}</span>{/if}
                             <span class="max-w-40 truncate">{it?.label ?? v}</span>
                             <span
@@ -120,10 +130,11 @@
         </Popover.Root>
     {:else}
         <div
+            title={disabled ? undefined : pasteHint}
             class="border-input bg-white dark:bg-input/50 dark:border-transparent focus-within:ring-ring/30 flex min-h-9 w-full flex-wrap items-center gap-1 rounded-3xl border px-3 py-1 text-sm focus-within:ring-3"
         >
             {#each value as v (v)}
-                <span class="bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
+                <span class="{chipClass} bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
                     <span class="max-w-40 truncate">{v}</span>
                     <button
                         type="button"
@@ -140,6 +151,7 @@
                 {disabled}
                 bind:value={typed}
                 onkeydown={onKey}
+                onpaste={onPaste}
                 onblur={addTyped}
                 autocomplete="off"
                 placeholder={value.length === 0 ? placeholder : ''}

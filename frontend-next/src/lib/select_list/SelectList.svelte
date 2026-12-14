@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { chipClass } from '$lib/chip';
     import type { Snippet } from 'svelte';
     import type { SelectItem } from '$lib5/select_list/props.ts';
     import Button from '$lib5/button/Button.svelte';
@@ -39,7 +40,7 @@
             <span class="text-muted-foreground text-sm">—</span>
         {/if}
         {#each selected as item (item.name)}
-            <Badge variant="secondary">{item.name}</Badge>
+            <Badge variant="secondary" class={chipClass}>{item.name}</Badge>
         {/each}
         <!-- inside the badge row so the pencil sits right after the last entry -->
         {#if !readonly}

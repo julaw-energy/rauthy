@@ -92,12 +92,26 @@ pub fn validate_vec_origin(value: &[String]) -> Result<(), ValidationError> {
     Ok(())
 }
 
+/// Schemes no sign-in or logout may redirect to: they run or read content in the browser, or, like
+/// `ftp`, are no use for it. Every other scheme stays allowed for native apps (RFC 8252).
+const BLOCKED_REDIRECT_SCHEMES: [&str; 5] = ["javascript", "data", "vbscript", "file", "ftp"];
+
 #[inline]
 pub fn validate_vec_uri(value: &[String]) -> Result<(), ValidationError> {
     for v in value {
         if !RE_CLIENT_URI.is_match(v) {
             return Err(ValidationError::new(
                 "valid URI with a non-empty host part, without # or ,",
+            ));
+        }
+        // split at the first `:`, the regex also reads `javascript:80/..` as a host with a port
+        if let Some((scheme, _)) = v.split_once(':')
+            && BLOCKED_REDIRECT_SCHEMES
+                .iter()
+                .any(|blocked| scheme.eq_ignore_ascii_case(blocked))
+        {
+            return Err(ValidationError::new(
+                "the schemes javascript, data, vbscript, file and ftp are not allowed",
             ));
         }
     }
@@ -171,6 +185,39 @@ pub fn validate_vec_scopes(value: &[String]) -> Result<(), ValidationError> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests_redirect_schemes {
+    use super::validate_vec_uri;
+
+    fn check(uri: &str) -> bool {
+        validate_vec_uri(&[uri.to_string()]).is_ok()
+    }
+
+    #[test]
+    fn test_blocked_redirect_schemes() {
+        for uri in [
+            "ftp://files.example.com/cb",
+            "javascript://example.com/%0Aalert(1)",
+            "JavaScript://example.com",
+            "javascript:80/alert(1)",
+            "data://example.com",
+            "vbscript://example.com",
+            "file://host/etc",
+        ] {
+            assert!(!check(uri), "{uri}");
+        }
+        for uri in [
+            "https://app.example.com/cb",
+            "http://localhost:5173/callback",
+            "localhost:8080/cb",
+            "com.example.mobile://auth/callback",
+            "https://data.example.com/file",
+        ] {
+            assert!(check(uri), "{uri}");
+        }
+    }
 }
 
 #[cfg(test)]

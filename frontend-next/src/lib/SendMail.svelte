@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { chipClass } from '$lib/chip';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { untrack } from 'svelte';
     import IconEnvelope from '$icons/IconEnvelope.svelte';
@@ -272,7 +273,7 @@
                             <span class="text-muted-foreground text-sm">—</span>
                         {/if}
                         {#each users as u (u.id)}
-                            <Badge variant="secondary" class="gap-1">
+                            <Badge variant="secondary" class="gap-1 {chipClass}">
                                 {u.label}
                                 <button
                                     type="button"

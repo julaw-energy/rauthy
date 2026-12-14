@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { valueRules } from '$lib/valueRules';
     import Msg from '$lib5/Msg.svelte';
     import type {
         PamGroupResponse,
@@ -154,8 +155,8 @@
                 </p>
             {/if}
 
-            <InputTags label={ta.pam.ipAddresses} bind:values={host.ips} />
-            <InputTags label={ta.pam.hostAliases} bind:values={host.aliases} pattern={PATTERN_LINUX_HOSTNAME} />
+            <InputTags {...valueRules.ipAddress()} label={ta.pam.ipAddresses} bind:values={host.ips} />
+            <InputTags {...valueRules.hostname()} label={ta.pam.hostAliases} bind:values={host.aliases} />
             <InputArea label={ta.pam.notes} bind:value={host.notes} />
 
             <div class="flex flex-wrap items-center gap-2">

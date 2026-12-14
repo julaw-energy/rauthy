@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { chipClass } from '$lib/chip';
+    import { pasteHint, splitValues } from '$lib/splitValues';
     import { X } from '@lucide/svelte';
     import { Badge } from '$lib/components/ui/badge';
     import { Label } from '$lib/components/ui/label';
@@ -68,6 +70,9 @@
     // the box only looks like an input, and its typing part only opens, while it has the focus
     let focused = $state(false);
     let validateErr = $state('');
+    // pasted values that failed validation, and how many of that paste were added
+    let rejected: { value: string; reason: string }[] = $state([]);
+    let added = $state(0);
     let list = $derived(datalist && datalist.length > 0 ? idDatalist : undefined);
 
     function deleteValue(v: string) {
@@ -84,9 +89,40 @@
 
     function handleOnEnter() {
         if (value && isValid()) {
-            values = [...values, value];
+            // the chips are keyed by their value, a duplicate would break the list
+            if (!values.includes(value)) values = [...values, value];
             value = '';
         }
+    }
+
+    // why a value fails the rules a typed one has to pass, checked on an input of its own
+    function failure(v: string): string | undefined {
+        let msg = validate?.(v);
+        if (msg) return msg;
+        if (maxLength && v.length > maxLength) return `longer than ${maxLength} characters`;
+        let probe = document.createElement('input');
+        probe.type = typ;
+        if (pattern) probe.pattern = pattern;
+        probe.value = v;
+        return probe.checkValidity() ? undefined : errMsg || t.common.invalidInput;
+    }
+
+    // one value pastes as usual, a list is split and each entry validated on its own
+    function onpaste(ev: ClipboardEvent) {
+        let parts = splitValues(ev.clipboardData?.getData('text') ?? '', (v) => !failure(v));
+        if (parts.length < 2) return;
+        ev.preventDefault();
+
+        let fresh: string[] = [];
+        rejected = [];
+        for (let v of new Set(parts)) {
+            let reason = failure(v);
+            if (reason) rejected.push({ value: v, reason });
+            else if (!values.includes(v)) fresh.push(v);
+        }
+        added = fresh.length;
+        values = [...values, ...fresh];
+        if (fresh.length > 0) isError = false;
     }
 
     function isValid() {
@@ -118,10 +154,11 @@
             if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) focused = false;
         }}
         style:max-height={maxHeightList}
+        title={disabled ? undefined : pasteHint}
         onclick={() => ref?.focus()}
     >
         {#each values as v (v)}
-            <Badge variant="secondary" class="gap-1 pr-1">
+            <Badge variant="secondary" class="gap-1 pr-1 {chipClass}">
                 {v}
                 <button type="button" class="hover:text-destructive rounded-full" aria-label="remove {v}" onclick={() => deleteValue(v)}>
                     <X class="size-3" />
@@ -150,7 +187,9 @@
             {pattern}
             class="placeholder:text-muted-foreground bg-transparent text-sm outline-none {focused ? 'min-w-24 flex-1' : 'pointer-events-none absolute size-0 opacity-0'}"
             {onkeydown}
+            {onpaste}
             oninput={() => {
+                rejected = [];
                 isValid();
                 onInput?.(value);
             }}
@@ -172,6 +211,16 @@
             </datalist>
         {/if}
     </div>
+    {#if rejected.length > 0}
+        <div class="text-destructive grid gap-0.5 text-xs" role="alert">
+            <p class="font-medium">{rejected.length} not added, {added} added:</p>
+            <ul class="list-disc pl-4">
+                {#each rejected as r (r.value)}
+                    <li class="break-all"><span class="font-mono">{r.value}</span> — {r.reason}</li>
+                {/each}
+            </ul>
+        </div>
+    {/if}
     {#if isError}
         <p class="text-destructive text-xs" aria-live="assertive">{validateErr || errMsg || t.common.invalidInput}</p>
     {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { valueRules } from '$lib/valueRules';
     import { toast } from 'svelte-sonner';
     import Msg from '$lib5/Msg.svelte'
     ;import FormSection from '$lib5/FormSection.svelte';
@@ -13,10 +14,7 @@
     import {
         PATTERN_CLIENT_NAME,
         PATTERN_CLIENT_URI,
-        PATTERN_CONTACT,
         PATTERN_GROUP,
-        PATTERN_ORIGIN,
-        PATTERN_RESOURCE,
         PATTERN_CONSENT_URL,
         PATTERN_URI,
     } from '$utils/patterns';
@@ -43,8 +41,6 @@
     import {
         invalidPostLogoutRedirectUrisMsg,
         invalidRedirectUrisMsg,
-        postLogoutRedirectUriShapeErrorMsg,
-        redirectUriShapeErrorMsg,
     } from '$utils/redirectUri';
 
     let {
@@ -427,7 +423,7 @@
                 width={inputWidth}
                 pattern={PATTERN_CLIENT_URI}
             />
-            <InputTags bind:values={contacts} label={ta.common.contact} pattern={PATTERN_CONTACT} />
+            <InputTags {...valueRules.contact()} bind:values={contacts} label={ta.common.contact} />
         </FormSection>
 
         <FormSection title={ta.clients.config}>
@@ -509,34 +505,26 @@
         </FormSection>
 
         <FormSection title="Origin" desc={ta.clients.descOrigin}>
-            <InputTags
+            <InputTags {...valueRules.origin(ta)}
                 bind:values={origins}
                 label="Allowed Origins"
-                errMsg={ta.validation.origin}
-                pattern={PATTERN_ORIGIN}
             />
         </FormSection>
 
         <FormSection title="Redirect URIs" desc={ta.clients.descUri}>
-            <InputTags
+            <InputTags {...valueRules.redirectUri(ta)}
                 bind:values={redirectURIs}
                 label="Redirect URIs"
-                errMsg={ta.validation.uri}
                 required={flows.authorizationCode}
-                pattern={PATTERN_CLIENT_URI}
-                validate={uri => redirectUriShapeErrorMsg(uri, ta.validation.redirectUri)}
             />
             {#if redirectURIsErr}
                 <p class="text-destructive text-sm" transition:slide={{ duration: 150 }}>
                     {redirectURIsErr}
                 </p>
             {/if}
-            <InputTags
+            <InputTags {...valueRules.postLogoutUri(ta)}
                 bind:values={postLogoutRedirectURIs}
                 label="Post Logout Redirect URIs"
-                errMsg={ta.validation.uri}
-                pattern={PATTERN_CLIENT_URI}
-                validate={uri => postLogoutRedirectUriShapeErrorMsg(uri, ta.validation.redirectUri)}
             />
             {#if postLogoutRedirectURIsErr}
                 <p class="text-destructive text-sm" transition:slide={{ duration: 150 }}>
@@ -568,18 +556,14 @@
         </FormSection>
 
         <FormSection title="Resource Indicators" desc={ta.clients.descAllowedResources}>
-            <InputTags
+            <InputTags {...valueRules.resource(ta)}
                 bind:values={allowedResources}
                 label={ta.clients.allowedResources}
-                errMsg={ta.validation.uri}
-                pattern={PATTERN_RESOURCE}
             />
             <p class="text-muted-foreground text-sm">{ta.clients.descDefaultAud}</p>
-            <InputTags
+            <InputTags {...valueRules.audience(ta)}
                 bind:values={defaultAud}
                 label={ta.clients.defaultAud}
-                errMsg={ta.validation.uri}
-                pattern={PATTERN_RESOURCE}
             />
         </FormSection>
 

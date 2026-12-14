@@ -1,7 +1,6 @@
 use crate::ReqPrincipal;
 use actix_web::web::{Json, Path, Query};
 use actix_web::{HttpRequest, HttpResponse, Responder, delete, get, post, put};
-use actix_web_lab::sse;
 use chrono::Utc;
 use rauthy_api_types::events::{
     AuditEntryResponse, AuditListParams, AuditSummaryParams, AuditSummaryResponse,
@@ -96,8 +95,8 @@ pub async fn sse_events(
     let read_updates = params.read.unwrap_or(false) && user_id.is_some();
     if read_updates && let Some(uid) = &user_id {
         let read_until = EventReadState::find(uid).await?;
-        let first = sse::Event::Data(
-            sse::Data::new(format!(r#"{{"read_until":{read_until}}}"#)).event("read"),
+        let first = actix_sse::Event::Data(
+            actix_sse::Data::new(format!(r#"{{"read_until":{read_until}}}"#)).event("read"),
         );
         // the channel has room for it, nothing is registered yet
         let _ = tx.try_send(first);
@@ -122,7 +121,7 @@ pub async fn sse_events(
             format!("Cannot register SSE client: {err:?}"),
         ))
     } else {
-        Ok(sse::Sse::from_infallible_receiver(rx)
+        Ok(actix_sse::Sse::from_infallible_receiver(rx)
             .with_keep_alive(RauthyConfig::get().vars.server.see_keep_alive)
             .with_retry_duration(Duration::from_secs(10)))
     }

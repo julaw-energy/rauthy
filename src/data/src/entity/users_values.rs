@@ -1,5 +1,5 @@
 use crate::database::{Cache, DB};
-use hiqlite::macros::{FromRow, params};
+use hiqlite::macros::{FromRow, params, sql, sql_map};
 use rauthy_api_types::users::{UserValuesRequest, UserValuesResponse};
 use rauthy_common::constants::{CACHE_TTL_USER, IDX_USERS_VALUES};
 use rauthy_common::is_hiqlite;
@@ -132,10 +132,12 @@ impl UserValues {
         if let Some(name) = &preferred_username {
             Self::check_preferred_username(name)?;
         }
-        let sql = r"
+        let sql = sql!(
+            r"
 INSERT INTO
 users_values (id, birthdate, gender, phone, street, zip, city, country, preferred_username, tz)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)";
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
+        );
 
         if is_hiqlite() {
             DB::hql()
@@ -207,7 +209,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)";
             return Ok(slf);
         }
 
-        let sql = "SELECT * FROM users_values WHERE id = $1";
+        let sql = sql_map!(UserValues, "SELECT * FROM users_values WHERE id = $1");
         let slf = if is_hiqlite() {
             client.query_map_optional(sql, params!(user_id)).await?
         } else {
@@ -228,7 +230,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)";
             return Ok(slf.and_then(|s| s.preferred_username));
         }
 
-        let sql = "SELECT preferred_username FROM users_values WHERE id = $1";
+        let sql = sql!("SELECT preferred_username FROM users_values WHERE id = $1");
         let slf = if is_hiqlite() {
             let mut rows = client.query_raw(sql, params!(user_id)).await?;
             if rows.is_empty() {
@@ -256,13 +258,15 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)";
     ) -> Result<Option<Self>, ErrorResponse> {
         crate::entity::audit_log::refuse_system_user_id(&user_id)?;
         let idx = Self::cache_idx(&user_id);
-        let sql = r"
+        let sql = sql!(
+            r"
 INSERT INTO
 users_values (id, birthdate, gender, phone, street, zip, city, country, tz)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT(id) DO UPDATE
 SET birthdate = $2, gender = $3, phone = $4, street = $5, zip = $6, city = $7, country = $8, tz = $9
-RETURNING *";
+RETURNING *"
+        );
 
         let values: Self = if is_hiqlite() {
             DB::hql()
@@ -317,13 +321,15 @@ RETURNING *";
             Self::check_preferred_username(&preferred_username)?;
         }
         let idx = Self::cache_idx(&user_id);
-        let sql = r"
+        let sql = sql!(
+            r"
 INSERT INTO
 users_values (id, preferred_username)
 VALUES ($1, $2)
 ON CONFLICT(id) DO UPDATE
 SET preferred_username = $2
-RETURNING *";
+RETURNING *"
+        );
 
         let values: Self = if is_hiqlite() {
             DB::hql()
@@ -365,7 +371,7 @@ RETURNING *";
 
     pub async fn delete(user_id: String) -> Result<(), ErrorResponse> {
         let cache_idx = Self::cache_idx(&user_id);
-        let sql = "DELETE FROM users_values WHERE id = $1";
+        let sql = sql!("DELETE FROM users_values WHERE id = $1");
 
         if is_hiqlite() {
             DB::hql().execute(sql, params!(user_id)).await?;
@@ -381,11 +387,13 @@ RETURNING *";
     pub async fn delete_preferred_username(user_id: String) -> Result<(), ErrorResponse> {
         crate::entity::audit_log::refuse_system_user_id(&user_id)?;
         let idx = Self::cache_idx(&user_id);
-        let sql = r"
+        let sql = sql!(
+            r"
 UPDATE users_values
 SET preferred_username = null
 WHERE id = $1
-RETURNING *";
+RETURNING *"
+        );
 
         let values: Self = if is_hiqlite() {
             DB::hql()
@@ -405,7 +413,7 @@ RETURNING *";
     pub async fn validate_preferred_username_free(
         preferred_username: String,
     ) -> Result<(), ErrorResponse> {
-        let sql = "SELECT 1 FROM users_values WHERE preferred_username = $1";
+        let sql = sql!("SELECT 1 FROM users_values WHERE preferred_username = $1");
 
         let is_free = if is_hiqlite() {
             DB::hql()

@@ -1523,7 +1523,7 @@ pub async fn get_forward_auth(req: HttpRequest) -> Result<HttpResponse, ErrorRes
 ///
 /// Capable OIDC clients can use this endpoint to auto-discover all necessary OIDC information and
 /// endpoints that are provided by rauthy to automatically choose the best / safest options.
-async fn well_known_response(req: &HttpRequest) -> Result<HttpResponse, ErrorResponse> {
+pub(crate) async fn well_known_response(req: &HttpRequest) -> Result<HttpResponse, ErrorResponse> {
     // The raw `Host` header, on purpose: `connection_info()` would prefer `X-Forwarded-Host`, and
     // the proxy sets that for everyone. A service in the Docker network calls `rauthy:8080` and
     // sends that as its `Host`; the proxy forwards the public host. The host is only used when

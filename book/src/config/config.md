@@ -331,6 +331,19 @@ order matches their location in the reference config below.
 # default: false
 # overwritten by: ATPROTO_ENABLE
 #enable = false
+# If `true`, a new account is created on the first ATProto login. Mimics
+# the `auto_onboarding` option of the other auth providers.
+#
+# default: false
+# overwritten by: ATPROTO_AUTO_ONBOARDING
+#auto_onboarding = false
+# If `true`, an existing account with a matching E-Mail is linked to the
+# upstream ATProto identity without the explicit link flow. Mimics the
+# `auto_link` option of the other auth providers.
+#
+# default: false
+# overwritten by: ATPROTO_AUTO_LINK
+#auto_link = false
 
 [auth_headers]
 # You can enable authn/authz headers which would be added to the
@@ -3517,6 +3530,19 @@ port_https = 8443
 # default: http_https
 # overwritten by: LISTEN_SCHEME
 scheme = 'http_https'
+
+# Permissions for the UNIX domain socket, only used when 'scheme' is
+# 'unix_http' or 'unix_https'. Valid values:
+# owner | owner_group | public
+# Sets the mode of the socket file and its parent directory. The default
+# keeps the socket reachable for everyone, while locking write permission
+# on the parent directory to its owner, so no other process can replace
+# the socket. Check out the UNIX domain socket documentation page for
+# details.
+#
+# default: public
+# overwritten by: UDS_PERMISSIONS
+#uds_permissions = 'public'
 
 # The Public URL of the whole deployment
 # The LISTEN_SCHEME + PUB_URL must match the HTTP ORIGIN HEADER

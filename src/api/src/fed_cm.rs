@@ -352,6 +352,7 @@ pub async fn post_fed_cm_token(
             &session,
         )),
         None,
+        None,
         Some(TokenNonce(nonce)),
         None,
         Some(SessionId(session.id.clone())),

@@ -27,10 +27,8 @@ pub async fn get_forward_auth_client(
 ) -> Result<HttpResponse, ErrorResponse> {
     validate_proxy(&req)?;
 
-    let proto = get_header("X-Forwarded-Proto", &req)?;
-    if !params.danger_cookie_insecure
-        && (proto.eq_ignore_ascii_case("http") || proto.eq_ignore_ascii_case("ws"))
-    {
+    let proto = http_scheme(get_header("X-Forwarded-Proto", &req)?);
+    if !params.danger_cookie_insecure && proto.eq_ignore_ascii_case("http") {
         return Err(ErrorResponse::new(
             ErrorResponseType::BadRequest,
             "Non-encrypted requests are forbidden",
@@ -200,7 +198,7 @@ pub async fn get_forward_auth_client_callback(
     validate_proxy(&req)?;
 
     let ip = real_ip_from_req(&req)?;
-    let proto = get_header("X-Forwarded-Proto", &req)?;
+    let proto = http_scheme(get_header("X-Forwarded-Proto", &req)?);
     let host = get_header("X-Forwarded-Host", &req)?;
     let origin = format!("{proto}://{host}");
     debug!(origin);
@@ -208,9 +206,7 @@ pub async fn get_forward_auth_client_callback(
     let state = ForwardAuthCallbackState::from_str(params.state.as_str())?;
     debug!(?state);
 
-    if !state.danger_cookie_insecure
-        && (proto.eq_ignore_ascii_case("http") || proto.eq_ignore_ascii_case("ws"))
-    {
+    if !state.danger_cookie_insecure && proto.eq_ignore_ascii_case("http") {
         return Err(ErrorResponse::new(
             ErrorResponseType::BadRequest,
             "Non-encrypted requests are forbidden",
@@ -396,6 +392,19 @@ fn percent_encode_header_value(value: &str) -> Cow<'_, str> {
     percent_encoding::utf8_percent_encode(value, SET).into()
 }
 
+/// Proxies forward WebSocket upgrades with `ws` / `wss`, while the origins a client allows are
+/// always `http` / `https`.
+#[inline]
+fn http_scheme(proto: &str) -> &str {
+    if proto.eq_ignore_ascii_case("wss") {
+        "https"
+    } else if proto.eq_ignore_ascii_case("ws") {
+        "http"
+    } else {
+        proto
+    }
+}
+
 #[inline]
 fn get_header<'a>(key: &str, req: &'a HttpRequest) -> Result<&'a str, ErrorResponse> {
     match req.headers().get(key) {
@@ -440,6 +449,14 @@ fn get_header_alt<'a>(
 
 #[inline]
 fn validate_proxy(req: &HttpRequest) -> Result<(), ErrorResponse> {
+    // the proxy can always be trusted when listening on UDS
+    if matches!(
+        RauthyConfig::get().vars.server.scheme.as_ref(),
+        "unix_http" | "unix_https"
+    ) {
+        return Ok(());
+    }
+
     let mut is_match = false;
 
     let proxy_ip = match req.connection_info().peer_addr() {
@@ -494,5 +511,15 @@ mod tests {
         assert_eq!(percent_encode_header_value("山田"), "%E5%B1%B1%E7%94%B0");
         assert_eq!(percent_encode_header_value("100%"), "100%25");
         assert_eq!(percent_encode_header_value("a\nb\x7f"), "a%0Ab%7F");
+    }
+
+    #[test]
+    fn test_http_scheme() {
+        assert_eq!(http_scheme("wss"), "https");
+        assert_eq!(http_scheme("WSS"), "https");
+        assert_eq!(http_scheme("ws"), "http");
+        assert_eq!(http_scheme("Ws"), "http");
+        assert_eq!(http_scheme("https"), "https");
+        assert_eq!(http_scheme("http"), "http");
     }
 }

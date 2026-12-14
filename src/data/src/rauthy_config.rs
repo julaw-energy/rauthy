@@ -6016,7 +6016,7 @@ pub struct VarsUserValuesConfig {
     pub preferred_username: VarsUserPreferredUsername,
 }
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct VarsUserPreferredUsername {
     pub preferred_username: UserValueConfigValue,
     pub immutable: bool,

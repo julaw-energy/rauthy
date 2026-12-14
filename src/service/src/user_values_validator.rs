@@ -41,6 +41,25 @@ impl<'a> UserValuesValidator<'a> {
         )
     }
 
+    /// FORK: for `PUT /users/{id}`. The `preferred_username` has its own endpoint and is not part of
+    /// this request, so requiring it here would block every admin save.
+    pub fn validate_admin_update(&self) -> Result<(), ErrorResponse> {
+        self.validate_admin_update_with(
+            &settings::user_values(),
+            &RauthyConfig::get().vars.user_values.preferred_username,
+        )
+    }
+
+    fn validate_admin_update_with(
+        &self,
+        config: &UserValuesEffective,
+        pref_username: &VarsUserPreferredUsername,
+    ) -> Result<(), ErrorResponse> {
+        let mut pref_username = pref_username.clone();
+        pref_username.preferred_username = UserValueConfigValue::Optional;
+        self.validate_with(config, &pref_username)
+    }
+
     /// Rejects an update that clears a required value which is set in the stored values. Values
     /// that are already missing are not enforced, so an incomplete user can still be edited,
     /// `revalidate_during_login` is the way to make them complete it.
@@ -494,6 +513,33 @@ mod tests {
             unrelated_edit
                 .validate_update_with(&stored, &eff(&config), &config.preferred_username)
                 .is_ok()
+        );
+    }
+
+    #[test]
+    fn admin_update_does_not_require_the_preferred_username() {
+        let mut config = Vars::default().user_values;
+        config.preferred_username.preferred_username = UserValueConfigValue::Required;
+        let pref_username = &config.preferred_username;
+        let without_username = validator(None, None);
+
+        assert!(
+            without_username
+                .validate_with(&eff(&config), pref_username)
+                .is_err()
+        );
+        assert!(
+            without_username
+                .validate_admin_update_with(&eff(&config), pref_username)
+                .is_ok()
+        );
+
+        // every other requirement stays
+        config.street = UserValueConfigValue::Required;
+        assert!(
+            without_username
+                .validate_admin_update_with(&eff(&config), &config.preferred_username)
+                .is_err()
         );
     }
 }

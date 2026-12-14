@@ -2868,7 +2868,7 @@ pub async fn put_user_by_id(
         preferred_username: None,
         user_values: payload.user_values.as_ref(),
     }
-    .validate()?;
+    .validate_admin_update()?;
 
     principal.validate_api_key_or_group_admin(AccessGroup::Users, AccessRights::Update)?;
 

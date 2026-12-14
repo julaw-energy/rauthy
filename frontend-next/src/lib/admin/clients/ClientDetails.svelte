@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { guard } from '$lib/unsaved.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import Tabs from '$lib5/tabs/Tabs.svelte';
@@ -43,7 +44,7 @@
     });
 </script>
 
-<Tabs {tabs} bind:selected bind:focusFirst />
+<Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
 
 <div class="mt-4">
     {#if selected === ta.nav.config}

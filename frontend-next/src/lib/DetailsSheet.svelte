@@ -20,9 +20,9 @@
     } = $props();
 </script>
 
+<!-- closing is only a request: the sheet closes once the page drops `open` -->
 <Sheet.Root
-    {open}
-    onOpenChange={(o) => {
+    bind:open={() => open, o => {
         if (!o) onClose?.();
     }}
 >

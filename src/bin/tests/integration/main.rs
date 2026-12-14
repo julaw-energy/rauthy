@@ -37,6 +37,7 @@ mod users;
 // FORK: our own integration tests, `fork_` keeps them apart from upstream's in a merge
 mod fork_account_language;
 mod fork_client_access_rules;
+mod fork_client_logo;
 #[allow(dead_code)]
 mod fork_common;
 mod fork_fed_cm_attacks;

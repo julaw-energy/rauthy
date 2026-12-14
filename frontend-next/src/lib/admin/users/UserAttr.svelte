@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { trackUnsaved } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import { onMount } from 'svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -80,6 +81,10 @@
         });
     });
 
+    trackUnsaved(() =>
+        attrsCombined.some(a => a.value !== attrToText(a.typ, attrsUser.find(au => au.key === a.name)?.value)),
+    );
+
     async function fetchAllAttrs() {
         let res = await fetchGet<UserAttrConfigResponse>('/auth/v1/users/attr');
         if (res.body) {
@@ -131,6 +136,8 @@
         } else {
             success = true;
             saved++;
+            // the saved values are the new starting point for the unsaved check
+            await fetchUserAttr();
             setTimeout(() => {
                 success = false;
             }, 3000);

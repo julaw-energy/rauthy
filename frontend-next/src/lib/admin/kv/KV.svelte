@@ -1,4 +1,6 @@
 <script lang="ts">
+    import Database from '@lucide/svelte/icons/database';
+    import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
     import { fetchGet, fetchPost } from '$api/fetch';
@@ -102,23 +104,7 @@
     }
 </script>
 
-<ContentAdmin>
-    {#if err}
-        <ErrorAlert {err} />
-    {/if}
-
-    <div id="kv" class="min-h-0" aria-label={ta.common.details}>
-        <DataTable
-            data={namespaces}
-            {columns}
-            clientSide
-            searchable
-            getRowId={n => n.name}
-            onRowClick={n => ns.set(n.name)}
-            onFetch={fetchData}
-        >
-            {#snippet toolbar()}
-                <div class="ml-auto">
+    {#snippet addEntry()}
                     <ButtonAddModal bind:ref={refAddNew} level={namespaces.length === 0 ? 1 : 2} bind:closeModal alignRight>
                         {#key addNonce}
                         <Form action="/auth/v1/kv/ns" {onSubmit}>
@@ -138,13 +124,42 @@
                         </Form>
                         {/key}
                     </ButtonAddModal>
+    {/snippet}
+
+<ContentAdmin>
+
+    {#if err}
+        <ErrorAlert {err} />
+    {/if}
+
+    <div id="kv" class="min-h-0" aria-label={ta.common.details}>
+        <ListDetails
+            id="kv"
+            items={namespaces.map(n => ({ id: n.name, title: n.name, icon: Database }))}
+            selected={selected?.name}
+            onSelect={id => ns.set(id)}
+            title={selected?.name ?? ''}
+            actions={addEntry}
+        >
+            {#snippet table(viewSwitch)}
+        <DataTable
+            leading={viewSwitch}
+            data={namespaces}
+            {columns}
+            clientSide
+            searchable
+            getRowId={n => n.name}
+            onRowClick={n => ns.set(n.name)}
+            onFetch={fetchData}
+        >
+            {#snippet toolbar()}
+                <div class="ml-auto flex items-center gap-2">
+                    {@render addEntry()}
                 </div>
             {/snippet}
         </DataTable>
-    </div>
-</ContentAdmin>
-
-<DetailsSheet open={!!selected} title={selected?.name ?? ''} onClose={() => ns.set(undefined)} wide>
+            {/snippet}
+            {#snippet detail()}
     {#if selected}
         {#key selected.name}
             <div class="grid gap-4">
@@ -162,4 +177,7 @@
             </div>
         {/key}
     {/if}
-</DetailsSheet>
+            {/snippet}
+        </ListDetails>
+    </div>
+</ContentAdmin>

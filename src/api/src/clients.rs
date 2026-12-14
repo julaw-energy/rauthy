@@ -352,6 +352,7 @@ pub async fn get_client_logo(
     let logo = if let Ok(logo) = Logo::find_cached(&id, &LogoType::Client).await {
         logo
     } else if id != "rauthy"
+        && params.fallback != Some(false)
         && let Ok(logo) = Logo::find_cached("rauthy", &LogoType::Client).await
     {
         // use the rauthy logo as fallback

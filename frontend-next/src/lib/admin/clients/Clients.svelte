@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -94,13 +95,39 @@
     }
 </script>
 
+    {#snippet addEntry()}
+                    <ButtonAddModal bind:ref={refAddNew} level={clients.length === 0 ? 1 : 2} bind:closeModal alignRight>
+                        {#key addNonce}
+                            <ClientAddNew onSave={onAddNew} {clients} />
+                        {/key}
+                    </ButtonAddModal>
+    {/snippet}
+
 <ContentAdmin>
+
     {#if err}
         <ErrorAlert {err} />
     {/if}
 
     <div id="clients" class="min-h-0">
+        <ListDetails
+            id="clients"
+            items={clients.map(c => ({
+                id: c.id,
+                title: c.name || c.id,
+                subtitle: [c.name ? c.id : '', c.confidential ? ta.clients.confidential : 'Public'].filter(Boolean).join(' · '),
+                // without `fallback=false`, a client without a logo gets the one of Rauthy
+                image: `/auth/v1/clients/${encodeURIComponent(c.id)}/logo?fallback=false`,
+                badge: c.enabled ? undefined : 'disabled',
+            }))}
+            selected={client?.id}
+            onSelect={id => cid.set(id)}
+            title={client?.name || client?.id || ''}
+            actions={addEntry}
+        >
+            {#snippet table(viewSwitch)}
         <DataTable
+            leading={viewSwitch}
             data={clients}
             {columns}
             clientSide
@@ -114,22 +141,19 @@
             onFetch={fetchClients}
         >
             {#snippet toolbar()}
-                <div class="ml-auto">
-                    <ButtonAddModal bind:ref={refAddNew} level={clients.length === 0 ? 1 : 2} bind:closeModal alignRight>
-                        {#key addNonce}
-                            <ClientAddNew onSave={onAddNew} {clients} />
-                        {/key}
-                    </ButtonAddModal>
+                <div class="ml-auto flex items-center gap-2">
+                    {@render addEntry()}
                 </div>
             {/snippet}
         </DataTable>
-    </div>
-</ContentAdmin>
-
-<DetailsSheet open={!!client} title={client?.name || client?.id || ''} onClose={() => cid.set(undefined)} wide>
+            {/snippet}
+            {#snippet detail()}
     {#if client}
         {#key client.id}
             <ClientDetails {client} {clients} {scopesAll} {onSave} />
         {/key}
     {/if}
-</DetailsSheet>
+            {/snippet}
+        </ListDetails>
+    </div>
+</ContentAdmin>

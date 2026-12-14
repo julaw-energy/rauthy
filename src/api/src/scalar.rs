@@ -8,9 +8,10 @@ use tracing::warn;
 
 /// Pinned, so a CDN update can never change what an admin session loads.
 const SCALAR_SCRIPT: &str =
-    "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.72.4/dist/browser/standalone.js";
+    "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.88.0/dist/browser/standalone.js";
 
 /// A tiny HTML page that loads Scalar from a CDN and points it at `openapi.json`.
+/// Its "Open in" menu (ChatGPT, Claude, ...) is hidden with `customCss`, Scalar has no option for it.
 /// Nothing is bundled into the binary and nothing is kept in memory.
 #[get("/docs/")]
 pub async fn get_docs_root(principal: ReqPrincipal) -> Result<HttpResponse, ErrorResponse> {
@@ -75,7 +76,7 @@ fn scalar_page(principal: &ReqPrincipal) -> HttpResponse {
     <title>{app_name} API Reference</title>
   </head>
   <body>
-    <script id="api-reference" data-url="openapi.json" data-configuration='{{"hideClientButton":false,"persistAuth":false,"withCredentials":true}}'></script>
+    <script id="api-reference" data-url="openapi.json" data-configuration='{{"hideClientButton":false,"persistAuth":false,"withCredentials":true,"customCss":".operation-open-in-button{{display:none !important}}"}}'></script>
     <script src="scalar-init.js"></script>
     <script src="{SCALAR_SCRIPT}"></script>
   </body>

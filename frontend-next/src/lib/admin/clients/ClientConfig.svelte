@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import { valueRules } from '$lib/valueRules';
     import { toast } from 'svelte-sonner';
     import Msg from '$lib5/Msg.svelte'
@@ -279,6 +280,14 @@
         }
     }
 
+    const edits = editGuard(() => [
+        name, enabled, confidential, uri, contacts, origins, redirectURIs, postLogoutRedirectURIs,
+        backchannel_logout_uri, restrict_group_prefix, allowedResources, defaultAud, consentMode,
+        consentSourceUrl, actorSameClient, scimEnabled, scim, flows, accessTokenAlg, idTokenAlg,
+        tokenLifetime, authCodeLifetime, scopes.map(s => s.selected), defaultScopes.map(s => s.selected),
+        challenges, forceMfa, jsonClaims, claimsAtRoot, requiredFields, accessRef?.current(),
+    ]);
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         if (redirectURIsErr || postLogoutRedirectURIsErr) {
             err = redirectURIsErr || postLogoutRedirectURIsErr;
@@ -386,6 +395,7 @@
             err = res.error.message;
             toast.error(err);
         } else {
+            edits.reset();
             success = true;
             toast.success('Client saved');
             onSave();
@@ -396,7 +406,7 @@
     }
 </script>
 
-<div class="max-w-3xl">
+<div class="max-w-3xl" {@attach edits.watch}>
     <Form action={`/auth/v1/clients/${client.id}`} {onSubmit}>
         <FormSection title={ta.common.information}>
             <LabeledValue label="ID" mono copyToClip={client.id}>

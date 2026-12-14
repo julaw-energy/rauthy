@@ -1,6 +1,6 @@
 <script lang="ts">
     import Button from '$lib/button/Button.svelte';
-    import IconCircleStack from '$icons/IconCircleStack.svelte';
+    import { MailClock } from '@lucide/svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import Modal from '$lib/Modal.svelte';
     import type { EmailJobResponse } from '$api/types/email';
@@ -50,7 +50,7 @@
 </script>
 
 <Button onclick={() => (showModal = true)} invisible ariaLabel={ta.email.jobs}>
-    <IconCircleStack width="1.3rem" />
+    <MailClock class="size-5" />
 </Button>
 
 <Modal bind:showModal bind:closeModal class="sm:max-w-3xl">

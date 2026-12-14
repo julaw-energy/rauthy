@@ -54,6 +54,11 @@
 
     const countries = countryList().map(c => ({ value: c.code, label: c.name, prefix: flag(c.code) }));
 
+    /** the rules as they are edited now, for the unsaved changes check */
+    export function current() {
+        return rows;
+    }
+
     export function loaded() {
         return isLoaded;
     }

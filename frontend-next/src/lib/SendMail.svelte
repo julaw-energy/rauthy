@@ -325,7 +325,7 @@
                 bind:mode={editorMode}
                 bind:contentRaw={bodyRaw}
                 bind:sanitizedValue={body}
-                height="min(60dvh, 40rem)"
+                height="min(45dvh, 24rem)"
             />
         {:else}
             <InputArea label="Message" placeholder="Message" bind:value={bodyRaw} rows={6} />

@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
+    import { onDestroy } from 'svelte';
     import Msg from '$lib5/Msg.svelte'
     ;import FormSection from '$lib5/FormSection.svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -63,6 +65,10 @@
         }
     }
 
+    const edits = editGuard(() => provider);
+    // the form edits the list's own object: throwing changes away means loading it again
+    onDestroy(() => edits.dirty && onSave?.());
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         err = '';
 
@@ -111,6 +117,7 @@
         if (res.error) {
             err = res.error.message;
         } else {
+            edits.reset();
             success = true;
             onSave();
             setTimeout(() => {
@@ -120,7 +127,7 @@
     }
 </script>
 
-<div class="max-w-3xl">
+<div class="max-w-3xl" {@attach edits.watch}>
     <Form action={`/auth/v1/providers/${provider.id}`} {onSubmit}>
         <LabeledValue label="ID" mono>
             {provider.id}

@@ -19,8 +19,8 @@
 <svelte:window bind:innerWidth />
 
 <div class="min-h-0" style:height>
-    <div class="grid h-full gap-3 {previewEmbedded ? '' : 'lg:grid-cols-2'}">
-        <div class="min-w-0">
+    <div class="grid h-full grid-rows-[minmax(0,1fr)] gap-3 {previewEmbedded ? '' : 'lg:grid-cols-2'}">
+        <div class="min-h-0 min-w-0">
             <EditorMarkdown bind:markdown={content} withPreview={previewEmbedded} />
         </div>
 

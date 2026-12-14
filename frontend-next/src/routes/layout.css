@@ -237,26 +237,32 @@
 	}
 }
 
-.scrollbar-thin {
-	scrollbar-width: thin; /* Firefox */
-}
+/* thin scrollbars everywhere; in the base layer, so `no-scrollbar` utilities still hide theirs */
+@layer base {
+	/* Chrome / Safari ignore these as soon as scrollbar-width or scrollbar-color is set */
+	::-webkit-scrollbar {
+		width: 6px;
+		height: 6px;
+	}
+	::-webkit-scrollbar-track,
+	::-webkit-scrollbar-corner {
+		background: transparent;
+	}
+	::-webkit-scrollbar-thumb {
+		background: rgb(148 163 184);
+		border-radius: 9999px;
+	}
+	::-webkit-scrollbar-thumb:hover {
+		background: rgb(100 116 139);
+	}
 
-.scrollbar-thin::-webkit-scrollbar {
-	width: 10px;
-	height: 10px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-track {
-	background: transparent;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb {
-	background: rgb(148 163 184);
-	border-radius: 9999px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-	background: rgb(100 116 139);
+	/* Firefox */
+	@supports not selector(::-webkit-scrollbar) {
+		* {
+			scrollbar-width: thin;
+			scrollbar-color: rgb(148 163 184) transparent;
+		}
+	}
 }
 
 

@@ -1,0 +1,258 @@
+<!--
+A list page in one of two views, picked by the user and remembered per page:
+ - `table`: the page's table, the selected entry opens in a sheet on top of it
+ - `split`: a narrow list on the left, the selected entry next to it, to click through many entries
+Both views render the same `detail` snippet. Small screens always use the table.
+-->
+<script lang="ts" module>
+    export interface ListItem {
+        id: string;
+        title: string;
+        subtitle?: string;
+        /** avatar of the entry, unless the page renders its own `leading`: see `EntryAvatar` */
+        image?: string;
+        icon?: import('svelte').Component<{ class?: string }>;
+        round?: boolean;
+        /** a short state like "disabled": shown as a marker, and the entry is greyed out */
+        badge?: string;
+    }
+</script>
+
+<script lang="ts">
+    import { tick, untrack, type Snippet } from 'svelte';
+    import { MediaQuery } from 'svelte/reactivity';
+    import { afterNavigate } from '$app/navigation';
+    import { ChevronLeft, ChevronRight, Columns2, MousePointerClick, Search, Table2 } from '@lucide/svelte';
+    import * as Select from '$lib/components/ui/select';
+    import { Input } from '$lib/components/ui/input';
+    import { Button } from '$lib/components/ui/button';
+    import DetailsSheet from '$lib/DetailsSheet.svelte';
+    import EmptyState from '$lib/EmptyState.svelte';
+    import EntryAvatar from '$lib/EntryAvatar.svelte';
+    import UnsavedDialog from '$lib/UnsavedDialog.svelte';
+    import { guard } from '$lib/unsaved.svelte';
+    import { fitWindow } from '$lib/fitWindow';
+
+    let {
+        id,
+        items,
+        selected,
+        onSelect,
+        title = '',
+        table,
+        detail,
+        actions,
+        search,
+        leading,
+        server,
+    }: {
+        /** remembers the chosen view */
+        id: string;
+        items: ListItem[];
+        selected?: string;
+        /** `undefined` closes the entry */
+        onSelect: (id?: string) => void;
+        /** heading of the sheet */
+        title?: string;
+        /** gets the view switch, to place it in its toolbar */
+        table: Snippet<[Snippet]>;
+        /** rendered while `selected` is set */
+        detail: Snippet;
+        /** extra buttons above the list of the split view, like "Add new" */
+        actions?: Snippet;
+        /** replaces the built-in search of the list, if the page searches on its own */
+        search?: Snippet;
+        leading?: Snippet<[ListItem]>;
+        /** set when the server pages: `items` is one page only, `go` fetches another one */
+        server?: {
+            page: number;
+            pageSize: number;
+            total: number;
+            fetching: boolean;
+            go: (page: number, pageSize: number) => void;
+        };
+    } = $props();
+
+    const storageKey = `rauthy.view.${untrack(() => id)}`;
+    let view = $state(localStorage.getItem(storageKey) === 'split' ? 'split' : 'table');
+    const wideScreen = new MediaQuery('(min-width: 1024px)');
+    let isSplit = $derived(view === 'split' && wideScreen.current);
+
+    function setView(next: string) {
+        if (next === view) return;
+        guard(() => {
+            view = next;
+            localStorage.setItem(storageKey, next);
+        });
+    }
+
+    let query = $state('');
+    let shown = $derived.by(() => {
+        const q = query.trim().toLowerCase();
+        if (!q || search) return items;
+        return items.filter(i => `${i.title} ${i.subtitle ?? ''} ${i.badge ?? ''} ${i.id}`.toLowerCase().includes(q));
+    });
+
+    // paging of the list, done here unless the server does it
+    const PAGE_SIZES = [10, 20, 50, 100];
+    let localSize = $state(20);
+    let localPage = $state(1);
+    let pageSize = $derived(server?.pageSize ?? localSize);
+    let total = $derived(server?.total ?? shown.length);
+    let pages = $derived(Math.max(1, Math.ceil(total / pageSize)));
+    let page = $derived(server?.page ?? Math.min(localPage, pages));
+    let pageItems = $derived(server ? shown : shown.slice((page - 1) * pageSize, page * pageSize));
+
+    // open on the page of the selected entry (deep link, search, another page size)
+    let count = $derived(shown.length);
+    $effect(() => {
+        [count, selected, localSize];
+        untrack(() => {
+            const at = shown.findIndex(i => i.id === selected);
+            localPage = at < 0 ? 1 : Math.floor(at / localSize) + 1;
+        });
+    });
+
+    function goTo(next: number, size = pageSize) {
+        if (server) server.go(next, size);
+        else {
+            localSize = size;
+            localPage = next;
+        }
+    }
+
+    const select = (next?: string) => next !== selected && guard(() => onSelect(next));
+
+    let list: undefined | HTMLUListElement = $state();
+    const focusEntry = (entry: string) => list?.querySelector<HTMLElement>(`[data-id="${CSS.escape(entry)}"]`)?.focus();
+    // picking an entry changes the address, and that navigation drops the focus
+    afterNavigate(() => {
+        const entry = selected;
+        if (entry && document.activeElement === document.body) tick().then(() => focusEntry(entry));
+    });
+
+    // arrow keys walk the list
+    function onkeydown(ev: KeyboardEvent) {
+        if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+        ev.preventDefault();
+        const at = shown.findIndex(i => i.id === selected);
+        const next = shown[at + (ev.key === 'ArrowDown' ? 1 : -1)];
+        if (!next) return;
+        select(next.id);
+        // the next entry may be on the next page, which is rendered first
+        tick().then(() => focusEntry(next.id));
+    }
+</script>
+
+{#snippet viewSwitch()}
+    {#if wideScreen.current}
+        <div class="flex shrink-0 gap-0.5 rounded-lg border p-0.5" role="group" aria-label="View">
+            {#each [{ name: 'table', label: 'Table view', icon: Table2 }, { name: 'split', label: 'List and details side by side', icon: Columns2 }] as v (v.name)}
+                <Button
+                    size="icon-sm"
+                    variant={view === v.name ? 'default' : 'ghost'}
+                    aria-label={v.label}
+                    aria-pressed={view === v.name}
+                    title={v.label}
+                    onclick={() => setView(v.name)}
+                >
+                    <v.icon class="size-4" />
+                </Button>
+            {/each}
+        </div>
+    {/if}
+{/snippet}
+
+<UnsavedDialog />
+
+{#if isSplit}
+    <div class="grid min-h-0 grid-cols-[18rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-4" {@attach fitWindow('height')}>
+        <div class="flex min-h-0 flex-col gap-2 rounded-xl border p-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                {@render viewSwitch()}
+                {@render actions?.()}
+            </div>
+            {#if search}
+                {@render search()}
+            {:else}
+                <div class="relative">
+                    <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+                    <Input class="pl-8" placeholder="Search…" aria-label="Search" bind:value={query} />
+                </div>
+            {/if}
+            <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+            <ul class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-x-hidden overflow-y-auto" data-entry-list bind:this={list} {onkeydown}>
+                {#each pageItems as item (item.id)}
+                    <li>
+                        <button
+                            type="button"
+                            data-id={item.id}
+                            aria-current={item.id === selected}
+                            class="hover:bg-accent aria-[current=true]:border-primary aria-[current=true]:bg-primary/10 flex w-full cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left text-sm"
+                            onclick={() => select(item.id)}
+                        >
+                            <span class="flex shrink-0 {item.badge ? 'opacity-50' : ''}">
+                                {#if leading}
+                                    {@render leading(item)}
+                                {:else}
+                                    <EntryAvatar name={item.title} image={item.image} icon={item.icon} round={item.round} />
+                                {/if}
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="truncate font-medium {item.badge ? 'text-muted-foreground' : ''}">{item.title}</span>
+                                    {#if item.badge}
+                                        <span class="text-muted-foreground ml-auto shrink-0 rounded border px-1 text-[10px] leading-4">{item.badge}</span>
+                                    {/if}
+                                </span>
+                                {#if item.subtitle}
+                                    <span class="text-muted-foreground block truncate text-xs">{item.subtitle}</span>
+                                {/if}
+                            </span>
+                        </button>
+                    </li>
+                {:else}
+                    <li class="text-muted-foreground p-2 text-sm">No results found.</li>
+                {/each}
+            </ul>
+            <div class="flex items-center gap-1 border-t pt-2 text-sm">
+                <Button size="icon-sm" variant="ghost" aria-label="Previous page" disabled={page <= 1 || server?.fetching} onclick={() => goTo(page - 1)}>
+                    <ChevronLeft class="size-4" />
+                </Button>
+                <span class="whitespace-nowrap tabular-nums">{page} / {pages}</span>
+                <Button size="icon-sm" variant="ghost" aria-label="Next page" disabled={page >= pages || server?.fetching} onclick={() => goTo(page + 1)}>
+                    <ChevronRight class="size-4" />
+                </Button>
+                <Select.Root type="single" value={String(pageSize)} onValueChange={v => goTo(1, Number(v))}>
+                    <Select.Trigger size="sm" class="ml-auto w-fit" aria-label="Entries per page" title="Entries per page">
+                        {pageSize}
+                    </Select.Trigger>
+                    <Select.Content>
+                        {#each PAGE_SIZES as size (size)}
+                            <Select.Item value={String(size)} label={String(size)}>{size}</Select.Item>
+                        {/each}
+                    </Select.Content>
+                </Select.Root>
+                <span class="text-muted-foreground whitespace-nowrap">Total: {total}</span>
+            </div>
+        </div>
+
+        <!-- the frame has the padding top and bottom, so the scrollbar ends before the rounded corners -->
+        <div class="flex min-h-0 min-w-0 flex-col rounded-xl border py-3 pr-1">
+            <div class="min-h-0 flex-1 overflow-y-auto py-1 pr-3 pl-4">
+                {#if selected}
+                    {@render detail()}
+                {:else}
+                    <EmptyState icon={MousePointerClick} text="Pick an entry from the list to see its details." />
+                {/if}
+            </div>
+        </div>
+    </div>
+{:else}
+    {@render table(viewSwitch)}
+    <DetailsSheet open={!!selected} {title} onClose={() => select(undefined)} wide>
+        {#if selected}
+            {@render detail()}
+        {/if}
+    </DetailsSheet>
+{/if}

@@ -47,7 +47,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<div role="none" class="grid gap-2" onclick={() => ref?.focus()}>
+<div role="none" class="flex h-full min-h-0 flex-col gap-2" onclick={() => ref?.focus()}>
     <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
             {#if withPreview}
@@ -102,7 +102,7 @@
     </div>
 
     {#if preview}
-        <div class="bg-muted/30 min-h-48 overflow-auto rounded-xl border p-3">
+        <div class="bg-muted/30 min-h-0 flex-1 overflow-auto rounded-xl border p-3">
             <MarkdownRenderer />
         </div>
     {:else}
@@ -110,7 +110,7 @@
             role="textbox"
             tabindex="0"
             bind:this={ref}
-            class="border-input bg-background focus-visible:ring-ring/30 focus-visible:border-ring min-h-48 overflow-auto rounded-xl border p-3 font-mono text-sm whitespace-pre-wrap outline-none focus-visible:ring-3"
+            class="border-input bg-background focus-visible:ring-ring/30 focus-visible:border-ring min-h-0 flex-1 overflow-auto rounded-xl border p-3 font-mono text-sm whitespace-pre-wrap outline-none focus-visible:ring-3"
             aria-label={ta.editor.textArea}
             bind:innerText={markdown}
             contenteditable="plaintext-only"

@@ -8,6 +8,7 @@
     import Button from '$lib/button/Button.svelte';
     import { fetchDelete } from '$api/fetch';
     import { usePictureConfig } from '$state/picture_config.svelte';
+    import { stringHue } from '$lib/stringHue';
 
     let {
         userId,
@@ -21,7 +22,7 @@
         userId?: string;
         fallbackCharacters: string | undefined;
         pictureId?: string;
-        size?: 'small' | 'medium' | 'large';
+        size?: 'small' | 'medium' | 'large' | 'header';
         disableUpload?: boolean;
     } = $props();
 
@@ -53,6 +54,8 @@
                 return '2.25rem';
             case 'medium':
                 return '3rem';
+            case 'header':
+                return '5rem';
             default:
                 // max size of the picture saved in the background
                 return '192px';
@@ -86,7 +89,7 @@
     function calculateColor() {
         let hue = 0;
         if (fallbackCharacters) {
-            hue = stringToHue(fallbackCharacters);
+            hue = stringHue(fallbackCharacters);
         }
         return `hsl(${hue}, 50%, 50%)`;
     }
@@ -95,24 +98,6 @@
         if (ev.type === 'error') {
             err = 'Input Error';
         }
-    }
-
-    /// Converts the given string to a random hue.
-    /// Will always return the same result for the same input.
-    /// Ignores any characters after the first 5 for efficiency.
-    function stringToHue(s: string) {
-        let hues = [1, 255, 3, 13, 19];
-
-        for (let i = 0; i < 5; i++) {
-            let code = s.charCodeAt(i);
-            if (code) {
-                hues[i] = code;
-            } else {
-                break;
-            }
-        }
-
-        return (hues[0] * (64 + hues[1]) + 4 * hues[0] + (hues[2] * hues[3] - hues[4])) % 360;
     }
 
     async function deletePicture() {
@@ -185,7 +170,7 @@
 
 {#snippet avatar()}
     {#if err || !pictureId}
-        <span class="absolute inset-0 flex items-center justify-center font-mono font-semibold text-white select-none {size === 'large' ? 'text-3xl' : size === 'small' ? 'text-xs' : 'text-base'}">
+        <span class="absolute inset-0 flex items-center justify-center font-mono font-semibold text-white select-none {size === 'large' ? 'text-3xl' : size === 'header' ? 'text-2xl' : size === 'small' ? 'text-xs' : 'text-base'}">
             {fallbackCharacters ? fallbackCharacters.toUpperCase() : ''}
         </span>
     {:else}
@@ -203,7 +188,7 @@
 
 <div class="flex items-center gap-1">
     <div class="relative shrink-0">
-        {#if size === 'large' && pictureId && !err}
+        {#if (size === 'large' || size === 'header') && pictureId && !err}
             <!-- a tap only shows the picture bigger; changing it is the pencil -->
             <button
                 type="button"

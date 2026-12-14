@@ -38,7 +38,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<div role="none" class="grid gap-2" style:height onclick={() => ref?.focus()}>
+<div role="none" class="flex min-h-0 flex-col gap-2" style:height onclick={() => ref?.focus()}>
     {@render children?.()}
 
     <div
@@ -46,7 +46,7 @@
         id="editor"
         role="textbox"
         tabindex="0"
-        class="border-input bg-background focus-visible:ring-ring/30 focus-visible:border-ring min-h-48 overflow-auto rounded-xl border p-3 font-mono text-sm whitespace-pre-wrap outline-none focus-visible:ring-3"
+        class="border-input bg-background focus-visible:ring-ring/30 focus-visible:border-ring min-h-0 flex-1 overflow-auto rounded-xl border p-3 font-mono text-sm whitespace-pre-wrap outline-none focus-visible:ring-3"
         contenteditable="plaintext-only"
         bind:innerText={content}
         onkeyup={onKeyUp}

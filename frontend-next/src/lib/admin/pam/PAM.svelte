@@ -1,4 +1,6 @@
 <script lang="ts">
+    import Server from '@lucide/svelte/icons/server';
+    import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
@@ -25,8 +27,7 @@
     import PAMGroupAdd from '$lib/admin/pam/groups/PAMGroupAdd.svelte';
     import PAMUserAdd from '$lib/admin/pam/users/PAMUserAdd.svelte';
     import UserPicture from '$lib/UserPicture.svelte';
-    import DetailsSheet from '$lib5/DetailsSheet.svelte';
-    import DataTable from '$lib/components/data-table/data-table.svelte';
+        import DataTable from '$lib/components/data-table/data-table.svelte';
     import { fnTextCol, textCol } from '$lib/components/data-table/columns';
     import type { FeaturedColumnDef } from '$lib/components/data-table/data-table-features';
     import PAMUserDetails from '$lib/admin/pam/users/PAMUserDetails.svelte';
@@ -323,7 +324,7 @@
         <Tabs {tabs} bind:selected={selectedNav} />
 
         {#snippet addButton()}
-            <div class="ml-auto">
+            <div>
                 <ButtonAddModal bind:ref={refAddNew} level={2} bind:closeModal alignRight>
                     {#key addNonce}
                         {#if isUser}
@@ -338,8 +339,27 @@
             </div>
         {/snippet}
 
+        {#snippet groupTools()}
+            <div class="ml-auto">{@render addButton()}</div>
+        {/snippet}
+
         {#if isUser}
+            <ListDetails
+                id="pam_users"
+                items={users.map(u => ({ id: String(u.id), title: u.name, round: true }))}
+                selected={selectedUser && String(selectedUser.id)}
+                onSelect={id => (selectedUser = users.find(u => String(u.id) === id))}
+                title={selectedUser?.name ?? ''}
+                actions={addButton}
+            >
+                {#snippet table(viewSwitch)}
+                    {#snippet tools()}
+                        <div class="ml-auto flex items-center gap-2">
+                            {@render addButton()}
+                        </div>
+                    {/snippet}
             <DataTable
+                leading={viewSwitch}
                 data={users}
                 columns={userColumns}
                 clientSide
@@ -349,50 +369,12 @@
                 remove={userRemove}
                 onRowClick={u => (selectedUser = u)}
                 onFetch={fetchUsers}
-                toolbar={addButton}
+                toolbar={tools}
                 emptyText={ta.common.noEntries}
             />
-        {:else if isGroup}
-            <DataTable
-                data={groups}
-                columns={groupColumns}
-                clientSide
-                searchable
-                getRowId={g => String(g.id)}
-                remove={groupRemove}
-                onFetch={fetchGroups}
-                toolbar={addButton}
-                emptyText={ta.common.noEntries}
-            />
-        {:else if isHost}
-            <DataTable
-                data={hostRows}
-                columns={hostColumns}
-                clientSide
-                searchable
-                getRowId={h => h.id}
-                editable={hostEdit}
-                remove={hostRemove}
-                onRowClick={h => (selectedHost = hosts.find(x => x.id === h.id))}
-                onFetch={fetchHosts}
-                toolbar={addButton}
-                emptyText={ta.common.noEntries}
-            />
-        {/if}
-    </div>
-</ContentAdmin>
-
-<DetailsSheet
-    open={(isUser && !!selectedUser) || (isHost && !!selectedHost)}
-    title={isUser ? (selectedUser?.name ?? '') : (selectedHost?.name ?? '')}
-    onClose={() => {
-        selectedUser = undefined;
-        selectedGroup = undefined;
-        selectedHost = undefined;
-    }}
-    wide
->
-    {#if isUser && selectedUser}
+                {/snippet}
+                {#snippet detail()}
+    {#if selectedUser}
         {#key selectedUser.id}
             <PAMUserDetails
                 bind:user={selectedUser}
@@ -403,7 +385,53 @@
                 }}
             />
         {/key}
-    {:else if isHost && selectedHost}
+    {/if}
+                {/snippet}
+            </ListDetails>
+        {:else if isGroup}
+            <DataTable
+                data={groups}
+                columns={groupColumns}
+                clientSide
+                searchable
+                getRowId={g => String(g.id)}
+                remove={groupRemove}
+                onFetch={fetchGroups}
+                toolbar={groupTools}
+                emptyText={ta.common.noEntries}
+            />
+        {:else if isHost}
+            <ListDetails
+                id="pam_hosts"
+                items={hostRows.map(h => ({ id: h.id, title: h.name, icon: Server }))}
+                selected={selectedHost?.id}
+                onSelect={id => (selectedHost = hosts.find(x => x.id === id))}
+                title={selectedHost?.name ?? ''}
+                actions={addButton}
+            >
+                {#snippet table(viewSwitch)}
+                    {#snippet tools()}
+                        <div class="ml-auto flex items-center gap-2">
+                            {@render addButton()}
+                        </div>
+                    {/snippet}
+            <DataTable
+                leading={viewSwitch}
+                data={hostRows}
+                columns={hostColumns}
+                clientSide
+                searchable
+                getRowId={h => h.id}
+                editable={hostEdit}
+                remove={hostRemove}
+                onRowClick={h => (selectedHost = hosts.find(x => x.id === h.id))}
+                onFetch={fetchHosts}
+                toolbar={tools}
+                emptyText={ta.common.noEntries}
+            />
+                {/snippet}
+                {#snippet detail()}
+    {#if selectedHost}
         {#key selectedHost.id}
             <PAMHostDetails
                 hostSimple={selectedHost}
@@ -415,4 +443,8 @@
             />
         {/key}
     {/if}
-</DetailsSheet>
+                {/snippet}
+            </ListDetails>
+        {/if}
+    </div>
+</ContentAdmin>

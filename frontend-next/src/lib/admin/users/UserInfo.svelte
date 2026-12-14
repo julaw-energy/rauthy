@@ -1,4 +1,6 @@
 <script lang="ts">
+    import FormSection from '$lib/FormSection.svelte';
+    import { trackUnsaved } from '$lib/unsaved.svelte';
     import InputGender from '$lib5/form/InputGender.svelte';
     import { tzAfterCountryChange, resolveCountry } from '$lib5/countries';
     import type { CountryCode } from 'libphonenumber-js/min';
@@ -185,6 +187,8 @@
             country !== userOrig?.user_values?.country
         );
     });
+
+    trackUnsaved(() => isUnsaved);
 
     let isOtpEnabled = $state(false);
     let hasOtp = $state(false);
@@ -465,15 +469,6 @@
 
 <div class="rounded-xl border p-4 transition-colors {isUnsaved ? 'border-primary/70' : ''}">
     {#if user}
-        <div class="mb-4 flex justify-center">
-            <UserPicture
-                fallbackCharacters={fallbackCharacters(user)}
-                userId={user.id}
-                pictureId={user.picture_id}
-                size="large"
-            />
-        </div>
-
         <Form action={`/auth/v1/users/${user.id}`} {onSubmit}>
             <div class="grid gap-4 md:grid-cols-2">
                 <LabeledValue label="ID" mono>
@@ -510,7 +505,7 @@
             </div>
 
             <div class="grid gap-4 md:grid-cols-2">
-                <div class="grid content-start gap-4">
+                <FormSection title={ta.common.profile}>
                     {#if isFederated}
                         <!-- owned by the auth provider and synced on every login -->
                         <Tooltip text={t.account.emailManagedByProvider}>
@@ -576,9 +571,9 @@
                             bind:value={language}
                         />
                     {/if}
-                </div>
+                </FormSection>
 
-                <div class="grid content-start gap-4">
+                <FormSection title={ta.common.contactDetails}>
                     <InputCountry
                         bind:value={country}
                         label={t.account.country}
@@ -621,7 +616,7 @@
                         maxLength={24}
                         pattern={PATTERN_ALNUM}
                     />
-                </div>
+                </FormSection>
             </div>
 
             <div class="grid gap-2">

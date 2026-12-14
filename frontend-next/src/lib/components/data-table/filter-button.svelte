@@ -53,7 +53,7 @@
 
     <Popover.Content
             align="start"
-            class="w-80 [@media(max-height:500px)]:max-h-64 p-3 overflow-y-auto scrollbar-thin"
+            class="w-80 [@media(max-height:500px)]:max-h-64 p-3 overflow-y-auto"
     >
         {#if columnType === "text"}
             <TextColumnFilter {column}/>

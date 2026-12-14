@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { Mail } from '@lucide/svelte';
+    import Button from '$lib5/button/Button.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import Tabs from '$lib5/tabs/Tabs.svelte';
@@ -15,6 +17,8 @@
     import UserClients from '$lib/account/UserClients.svelte';
     import UserForceLogout from './UserForceLogout.svelte';
     import UserDelete from '$lib5/admin/users/UserDelete.svelte';
+    import UserPicture from '$lib5/UserPicture.svelte';
+    import { guard } from '$lib/unsaved.svelte';
     import type { AuthProviderTemplate } from '$api/templates/AuthProvider';
     import { useTrigger } from '$lib/state/callback.svelte';
     import type { UserValuesConfig } from '$api/templates/UserValuesConfig';
@@ -30,6 +34,7 @@
         groups,
         onSave,
         onDeleted,
+        onEmail,
     }: {
         userValuesConfig: UserValuesConfig;
         userId: string;
@@ -38,6 +43,7 @@
         groups: GroupResponse[];
         onSave: () => void;
         onDeleted?: () => void;
+        onEmail?: (user: { id: string; email: string }) => void;
     } = $props();
 
     let t = useI18n();
@@ -55,9 +61,8 @@
     const TAB_PASSWORD = t.common.password;
     const TAB_MFA = t.account.navMfa;
     const TAB_DEVICES = t.account.devices;
-    const TAB_APPS = t.account.connectedApps;
+    const TAB_APPS = ta.users.consents.title;
     const TAB_LOGOUT = t.account.navLogout;
-    const TAB_DELETE = t.common.delete;
 
     // system users (101, 102, ...) are read only: their data and the history, nothing to change
     let isSystem = $derived(isSystemUserId(userId));
@@ -76,7 +81,6 @@
                     TAB_APPS,
                     HISTORY_TAB,
                     TAB_LOGOUT,
-                    TAB_DELETE,
                 ],
     );
     let selected = $state(TAB_INFO);
@@ -132,7 +136,33 @@
 {:else if notManaged}
     <UserAddToGroups {userId} {groups} onAdded={onSaveLocal} />
 {:else}
-    <Tabs {tabs} bind:selected bind:focusFirst />
+    {#if user}
+        <div class="mb-4 flex flex-wrap items-center gap-4">
+            <UserPicture
+                fallbackCharacters={(user.given_name?.[0] || user.email[0]) + (user.family_name?.[0] || '')}
+                userId={user.id}
+                pictureId={user.picture_id}
+                size="header"
+            />
+            <div class="min-w-0 flex-1">
+                <h2 class="truncate text-xl font-semibold">
+                    {[user.given_name, user.family_name].filter(Boolean).join(' ') || user.email}
+                </h2>
+                <p class="text-muted-foreground truncate text-sm">{user.email}</p>
+            </div>
+            <!-- a system user has no mailbox -->
+            {#if onEmail && !isSystem}
+                <Button level={2} class="h-8" onclick={() => user && onEmail({ id: user.id, email: user.email })}>
+                    <Mail class="size-4" />{ta.email.sendMail}
+                </Button>
+            {/if}
+            {#if !isSystem && !isGroupAdmin}
+                <UserDelete {userId} email={user.email} {onSave} {onDeleted} />
+            {/if}
+        </div>
+    {/if}
+    <!-- a tab switch unmounts the form, so it asks before unsaved changes are lost -->
+    <Tabs {tabs} wrap bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
 {/if}
 
 {#if user && !err}
@@ -181,8 +211,6 @@
             />
         {:else if selected === TAB_LOGOUT}
             <UserForceLogout {userId} />
-        {:else if selected === TAB_DELETE}
-            <UserDelete {userId} {onSave} {onDeleted} />
         {/if}
     </div>
 {/if}

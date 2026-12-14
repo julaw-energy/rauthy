@@ -1,4 +1,6 @@
 <script lang="ts">
+    import Modal from '$lib5/Modal.svelte';
+    import { Trash2 } from '@lucide/svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { useI18n } from '$state/i18n.svelte';
@@ -8,10 +10,12 @@
 
     let {
         userId,
+        email,
         onSave,
         onDeleted,
     }: {
         userId: string;
+        email: string;
         onSave: () => void;
         // called after the user is gone, e.g. to close the details panel
         onDeleted?: () => void;
@@ -34,24 +38,28 @@
             onDeleted?.();
         }
     }
+
+    let showModal = $state(false);
 </script>
 
-<div class="grid max-w-xl gap-4">
-    {#if session.get()?.user_id === userId}
-        <p class="text-destructive font-semibold">
-            {ta.users.antiLockout.rule}:
-            {ta.users.antiLockout.delete}
-        </p>
-    {:else}
-        <p class="text-muted-foreground text-sm">{ta.users.deleteUser}</p>
-        <div>
-            <Button level={-1} onclick={onSubmit}>
-                {t.common.delete}
-            </Button>
-        </div>
-    {/if}
+{#if session.get()?.user_id === userId}
+    <span title={`${ta.users.antiLockout.rule}: ${ta.users.antiLockout.delete}`}>
+        <Button level={-3} isDisabled onclick={() => {}}>
+            <span class="flex items-center gap-1.5"><Trash2 class="size-4" />{t.common.delete}</span>
+        </Button>
+    </span>
+{:else}
+    <Button level={-3} onclick={() => ((err = ''), (showModal = true))}>
+        <span class="flex items-center gap-1.5"><Trash2 class="size-4" />{t.common.delete}</span>
+    </Button>
+{/if}
 
-    {#if err}
-        <ErrorAlert {err} />
-    {/if}
-</div>
+<Modal bind:showModal ariaLabel={ta.users.deleteUser}>
+    <h3 class="text-lg font-semibold">{ta.users.deleteUser}</h3>
+    <p class="font-mono text-sm break-all">{email}</p>
+    <ErrorAlert {err} />
+    <div class="flex flex-wrap justify-end gap-2">
+        <Button level={3} onclick={() => (showModal = false)}>{t.common.cancel}</Button>
+        <Button level={-1} onclick={onSubmit}>{t.common.delete}</Button>
+    </div>
+</Modal>

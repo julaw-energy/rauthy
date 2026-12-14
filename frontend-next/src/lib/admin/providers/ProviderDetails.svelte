@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { guard } from '$lib/unsaved.svelte';
     import type { ProviderResponse } from '$api/types/auth_provider.ts';
     import ProviderConfig from './ProviderConfig.svelte';
     import ProviderDelete from './ProviderDelete.svelte';
@@ -22,7 +23,7 @@
 </script>
 
 <div class="grid gap-4">
-    <Tabs {tabs} bind:selected />
+    <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} />
 
     {#if selected === ta.tabs.config}
         <ProviderConfig bind:provider bind:onSave />

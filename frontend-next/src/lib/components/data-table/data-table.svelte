@@ -22,6 +22,7 @@
         type FeaturedFilterFn
     } from "./data-table-features";
     import Pagination from "./pagination.svelte";
+    import {fitWindow} from "$lib/fitWindow";
     import * as Select from "$lib/components/ui/select/index.js";
     import {Label} from "@/components/ui/label";
     import {Input} from "@/components/ui/input";
@@ -70,7 +71,9 @@
         onRowClick?: (row: TData) => void;
         /** Adds a delete button per row, with a confirmation. */
         remove?: RowDeletion<TData>;
-        /** Extra content in the toolbar, left of the page size picker. */
+        /** First thing in the toolbar, before the page size (the view switch). */
+        leading?: Snippet;
+        /** Extra content at the end of the toolbar. */
         toolbar?: Snippet;
         /** Extra per-row cell on the right (e.g. an actions menu). */
         rowActions?: Snippet<[TData]>;
@@ -115,7 +118,7 @@
     let {
         data, columns, clientSide = false, paginationData, handleFetch, searchable = false,
         searchPlaceholder = "Search…", search = $bindable(""), onFetch, fetching = false,
-        onCreate, createLabel = "Create", onRowClick, remove, toolbar, rowActions, selectionActions, rowActionsWidth = 44,
+        onCreate, createLabel = "Create", onRowClick, remove, leading, toolbar, rowActions, selectionActions, rowActionsWidth = 44,
         pageSizes = sizes, emptyText = "No results found.", initialSorting = [], initialPageSize = 20,
         getRowId, viewButton = false, selectable, editable, class: className, ...restProps
     }: DataTableProps<TData> = $props();
@@ -528,25 +531,10 @@
     }
 </script>
 
-<div class="flex h-full w-full max-w-full min-w-0 flex-col overflow-hidden {className}" {...restProps}>
+<div class="flex h-full w-full max-w-full min-w-0 flex-col overflow-hidden {className}" {@attach fitWindow('max-height')} {...restProps}>
     <div class="flex shrink-0 flex-wrap items-center gap-2 py-2">
-        <!-- the page size comes first, the other actions follow, the page's own buttons (Add new, ...) end the row -->
-        <div class="flex items-center gap-2">
-            <Label class="w-fit" for={tableId + "-pagesize"}>Entries</Label>
-            <Select.Root type="single" name="pageSize" value={String(internalPagination.pageSize)}
-                         onValueChange={(value) => {table.setPageSize(Number(value));}}>
-                <Select.Trigger class="w-fit" id={tableId + "-pagesize"}>
-                    {table.atoms.pagination.get().pageSize}
-                </Select.Trigger>
-                <Select.Content>
-                    <Select.Group>
-                        {#each pageSizes as size (size)}
-                            <Select.Item value={size.toString()} label={size.toString()}>{size}</Select.Item>
-                        {/each}
-                    </Select.Group>
-                </Select.Content>
-            </Select.Root>
-        </div>
+        <!-- the page's own buttons (Add new, ...) end the row; the page size sits with the pagination below -->
+        {@render leading?.()}
         {#if onCreate}
             <Button size="sm" onclick={onCreate}>
                 <Plus class="size-4"/>
@@ -597,7 +585,7 @@
                 <Button size="sm" variant="outline" onclick={() => (selected = {})}>Clear</Button>
             </div>
         {/if}
-        <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <div class="ml-auto flex flex-1 flex-wrap items-center justify-end gap-2">
         {@render toolbar?.()}
         </div>
     </div>
@@ -608,7 +596,7 @@
             aria-rowcount={table.getRowModel().rows.length}
             aria-colcount={table.getVisibleLeafColumns().length}
     >
-        <div class="min-h-0 overflow-auto scrollbar-thin">
+        <div class="min-h-0 overflow-auto">
             <div class="relative min-w-full" style="min-width: {minTotal + actionsWidth}px;">
                 <div class="sticky top-0 z-30" role="rowgroup">
                     {#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
@@ -811,7 +799,25 @@
                 <div>Entries {((footer.page - 1) * footer.limit) + 1} to {i} of {footer.totalRows}</div>
             {/if}
         </div>
-        <Pagination table={table} paginationState={internalPagination} paginationData={footer}/>
+        <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
+            <div class="flex items-center gap-2">
+                <Label class="w-fit" for={tableId + "-pagesize"}>Entries</Label>
+                <Select.Root type="single" name="pageSize" value={String(internalPagination.pageSize)}
+                             onValueChange={(value) => {table.setPageSize(Number(value));}}>
+                    <Select.Trigger class="w-fit" id={tableId + "-pagesize"}>
+                        {table.atoms.pagination.get().pageSize}
+                    </Select.Trigger>
+                    <Select.Content>
+                        <Select.Group>
+                            {#each pageSizes as size (size)}
+                                <Select.Item value={size.toString()} label={size.toString()}>{size}</Select.Item>
+                            {/each}
+                        </Select.Group>
+                    </Select.Content>
+                </Select.Root>
+            </div>
+            <Pagination table={table} paginationState={internalPagination} paginationData={footer}/>
+        </div>
     </div>
 </div>
 

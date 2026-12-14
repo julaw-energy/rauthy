@@ -1,4 +1,6 @@
 <script lang="ts">
+    import ListDetails from '$lib/ListDetails.svelte';
+    import UserPicture from '$lib/UserPicture.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount, untrack } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -16,8 +18,8 @@
     import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { fetchSearchServer, type SearchParamsIdxUser } from '$utils/search';
-    import { Input } from '$lib/components/ui/input';
-    import { Mail, Search, UserX } from '@lucide/svelte';
+    import { ArrowDownNarrowWide, ArrowUpNarrowWide, Mail, Search, UserX } from '@lucide/svelte';
+    import * as Select from '$lib/components/ui/select';
     import Button from '$lib/components/ui/button/button.svelte';
     import IconEnvelope from '$icons/IconEnvelope.svelte';
     import DataTable from '$lib/components/data-table/data-table.svelte';
@@ -29,7 +31,6 @@
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
     import DetailsSheet from '$lib5/DetailsSheet.svelte';
-    import Options from '$lib5/Options.svelte';
     import SendMail from '$lib5/SendMail.svelte';
     import EmailJobs from '$lib5/EmailJobs.svelte';
     import UserAddNew from '$lib5/admin/users/UserAddNew.svelte';
@@ -115,6 +116,21 @@
         return searchOption === searchOptions[0]
             ? users.filter((u) => u.email?.toLowerCase().includes(q))
             : users.filter((u) => u.id.toLowerCase().includes(q));
+    });
+
+    // the order of the list view (the table view sorts by its column headers)
+    const sortOptions = [t.common.email, 'ID', t.account.userCreated, ta.users.lastLogin];
+    let sortBy = $state(sortOptions[0]);
+    let sortUp = $state(true);
+    let usersSorted = $derived.by(() => {
+        const dir = sortUp ? 1 : -1;
+        return usersShown.toSorted((a, b) => {
+            if (sortBy === sortOptions[1]) return dir * a.id.localeCompare(b.id);
+            if (sortBy === sortOptions[2]) return dir * (a.created_at - b.created_at);
+            // never logged in counts as the oldest
+            if (sortBy === sortOptions[3]) return dir * ((a.last_login ?? 0) - (b.last_login ?? 0));
+            return dir * a.email.localeCompare(b.email);
+        });
     });
 
     let session = useSession('admin');
@@ -313,14 +329,90 @@
     }
 </script>
 
+    {#snippet mailTools(labels?: boolean)}
+        <Button variant="ghost" size="icon-sm" aria-label={ta.email.sendMail} title={ta.email.sendMail} onclick={() => emailTo([])}>
+            <IconEnvelope width="1.3rem" />
+        </Button>
+        <EmailJobs />
+        {#if session.isAdmin()}
+            <Button variant="outline" size={labels ? 'sm' : 'icon-sm'} aria-label="Deleted users" title="Deleted users" onclick={() => (showDeleted = true)}>
+                <UserX class="size-4" />{#if labels}<span class="hidden xl:inline">Deleted users</span>{/if}
+            </Button>
+        {/if}
+    {/snippet}
+
+    {#snippet addUser()}
+                    <ButtonAddModal bind:ref={refAddNew} level={roles.length === 0 ? 1 : 2} bind:closeModal alignRight class="h-8 px-3">
+                        {#key addNonce}
+                            <UserAddNew config={userValuesConfig} onSave={onAddNew} {roles} {groups} />
+                        {/key}
+                    </ButtonAddModal>
+    {/snippet}
+
 <ContentAdmin>
-    <SendMail bind:open={mailOpen} initial={mailInitial} {groups} {roles} trigger={false} />
+    {#if mailOpen}
+        <SendMail bind:open={mailOpen} initial={mailInitial} {groups} {roles} trigger={false} />
+    {/if}
     {#if err}
         <ErrorAlert {err} />
     {/if}
 
     <div id="users" class="min-h-0">
+        <ListDetails
+            id="users"
+            items={usersSorted.map(u => ({
+                id: u.id,
+                title: u.email,
+                subtitle: [u.given_name, u.family_name].filter(Boolean).join(' '),
+            }))}
+            selected={userValuesConfig ? userId : undefined}
+            onSelect={id => uid.set(id)}
+            title={users.find(u => u.id === userId)?.email ?? ta.nav.users}
+            actions={addUser}
+            server={sspHeaders
+                ? {
+                      page: sspPage,
+                      pageSize: sspPageSize,
+                      total: sspTotal,
+                      fetching,
+                      go: (page, pageSize) => handleFetch({ pageIndex: page - 1, pageSize }),
+                  }
+                : undefined}
+        >
+            {#snippet search()}
+                <CollapsibleSearch placeholder={t.common.search} bind:value={searchValue} options={searchOptions} bind:option={searchOption} />
+                <div class="mt-2 flex items-center gap-1">
+                    <Select.Root type="single" bind:value={sortBy}>
+                        <Select.Trigger size="sm" class="min-w-0" aria-label="Sort by" title="Sort by">
+                            <span class="truncate">{sortBy}</span>
+                        </Select.Trigger>
+                        <Select.Content>
+                            {#each sortOptions as o (o)}
+                                <Select.Item value={o} label={o}>{o}</Select.Item>
+                            {/each}
+                        </Select.Content>
+                    </Select.Root>
+                    <Button variant="ghost" size="icon-sm" class="mr-auto" aria-label={sortUp ? 'Ascending' : 'Descending'} title={sortUp ? 'Ascending' : 'Descending'} onclick={() => (sortUp = !sortUp)}>
+                        {#if sortUp}<ArrowUpNarrowWide class="size-4" />{:else}<ArrowDownNarrowWide class="size-4" />{/if}
+                    </Button>
+                    {@render mailTools()}
+                </div>
+            {/snippet}
+            {#snippet leading(item)}
+                {@const u = usersShown.find(u => u.id === item.id)}
+                {#if u}
+                    <UserPicture
+                        fallbackCharacters={(u.given_name?.[0] || u.email[0]) + (u.family_name?.[0] || '')}
+                        userId={u.id}
+                        pictureId={u.picture_id}
+                        size="small"
+                        disableUpload
+                    />
+                {/if}
+            {/snippet}
+            {#snippet table(viewSwitch)}
         <DataTable
+            leading={viewSwitch}
             data={usersShown}
             {columns}
             clientSide={!sspHeaders}
@@ -352,45 +444,29 @@
                 </Button>
             {/snippet}
             {#snippet toolbar()}
-                <div class="flex min-w-0 items-center gap-2 sm:basis-auto sm:flex-1 sm:flex-wrap {searchOpen ? 'basis-full' : ''}">
-                    <CollapsibleSearch class="flex-1 sm:w-72 sm:flex-none" placeholder={t.common.search} bind:value={searchValue} bind:expanded={searchOpen} />
-                    {#if searchOpen}
-                        <div class="w-28 shrink-0">
-                            <Options ariaLabel={t.common.search} options={searchOptions} bind:value={searchOption} />
-                        </div>
-                    {/if}
+                <div class={searchOpen ? 'min-w-40 max-w-72 flex-1 max-sm:max-w-none max-sm:basis-full' : ''}>
+                    <CollapsibleSearch class="w-full" placeholder={t.common.search} bind:value={searchValue} bind:expanded={searchOpen} options={searchOptions} bind:option={searchOption} />
                 </div>
                 <div class="flex items-center gap-1">
-                    <Button variant="ghost" size="icon" aria-label={ta.email.sendMail} title={ta.email.sendMail} onclick={() => emailTo([])}>
-                        <IconEnvelope width="1.3rem" />
-                    </Button>
-                    <EmailJobs />
-                    {#if session.isAdmin()}
-                        <Button variant="outline" size="sm" aria-label="Deleted users" title="Deleted users" onclick={() => (showDeleted = true)}>
-                            <UserX class="size-4" /><span class="hidden sm:inline">Deleted users</span>
-                        </Button>
-                    {/if}
-                    <ButtonAddModal bind:ref={refAddNew} level={roles.length === 0 ? 1 : 2} bind:closeModal alignRight>
-                        {#key addNonce}
-                            <UserAddNew config={userValuesConfig} onSave={onAddNew} {roles} {groups} />
-                        {/key}
-                    </ButtonAddModal>
+                    {@render mailTools(true)}
+                    {@render addUser()}
                 </div>
             {/snippet}
         </DataTable>
+            {/snippet}
+            {#snippet detail()}
+                {#if userId && userValuesConfig}
+                    {#key userId}
+                        <UserDetails {userValuesConfig} {userId} {providers} {roles} {groups} {onSave} {onDeleted} onEmail={u => emailTo([u])} />
+                    {/key}
+                {/if}
+            {/snippet}
+        </ListDetails>
     </div>
 </ContentAdmin>
 
 <DetailsSheet open={showDeleted} title="Deleted users" onClose={() => (showDeleted = false)} wide>
     {#if showDeleted}
         <DeletedUsers />
-    {/if}
-</DetailsSheet>
-
-<DetailsSheet open={!!(userId && userValuesConfig)} title={users.find((u) => u.id === userId)?.email ?? ta.nav.users} onClose={() => uid.set(undefined)} wide>
-    {#if userId && userValuesConfig}
-        {#key userId}
-            <UserDetails {userValuesConfig} {userId} {providers} {roles} {groups} {onSave} {onDeleted} />
-        {/key}
     {/if}
 </DetailsSheet>

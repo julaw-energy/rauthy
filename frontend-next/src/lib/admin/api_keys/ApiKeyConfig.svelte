@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import { formatUtcTsFromDateInput } from '$utils/helpers';
     import Button from '$lib5/button/Button.svelte';
@@ -55,6 +56,8 @@
         }
     });
 
+    const edits = editGuard(() => [doesExpire, expDate, expTime, finalizeMatrix?.()]);
+
     async function onSubmit() {
         err = '';
 
@@ -85,6 +88,7 @@
         if (res.error) {
             err = res.error.message;
         } else {
+            edits.reset();
             onSave();
             success = true;
             setTimeout(() => {
@@ -95,7 +99,7 @@
     }
 </script>
 
-<div class="grid max-w-2xl gap-4">
+<div class="grid max-w-2xl gap-4" {@attach edits.watch}>
     <LabeledValue label={ta.api_key.keyName}>
         {key.name}
     </LabeledValue>

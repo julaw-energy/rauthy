@@ -1,4 +1,9 @@
 <script lang="ts">
+    import EmptyState from '$lib/EmptyState.svelte';
+    import Modal from '$lib5/Modal.svelte';
+    import Button from '$lib5/button/Button.svelte';
+    import { useI18n } from '$state/i18n.svelte';
+    import { KeyRound, Smartphone } from '@lucide/svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import type { UserResponse } from '$api/types/user.ts';
     import { fetchDelete, fetchGet } from '$api/fetch';
@@ -19,7 +24,19 @@
         onSave: () => void;
     } = $props();
 
+    let t = useI18n();
     let ta = useI18nAdmin();
+
+    // the passkey or one-time password that waits for the confirmation
+    let target: { kind: 'passkey' | 'otp'; id: string; name: string } | undefined = $state();
+
+    async function confirmDelete() {
+        if (!target) return;
+        const { kind, id } = target;
+        target = undefined;
+        if (kind === 'passkey') await onDelete(id);
+        else await onDeleteOtp(id);
+    }
 
     let err = $state('');
     let passkeys: PasskeyResponse[] = $state([]);
@@ -92,7 +109,7 @@
         <h3 class="font-semibold">{ta.users.mfa.webauthn.title}</h3>
     {/if}
     {#if passkeys.length === 0}
-        <p class="text-muted-foreground text-sm">{ta.users.mfa.webauthn.noMfaKeys}</p>
+        <EmptyState icon={KeyRound} text={ta.users.mfa.webauthn.noMfaKeys} />
     {:else}
         <div class="text-muted-foreground grid gap-1 text-sm">
             <p>{ta.users.mfa.webauthn.mfaDelete1}</p>
@@ -101,14 +118,14 @@
 
         <div class="grid gap-2">
             {#each passkeys as passkey (passkey.name)}
-                <UserPasskey {passkey} showDelete {onDelete} />
+                <UserPasskey {passkey} showDelete onDelete={name => (target = { kind: 'passkey', id: name, name })} />
             {/each}
         </div>
     {/if}
 
     <h3 class="font-semibold">{ta.users.mfa.otp.title}</h3>
     {#if otps.length === 0}
-        <p class="text-muted-foreground text-sm">{ta.users.mfa.otp.noMfaOtps}</p>
+        <EmptyState icon={Smartphone} text={ta.users.mfa.otp.noMfaOtps} />
     {:else}
         <div class="text-muted-foreground grid gap-1 text-sm">
             <p>{ta.users.mfa.otp.mfaDelete1}</p>
@@ -117,7 +134,7 @@
 
         <div class="grid gap-2">
             {#each otps as otp (otp.id)}
-                <UserOtp {otp} showInactive={true} onDelete={onDeleteOtp} />
+                <UserOtp {otp} showInactive={true} onDelete={id => (target = { kind: 'otp', id, name: otp.name ?? '' })} />
             {/each}
         </div>
     {/if}
@@ -126,3 +143,17 @@
         <ErrorAlert {err} />
     {/if}
 </div>
+
+<Modal bind:showModal={() => !!target, v => !v && (target = undefined)} ariaLabel={t.common.delete}>
+    <h3 class="text-lg font-semibold">{t.common.delete}?</h3>
+    {#if target}
+        <p class="font-mono text-sm">{target.name}</p>
+        <p class="text-muted-foreground text-sm">
+            {@html (target.kind === 'passkey' ? ta.users.mfa.webauthn : ta.users.mfa.otp).mfaDelete2}
+        </p>
+    {/if}
+    <div class="flex flex-wrap justify-end gap-2">
+        <Button level={3} onclick={() => (target = undefined)}>{t.common.cancel}</Button>
+        <Button level={-1} onclick={confirmDelete}>{t.common.delete}</Button>
+    </div>
+</Modal>

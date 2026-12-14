@@ -1,7 +1,9 @@
 <script lang="ts">
+    import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
+    import { KeyRound } from '@lucide/svelte';
     import { fetchDelete, fetchGet } from '$api/fetch';
     import type { RowDeletion } from '$lib/components/data-table/row-deletion';
     import { useParam } from '$state/param.svelte';
@@ -18,6 +20,14 @@
     import ApiKeyDetails from '$lib5/admin/api_keys/ApiKeyDetails.svelte';
 
     let ta = useI18nAdmin();
+
+    function expiry(ts?: number) {
+        if (!ts) return 'Never expires';
+        const days = Math.floor((ts * 1000 - Date.now()) / 86_400_000);
+        if (days < 0) return 'Expired';
+        if (days === 0) return 'Expires today';
+        return `Expires in ${days} day${days === 1 ? '' : 's'}`;
+    }
 
     let refAddNew: undefined | HTMLButtonElement = $state();
     let tr = useTrigger();
@@ -73,13 +83,38 @@
     }
 </script>
 
+    {#snippet addEntry()}
+                    <ButtonAddModal bind:ref={refAddNew} level={keys.length === 0 ? 1 : 2} bind:closeModal alignRight>
+                        {#key addNonce}
+                            <ApiKeyAddNew {keys} onSave={onNewKey} />
+                        {/key}
+                    </ButtonAddModal>
+    {/snippet}
+
 <ContentAdmin>
+
     {#if err}
         <ErrorAlert {err} />
     {/if}
 
     <div id="keys" class="min-h-0" aria-label={ta.common.details}>
+        <ListDetails
+            id="api_keys"
+            items={keys.map(k => ({
+                id: k.name,
+                title: k.name,
+                subtitle: expiry(k.expires),
+                icon: KeyRound,
+                badge: k.expires && k.expires * 1000 < Date.now() ? 'expired' : undefined,
+            }))}
+            selected={key?.name}
+            onSelect={id => kid.set(id)}
+            title={key?.name ?? ''}
+            actions={addEntry}
+        >
+            {#snippet table(viewSwitch)}
         <DataTable
+            leading={viewSwitch}
             data={keys}
             {columns}
             clientSide
@@ -90,22 +125,19 @@
             onFetch={fetchApiKeys}
         >
             {#snippet toolbar()}
-                <div class="ml-auto">
-                    <ButtonAddModal bind:ref={refAddNew} level={keys.length === 0 ? 1 : 2} bind:closeModal alignRight>
-                        {#key addNonce}
-                            <ApiKeyAddNew {keys} onSave={onNewKey} />
-                        {/key}
-                    </ButtonAddModal>
+                <div class="ml-auto flex items-center gap-2">
+                    {@render addEntry()}
                 </div>
             {/snippet}
         </DataTable>
-    </div>
-</ContentAdmin>
-
-<DetailsSheet open={!!key} title={key?.name ?? ''} onClose={() => kid.set(undefined)} wide>
+            {/snippet}
+            {#snippet detail()}
     {#if key}
         {#key key.name}
             <ApiKeyDetails bind:key onSave={fetchApiKeys} />
         {/key}
     {/if}
-</DetailsSheet>
+            {/snippet}
+        </ListDetails>
+    </div>
+</ContentAdmin>

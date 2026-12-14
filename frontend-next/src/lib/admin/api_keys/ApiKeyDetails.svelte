@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { guard } from '$lib/unsaved.svelte';
     import ApiKeyConfig from './ApiKeyConfig.svelte';
     import ApiKeySecret from './ApiKeySecret.svelte';
     import Tabs from '$lib5/tabs/Tabs.svelte';
@@ -30,7 +31,7 @@
 </script>
 
 <div class="grid gap-4">
-    <Tabs {tabs} bind:selected bind:focusFirst />
+    <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
 
     {#if selected === ta.tabs.config}
         <ApiKeyConfig bind:key {onSave} />

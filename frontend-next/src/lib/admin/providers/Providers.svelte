@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
@@ -64,13 +65,36 @@
     }
 </script>
 
+    {#snippet addEntry()}
+                    <ButtonAddModal bind:ref={refAddNew} level={providers.length === 0 ? 1 : 2} bind:closeModal>
+                        <ProviderAddNew {onSave} />
+                    </ButtonAddModal>
+    {/snippet}
+
 <ContentAdmin>
+
     {#if err}
         <ErrorAlert {err} />
     {/if}
 
     <div id="federation" class="min-h-0" aria-label={ta.common.details}>
+        <ListDetails
+            id="providers"
+            items={providers.map(p => ({
+                id: p.id,
+                title: p.name,
+                subtitle: p.issuer,
+                image: `/auth/v1/providers/${p.id}/img`,
+                badge: p.enabled ? undefined : 'disabled',
+            }))}
+            selected={provider?.id}
+            onSelect={id => pid.set(id)}
+            title={provider?.name ?? ''}
+            actions={addEntry}
+        >
+            {#snippet table(viewSwitch)}
         <DataTable
+            leading={viewSwitch}
             data={providers}
             {columns}
             clientSide
@@ -80,20 +104,19 @@
             onFetch={fetchData}
         >
             {#snippet toolbar()}
-                <div class="ml-auto">
-                    <ButtonAddModal bind:ref={refAddNew} level={providers.length === 0 ? 1 : 2} bind:closeModal>
-                        <ProviderAddNew {onSave} />
-                    </ButtonAddModal>
+                <div class="ml-auto flex items-center gap-2">
+                    {@render addEntry()}
                 </div>
             {/snippet}
         </DataTable>
-    </div>
-</ContentAdmin>
-
-<DetailsSheet open={!!provider} title={provider?.name ?? ''} onClose={() => pid.set(undefined)} wide>
+            {/snippet}
+            {#snippet detail()}
     {#if provider}
         {#key provider.id}
             <ProviderDetails bind:provider onSave={fetchData} />
         {/key}
     {/if}
-</DetailsSheet>
+            {/snippet}
+        </ListDetails>
+    </div>
+</ContentAdmin>

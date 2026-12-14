@@ -153,7 +153,7 @@
     {/if}
   </div>
 
-  <div class="max-h-64 overflow-y-auto scrollbar-thin p-1">
+  <div class="max-h-64 overflow-y-auto p-1">
     {#each visibleOptions as option (option.value)}
       <label
         class="

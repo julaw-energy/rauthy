@@ -669,7 +669,7 @@
                         </Button>
                     {/snippet}
                 </Popover.Trigger>
-                <Popover.Content class="w-auto scrollbar-thin overflow-auto max-h-[400px] p-0 gap-1" align="start">
+                <Popover.Content class="w-auto overflow-auto max-h-[400px] p-0 gap-1" align="start">
                     <Calendar
                             type="single"
                             captionLayout="dropdown"

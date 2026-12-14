@@ -1,0 +1,25 @@
+/**
+ * Attachment: gives the node what is left of the window below its own top, so that only its content
+ * scrolls and what frames it (toolbar, pagination) stays in view. On very short windows it keeps
+ * `MIN_HEIGHT` and the page scrolls instead.
+ */
+const MIN_HEIGHT = 360;
+
+export function fitWindow(property: 'height' | 'max-height') {
+    return (node: HTMLElement) => {
+        const fit = () => {
+            // a sheet or dialog does not move with the page
+            const fixed = node.closest('[data-slot=sheet-content], [data-slot=dialog-content]');
+            const top = node.getBoundingClientRect().top + (fixed ? 0 : window.scrollY);
+            node.style.setProperty(property, `${Math.max(MIN_HEIGHT, window.innerHeight - top - 17)}px`);
+        };
+        // also when something above appears or goes away (a banner, an error)
+        const observer = new ResizeObserver(fit);
+        observer.observe(document.body);
+        window.addEventListener('resize', fit);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', fit);
+        };
+    };
+}

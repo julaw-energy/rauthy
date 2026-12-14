@@ -12,6 +12,7 @@
         onClose,
         ref = $bindable(),
         children,
+        class: className,
     }: {
         alignRight?: boolean;
         level?: number;
@@ -19,6 +20,7 @@
         onClose?: () => void;
         ref?: undefined | HTMLButtonElement;
         children: Snippet;
+        class?: string;
     } = $props();
 
     let ta = useI18nAdmin();
@@ -26,7 +28,7 @@
 </script>
 
 <div class:ml-auto={alignRight}>
-    <Button bind:ref {level} onclick={() => (showModal = true)}>
+    <Button bind:ref {level} class={className} onclick={() => (showModal = true)}>
         <Plus class="size-4" />
         {ta.common.addNew}
     </Button>

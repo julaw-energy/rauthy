@@ -49,7 +49,7 @@
     </div>
     <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-muted-foreground">{t.mfa.lastUsed}</span>
-        <span class="font-mono">{formatDateFromTs(passkey.last_used)}</span>
+        <span class="font-mono">{passkey.last_used ? formatDateFromTs(passkey.last_used) : t.common.never}</span>
     </div>
 
     {#if showDelete}

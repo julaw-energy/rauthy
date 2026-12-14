@@ -3,6 +3,39 @@
 What is planned for the next releases of `julaw-energy/rauthy` (branch `custom`). Released changes are in
 `CHANGELOG_CUSTOM.md`. A pushed tag is never moved: every fix goes out as the next `-custom.N`.
 
+## Next: merge upstream v0.38.3 as `v0.38.3-custom.1` (planned 2026-12-14)
+
+Upstream release: <https://github.com/sebadob/rauthy/releases/tag/v0.38.3>. No new database migrations.
+
+- **Why soon:** a `serde_json` DoS fix reachable without login (we ship 1.0.154, upstream 1.0.157), and ATProto moved
+  to upstream's own code after reachable `todo!()`s in the old crates.
+- **Trial merge (2026-12-14):** conflicts in `Cargo.lock`, `.idea/rauthy.iml`, `api/{events,fed_cm,oidc}.rs`,
+  `data/entity/{atproto,auth_providers,email_jobs,groups,user_attr,users,users_values}.rs`.
+- **Main risk:** upstream now checks SQL at compile time against `HQL_MIGRATIONS=../../migrations/hiqlite/`. Our
+  columns are in `migrations_fork/`. Find out first how the macros can see both.
+- **Also:** `just clippy` now needs `cargo +nightly`; port the register page change (several allowed e-mail domains)
+  to `frontend-next`.
+- **Before release:** unit tests, clippy, fmt, nextest on Hiqlite and Postgres, upgrade from `0.38.2-custom.1` and
+  a rollback to it.
+
+**Status 2026-12-14:** merged and committed on branch `upgrade-0.38.3`, not pushed. Unit and integration tests
+651/651 on Hiqlite and Postgres, clippy and fmt clean, SQL checked against our schema too, upgrade
+`0.38.2-custom.1` -> new -> rollback -> new on both databases. Rolling back needs a config without keys that are
+new in 0.38.3: the old image refuses unknown keys. Account page updated. Open: admin pages one at a time, then
+rebuild the image, rerun the upgrade test and release.
+
+One Hiqlite run had 3 sign-in/logout tests fail with "No valid session"; the full rerun passed. Cause not found.
+
+## Candidate: recovering from a lost passkey
+
+Not decided. Today: register a second passkey, or an admin removes the passkeys and the user sets the account up
+again. An e-mail code only works as a fallback once the passkey is removed.
+
+1. Ask users with a single passkey to add a second one; e-mail them when a passkey is added or removed.
+2. One-time recovery codes, shown once, stored hashed, only good for enrolling a new passkey.
+3. Delayed self-service recovery: verified e-mail and verified phone, a waiting period with alerts on every channel,
+   cancelled by any passkey login. Off for admins.
+
 ## Released: upgrade to upstream v0.38.0 (Hiqlite 0.17) as `v0.38.0-custom.1` (2026-12-01)
 
 Merged into `custom`, tagged and released after the tests below and a staging run of the release candidates. What is

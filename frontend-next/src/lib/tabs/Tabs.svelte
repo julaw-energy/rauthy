@@ -31,9 +31,16 @@ that is wider than the screen, and that part can not be scrolled to (the first t
 -->
 <div bind:this={ref} class="max-w-full overflow-x-auto overflow-y-hidden" style:width={width !== 'inherit' ? width : undefined}>
     <Tabs.Root bind:value={selected} class={center ? 'mx-auto w-max' : ''}>
-        <Tabs.List>
+        <!-- one look for every horizontal tab bar: a framed bar, the active tab filled with the primary color -->
+        <Tabs.List class="bg-muted/60 h-auto! gap-1 rounded-xl border p-1">
             {#each tabs as tab (tab)}
-                <Tabs.Trigger value={tab} onkeydown={(ev) => ev.code === 'ArrowDown' && onDown?.()}>{tab}</Tabs.Trigger>
+                <Tabs.Trigger
+                    value={tab}
+                    class="text-muted-foreground hover:bg-accent hover:text-foreground data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! h-8! cursor-pointer rounded-lg px-3.5 data-[state=active]:font-semibold data-[state=active]:shadow-sm"
+                    onkeydown={(ev) => ev.code === 'ArrowDown' && onDown?.()}
+                >
+                    {tab}
+                </Tabs.Trigger>
             {/each}
         </Tabs.List>
     </Tabs.Root>

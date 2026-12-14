@@ -1,4 +1,5 @@
 <script lang="ts">
+    import FormSection from '$lib/FormSection.svelte';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { fade, slide } from 'svelte/transition';
@@ -42,6 +43,7 @@
 </script>
 
 <div class="grid max-w-2xl gap-4">
+    <FormSection title="WebID">
     <p class="text-muted-foreground text-sm">{t.account.webIdDesc}</p>
 
     <p class="text-sm break-all">
@@ -50,10 +52,12 @@
         </A>
     </p>
 
-    <Switch ariaLabel="E-Mail" bind:checked={webIdData.expose_email} {labelWidth}>
-        E-Mail
+    <Switch ariaLabel={t.common.email} bind:checked={webIdData.expose_email} {labelWidth}>
+        {t.common.email}
     </Switch>
+    </FormSection>
 
+    <FormSection title="FOAF">
     <Switch ariaLabel={t.account.webIdExpertMode} bind:checked={expertMode} {labelWidth}>
         {t.account.webIdExpertMode}
     </Switch>
@@ -64,6 +68,7 @@
             <InputArea placeholder="FOAF" rows={12} fontMono bind:value={webIdData.custom_triples} />
         </div>
     {/if}
+    </FormSection>
 
     <div class="flex items-center gap-3">
         <Button onclick={onSubmit}>

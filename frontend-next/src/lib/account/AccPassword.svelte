@@ -1,4 +1,5 @@
 <script lang="ts">
+    import FormSection from '$lib/FormSection.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { fade } from 'svelte/transition';
     import AccModPwd from '$lib5/account/AccModPwd.svelte';
@@ -178,7 +179,7 @@
     }
 </script>
 
-<div class="grid max-w-xl gap-6">
+<div class="grid gap-4">
     {#if mfaPurpose}
         <WebauthnRequest
             purpose={mfaPurpose}
@@ -188,7 +189,7 @@
     {/if}
 
     {#if accType === 'federated'}
-        <div class="grid gap-2">
+        <FormSection title={t.account.passwordReset}>
             <p class="text-sm">{t.account.federatedConvertPassword1}</p>
             <p class="font-semibold">{authProvider?.name || 'UNKNOWN'}</p>
             <p class="text-muted-foreground text-sm">{t.account.federatedConvertPassword2}</p>
@@ -201,24 +202,26 @@
                     </Button>
                 </div>
             {/if}
-        </div>
+        </FormSection>
     {/if}
 
     {#if (accType === 'passkey' || accType === 'federated_passkey') && !convertAccount}
-        <div class="text-muted-foreground grid gap-2 text-sm">
-            <p>{t.account.accTypePasskeyText1}</p>
-            <p>{t.account.accTypePasskeyText2}</p>
-            <p>{t.account.accTypePasskeyText3}</p>
-        </div>
-        <div>
-            <Button level={2} onclick={() => (convertAccount = true)}>
-                {t.account.convertAccount}
-            </Button>
-        </div>
+        <FormSection title={t.account.convertAccount}>
+            <div class="text-muted-foreground grid gap-2 text-sm">
+                <p>{t.account.accTypePasskeyText1}</p>
+                <p>{t.account.accTypePasskeyText2}</p>
+                <p>{t.account.accTypePasskeyText3}</p>
+            </div>
+            <div>
+                <Button level={2} onclick={() => (convertAccount = true)}>
+                    {t.account.convertAccount}
+                </Button>
+            </div>
+        </FormSection>
     {/if}
 
     {#if accType === 'password' || accType === 'federated_password' || convertAccount}
-        <div class="grid gap-4">
+        <FormSection title={convertAccount ? t.account.convertAccount : t.account.changePassword}>
             <AccModPwd
                 bind:passwords
                 bind:isValid={isPwdValid}
@@ -240,18 +243,17 @@
                     </Button>
                 {/if}
             </div>
-        </div>
+        </FormSection>
 
         {#if !convertAccount && canConvertToPasskey}
-            <div class="grid gap-2 rounded-xl border p-4">
-                <h3 class="font-semibold">{t.account.convertAccount}</h3>
+            <FormSection title={t.account.convertAccount}>
                 <p class="text-muted-foreground text-sm">{t.account.convertAccountP1}</p>
                 <div>
                     <Button level={2} onclick={convertToPasskeyOnly}>
                         {t.account.convertAccount}
                     </Button>
                 </div>
-            </div>
+            </FormSection>
         {/if}
     {/if}
 </div>

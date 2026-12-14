@@ -70,16 +70,15 @@
 
     let selected = $state(t.account.navInfo);
     let tabsWide = $derived.by(() => {
-        let tabs = [];
+        // upstream's order and names
+        let tabs = [t.account.navEdit, t.common.password, t.account.navMfa, t.account.devices];
         if (pamUser) {
             tabs.push('PAM');
         }
-
-        tabs = [...tabs, t.account.navMfa, t.account.devices, t.account.connectedApps, t.account.navEdit, t.common.password];
         if (!!webIdData) {
             tabs.push('WebID');
         }
-        tabs.push(t.account.other);
+        tabs.push(t.account.privacy.privacy, (t.account.attributes ?? t.account.other));
 
         return tabs;
     });
@@ -89,14 +88,15 @@
 
     onMount(() => {
         fetchPamUser();
-
-        if (useParam('v').get() === 'devices') {
-            selected = t.account.devices;
-        }
     });
 
+    // `?v=devices` is where a user lands after approving a device
+    const view = useParam('v');
+
     $effect(() => {
-        if (viewModePhone || viewModeWideCompact) {
+        if (view.get() === 'devices') {
+            selected = t.account.devices;
+        } else if (viewModePhone || viewModeWideCompact) {
             selected = t.account.navInfo;
         } else if (pamUser) {
             selected = 'PAM';
@@ -106,7 +106,7 @@
     });
 
     $effect(() => {
-        if (!config) {
+        if (!config || view.get() === 'devices') {
             return;
         }
 
@@ -174,10 +174,13 @@
         {#if webIdData}
             <AccWebId bind:webIdData />
         {/if}
-    {:else if selected === t.account.other}
+    {:else if selected === (t.account.attributes ?? t.account.other)}
         <AccOther {user} />
-    {:else if selected === t.account.connectedApps}
-        <UserClients userId={user.id} loginState="account" />
+    {:else if selected === t.account.privacy.privacy}
+        <div class="grid gap-3">
+            <h3 class="text-lg font-semibold">{t.account.privacy.connectedApps}</h3>
+            <UserClients userId={user.id} loginState="account" />
+        </div>
     {:else if selected === t.account.devices}
         {#if phone}
             <Devices userId={user.id} />

@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { Tags } from '@lucide/svelte';
+    import EmptyState from '$lib/EmptyState.svelte';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { fade } from 'svelte/transition';
@@ -34,6 +36,8 @@
     let saved = $state(0);
 
     let attrs: UserEditableAttrResponse[] = $state([]);
+    // the empty message must not flash before the answer is there
+    let loaded = $state(false);
 
     onMount(() => {
         fetchAttrs();
@@ -51,6 +55,7 @@
         } else {
             err = res.error?.message || 'Error fetching User Attributes';
         }
+        loaded = true;
     }
 
     async function onSubmit() {
@@ -105,7 +110,9 @@
             </Button>
             <Msg {success} {err} />
         </div>
-    {:else}
-        <p class="text-muted-foreground text-sm">-</p>
+    {:else if err}
+        <Msg {err} />
+    {:else if loaded}
+        <EmptyState icon={Tags} text={t.account.noEditableAttributes ?? 'No editable attributes.'} />
     {/if}
 </div>

@@ -74,9 +74,9 @@ def api(method, path, body=None):
         return e.code, e.read().decode(errors="replace")[:300]
 
 
-def config_for(tmp: Path) -> Path:
+def config_for(tmp: Path, source: Path) -> Path:
     """The test config without keys an older build does not know (it refuses unknown keys)."""
-    src = (REPO / "config-test.toml").read_text().splitlines()
+    src = source.read_text().splitlines()
     out = [ln for ln in src if not ln.strip().startswith("internal_hosts")]
     p = tmp / "config.toml"
     p.write_text("\n".join(out) + "\n")
@@ -225,6 +225,8 @@ def main():
     ap.add_argument("--images", nargs="*", default=DEFAULT_CHAIN)
     ap.add_argument("--candidate", default=DEFAULT_CANDIDATE)
     ap.add_argument("--keep", action="store_true", help="keep the data directory")
+    ap.add_argument("--config", type=Path, default=REPO / "config-test.toml",
+                    help="config for every image; for a rollback test use the oldest release's own")
     args = ap.parse_args()
     # the candidate runs twice: the second start proves that what the first one did is stable
     chain = list(args.images) + [args.candidate, args.candidate]
@@ -232,7 +234,7 @@ def main():
     tmp = Path(tempfile.mkdtemp(prefix="rauthy-chain-"))
     data = tmp / "data"
     data.mkdir()
-    conf = config_for(tmp)
+    conf = config_for(tmp, args.config)
     results = []
     try:
         if args.db == "postgres":

@@ -10,6 +10,7 @@
     import LabeledValue from '$lib5/LabeledValue.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { fetchDelete, fetchPut } from '$api/fetch';
+    import Modal from '$lib5/Modal.svelte';
 
     let {
         device = $bindable(),
@@ -22,6 +23,9 @@
     let t = useI18n();
 
     let name = $state(untrack(() => device.name));
+    let showRevoke = $state(false);
+    let busy = $state(false);
+    let error = $state('');
 
     async function onSaveName() {
         let payload: DeviceRequest = {
@@ -41,11 +45,15 @@
         let payload: DeviceRequest = {
             device_id: device.id,
         };
+        busy = true;
+        error = '';
         let res = await fetchDelete(`/auth/v1/users/${userId}/devices`, payload);
+        busy = false;
         if (!res.error) {
             device.refresh_exp = undefined;
+            showRevoke = false;
         } else {
-            console.error(res.error);
+            error = res.error.message;
         }
     }
 </script>
@@ -94,8 +102,16 @@
                         <LabeledValue label={t.account.accessRenew}>
                             {formatDateFromTs(device.refresh_exp)}
                             {#snippet button()}
-                                <Button ariaLabel={t.common.delete} invisible level={-3} onclick={onRevokeRefresh}>
-                                    <span title={t.common.delete}>
+                                <Button
+                                    ariaLabel={t.account.accessRenewDelete}
+                                    invisible
+                                    level={-3}
+                                    onclick={() => {
+                                        error = '';
+                                        showRevoke = true;
+                                    }}
+                                >
+                                    <span title={t.account.accessRenewDelete}>
                                         <IconStop width="1.2rem" />
                                     </span>
                                 </Button>
@@ -111,3 +127,15 @@
         {/snippet}
     </Expandable>
 </div>
+
+<Modal bind:showModal={showRevoke} ariaLabel={t.account.accessRenewDelete}>
+    <h3 class="text-lg font-semibold">{t.account.accessRenewDelete}?</h3>
+    <p class="font-mono text-sm">{device.name}</p>
+    {#if error}
+        <p class="text-destructive text-sm" role="alert">{error}</p>
+    {/if}
+    <div class="flex flex-wrap justify-end gap-2">
+        <Button level={3} onclick={() => (showRevoke = false)}>{t.common.cancel}</Button>
+        <Button level={-1} isLoading={busy} onclick={onRevokeRefresh}>{t.common.delete}</Button>
+    </div>
+</Modal>

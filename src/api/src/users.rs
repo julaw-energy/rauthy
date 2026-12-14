@@ -1156,7 +1156,10 @@ pub async fn delete_user_picture(
     Ok(HttpResponse::Ok().finish())
 }
 
-/// GET all clients this user has received tokens for, with the time of the last access
+/// GET all clients this user has received tokens for, with the time of the last access.
+///
+/// The built-in `rauthy` client is left out: it is the sign-in of the account and admin pages
+/// themselves, not an app the user has connected.
 #[utoipa::path(
     get,
     path = "/users/{id}/clients",
@@ -1178,6 +1181,8 @@ pub async fn get_user_clients(
     let resp = UserClient::find_for_user(&user_id)
         .await?
         .into_iter()
+        // filtered here only, FedCM needs the full list
+        .filter(|c| c.client_id != "rauthy")
         .map(|c| UserClientResponse {
             client_id: c.client_id,
             client_name: c.client_name,

@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { KeyRound, Smartphone } from '@lucide/svelte';
+    import EmptyState from '$lib/EmptyState.svelte';
+    import { I18nEn } from '$i18n/common/en';
     import Button from '$lib5/button/Button.svelte';
     import { onMount, untrack } from 'svelte';
     import Input from '$lib5/form/Input.svelte';
@@ -549,15 +552,33 @@
                 </Form>
             </div>
         {:else}
-            <div>
+            <div class="flex flex-wrap items-center gap-2">
                 <Button
                     level={passkeys.length <= 1 ? 1 : 2}
                     onclick={() => onRegisterPasskeyClick('passkey')}
                 >
                     {t.mfa.webauthn.registerNew}
                 </Button>
+                {#if passkeys.length > 0}
+                    <Button
+                        level={2}
+                        onclick={() => {
+                            mfaPurpose = 'Test';
+                            mfaKind = 'webauthn';
+                        }}
+                    >
+                        {t.mfa.testPasskey ?? t.mfa.test}
+                    </Button>
+                    {#if testSuccess}
+                        <IconCheck width="1.4rem" />
+                    {/if}
+                {/if}
             </div>
         {/if}
+    {/if}
+
+    {#if passkeys.length === 0 && !showPasskeyInput}
+        <EmptyState icon={KeyRound} text={t.mfa.webauthn.empty ?? I18nEn.mfa.webauthn.empty ?? ''} />
     {/if}
 
     {#if passkeys.length === 1}
@@ -575,26 +596,13 @@
             <UserPasskey {passkey} {showDelete} onDelete={handleDeletePasskey} />
         {/each}
     </div>
-    {#if passkeys.length > 0}
-        <div class="flex items-center gap-3">
-            <Button
-                onclick={() => {
-                    mfaPurpose = 'Test';
-                    mfaKind = 'webauthn';
-                }}
-            >
-                {t.mfa.test}
-            </Button>
-
-            {#if testSuccess}
-                <IconCheck width="1.4rem" />
-            {/if}
-        </div>
-    {/if}
-
     {#if isOtpEnabled}
         <div class="grid gap-3 border-t pt-5">
             <h3 class="text-lg font-semibold">{t.mfa.otp.title}</h3>
+
+            {#if !hasOtp && !(mfaModToken && showOtpInput)}
+                <EmptyState icon={Smartphone} text={t.mfa.otp.empty ?? I18nEn.mfa.otp.empty ?? ''} />
+            {/if}
 
             {#if mfaPurpose && mfaKind == 'otp'}
                 <OtpRequest

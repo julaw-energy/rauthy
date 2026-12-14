@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { ShieldCheck } from '@lucide/svelte';
+    import Modal from '$lib5/Modal.svelte';
+    import EmptyState from '$lib/EmptyState.svelte';
     import { useI18n } from '$state/i18n.svelte.js';
     import { fetchDelete, fetchGet } from '$api/fetch';
     import type { UserConsentDeleteResponse, UserConsentResponse } from '$api/types/user';
@@ -39,6 +42,7 @@
     let revoking = $state(false);
     // `client_id` + resource of the consent that waits for the second click
     let confirming = $state('');
+    let showRevokeAll = $state(false);
 
     $effect(() => {
         load(userId);
@@ -58,7 +62,8 @@
     async function loadConsents(id: string) {
         let res = await fetchGet<UserConsentResponse[]>(`/auth/v1/users/${id}/consents`);
         if (res.body) {
-            consents = res.body;
+            // `rauthy` is this page's own sign-in, not a connected app (the API leaves it out too)
+            consents = res.body.filter(c => c.client_id !== 'rauthy');
         } else {
             // the list is a bonus, the page works without it
             consents = [];
@@ -100,6 +105,22 @@
         revoking = false;
     }
 
+    async function revokeAll() {
+        revoking = true;
+        err = '';
+        let res = await fetchDelete(`/auth/v1/users/${userId}/consents/all`);
+        if (res.error) {
+            err = res.error.message;
+        } else if (loginState) {
+            redirectToLogin(loginState);
+            return;
+        } else {
+            showRevokeAll = false;
+            await loadConsents(userId);
+        }
+        revoking = false;
+    }
+
     function fmt(ts: number) {
         let d = new Date(ts * 1000);
         let p = (n: number) => String(n).padStart(2, '0');
@@ -124,6 +145,10 @@
                     <span>{t.account.privacy.updated}</span>
                     <span class="text-foreground">{fmt(c.updated)}</span>
                 {/if}
+                {#if c.user_agent}
+                    <span>{t.account.privacy.userAgent}</span>
+                    <span class="text-foreground break-all">{c.user_agent}</span>
+                {/if}
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <Button level={-2} isLoading={revoking} onclick={() => revoke(c)}>
@@ -142,7 +167,14 @@
 {/snippet}
 
 <div class="grid max-w-3xl gap-3">
-    <p class="text-muted-foreground text-sm">{t.account.connectedAppsDesc}</p>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-muted-foreground text-sm">{t.account.connectedAppsDesc}</p>
+        {#if consents.length > 0}
+            <Button level={-2} onclick={() => ((err = ''), (showRevokeAll = true))}>
+                {t.account.privacy.revokeAll}
+            </Button>
+        {/if}
+    </div>
 
     {#each clients as c (c.client_id)}
         <div class="grid gap-2 rounded-xl border p-3 text-sm">
@@ -168,7 +200,7 @@
         </div>
     {:else}
         {#if loaded && orphanConsents.length === 0}
-            <p class="text-muted-foreground text-sm">—</p>
+            <EmptyState icon={ShieldCheck} text={t.account.privacy.noConnectedApps} />
         {/if}
     {/each}
 
@@ -181,3 +213,14 @@
 
     <ErrorAlert {err} />
 </div>
+
+<Modal bind:showModal={showRevokeAll} ariaLabel={t.account.privacy.revokeAll}>
+    <h3 class="text-lg font-semibold">{t.account.privacy.revokeAll}?</h3>
+    <p class="text-muted-foreground text-sm">{t.account.privacy.revokeAllDesc}</p>
+    <p class="text-destructive text-sm">{sessionsWarning}</p>
+    <ErrorAlert {err} />
+    <div class="flex flex-wrap justify-end gap-2">
+        <Button level={3} onclick={() => (showRevokeAll = false)}>{t.common.cancel}</Button>
+        <Button level={-1} isLoading={revoking} onclick={revokeAll}>{t.account.privacy.revokeAll}</Button>
+    </div>
+</Modal>

@@ -206,13 +206,15 @@ class Hql:
 
     def rows(self, sql):
         out = []
+        def val(v):
+            # {"Text": ..}, {"Integer": ..}, {"Blob": [..]}; SQL NULL comes as the bare string "Null"
+            return None if v == "Null" else (list(v.values())[0] if isinstance(v, dict) else v)
+
         for r in self.q(sql):
-            d = {}
-            for c in r["columns"]:
-                v = c["value"]
-                # {"Text": ..}, {"Integer": ..}, {"Blob": [..]}; SQL NULL comes as the bare string "Null"
-                d[c["name"]] = None if v == "Null" else (list(v.values())[0] if isinstance(v, dict) else v)
-            out.append(d)
+            if "columns" in r:  # Hiqlite 0.17.0: [{"columns": [{"name": .., "value": ..}]}]
+                out.append({c["name"]: val(c["value"]) for c in r["columns"]})
+            else:  # newer Hiqlite (0.38.2 and up): [{"column name": value}]
+                out.append({k: val(v) for k, v in r.items()})
         return out
 
 

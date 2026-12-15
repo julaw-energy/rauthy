@@ -16,7 +16,7 @@
     import IconKey from '$icons/IconKey.svelte';
     import IconCloud from '$icons/IconCloud.svelte';
     import IconWrenchScrew from '$icons/IconWrenchScrew.svelte';
-    import IconBookOpen from '$icons/IconBookOpen.svelte';
+    import IconInfo from '$icons/IconInfo.svelte';
     import IconCheckBadge from '$icons/IconCheckBadge.svelte';
     import IconCommandLine from '$icons/IconCommandLine.svelte';
     import IconCircleStack from '$icons/IconCircleStack.svelte';
@@ -115,7 +115,7 @@
                         </NavLink>
                         <NavLink {params} route="/kv">
                             {#snippet icon(width: string)}<IconCircleStack {width} />{/snippet}
-                            KV Store
+                            {ta.nav.kvStore}
                         </NavLink>
                         <NavLink {params} route="/config/policy" highlightIncludes="/config/">
                             {#snippet icon(width: string)}<IconWrenchScrew {width} />{/snippet}
@@ -124,8 +124,8 @@
                     {/if}
 
                     <NavLink {params} route="/docs">
-                        {#snippet icon(width: string)}<IconBookOpen {width} />{/snippet}
-                        {ta.nav.docs}
+                        {#snippet icon(width: string)}<IconInfo {width} />{/snippet}
+                        {ta.common.about}
                     </NavLink>
                 </Sidebar.Menu>
             </Sidebar.GroupContent>

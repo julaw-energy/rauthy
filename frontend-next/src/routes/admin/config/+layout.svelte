@@ -36,7 +36,7 @@
         <NavLinkSub href="/auth/v1/admin/config/channels">Channels</NavLinkSub>
         <NavLinkSub href="/auth/v1/admin/config/templates">Message templates</NavLinkSub>
         <NavLinkSub href="/auth/v1/admin/config/encryption">{ta.docs.encryption}</NavLinkSub>
-        <NavLinkSub href="/auth/v1/admin/config/backups">Backups</NavLinkSub>
+        <NavLinkSub href="/auth/v1/admin/config/backups">{ta.backup.title ?? 'Backups'}</NavLinkSub>
         <NavLinkSub href="/auth/v1/admin/config/tos">{ta.tos.tos}</NavLinkSub>
         <NavLinkSub href="/auth/v1/admin/config/static">Static settings</NavLinkSub>
     </NavSub>

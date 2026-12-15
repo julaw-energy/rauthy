@@ -165,11 +165,15 @@
         providers: 'providers',
         config: 'config',
         docs: 'docs',
+        kv: 'kvStore',
     };
     let section = $derived(page.url.pathname.split('/')[4] ?? 'users');
     // sections without a translated nav label
-    const fixedTitles: Record<string, string> = { kv: 'KV Store', pam: 'PAM' };
-    let title = $derived(fixedTitles[section] ?? (ta.nav as Record<string, string>)[titles[section] ?? section] ?? section);
+    const fixedTitles: Record<string, string> = { pam: 'PAM' };
+    // upstream calls the docs page "About"
+    let title = $derived(
+        section === 'docs' ? ta.common.about : (fixedTitles[section] ?? (ta.nav as Record<string, string>)[titles[section] ?? section] ?? section),
+    );
 </script>
 
 <svelte:window bind:innerWidth onfocus={onVisible} />

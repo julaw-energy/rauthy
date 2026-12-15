@@ -7,6 +7,7 @@
     import { initI18n, useI18n } from '$state/i18n.svelte';
     import { brand, brandI18n, initBranding } from '$lib5/appName.svelte';
     import themeInit from '$lib/themeInit.js?url';
+    import TitleTooltips from '$lib5/TitleTooltips.svelte';
 
     initLang();
     initI18n();
@@ -36,6 +37,7 @@
     <script src={themeInit}></script>
 </svelte:head>
 <Toaster />
+<TitleTooltips />
 
 <noscript>
     <h2>You need to enable JavaScript</h2>

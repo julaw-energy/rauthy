@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
     import { fetchDelete, fetchGet } from '$api/fetch';
@@ -30,7 +31,7 @@
     onMount(load);
 
     // `deleted_at` is in seconds
-    const when = (s: number) => new Date(s * 1000).toLocaleString();
+    const when = (s: number) => formatDateFromTs(s);
     const name = (u: AuditUserResponse) => [u.given_name, u.family_name].filter(Boolean).join(' ');
 </script>
 

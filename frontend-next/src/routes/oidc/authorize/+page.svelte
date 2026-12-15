@@ -1,6 +1,7 @@
 <script lang="ts">
 
-    import { formatDateFromTs, normalizeClientUri, saveCsrfToken } from '$utils/helpers.ts';
+    import { normalizeClientUri, saveCsrfToken } from '$utils/helpers.ts';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import Button from '$lib5/button/Button.svelte';
     import WebauthnRequest from '$lib5/WebauthnRequest.svelte';
     import Input from '$lib5/form/Input.svelte';

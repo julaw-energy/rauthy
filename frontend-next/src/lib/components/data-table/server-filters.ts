@@ -1,3 +1,4 @@
+import {formatIsoDate} from "$lib5/dateFormat.svelte";
 import {getContext, setContext} from "svelte";
 import {getLocalTimeZone} from "@internationalized/date";
 import type {FilterValue} from "@/types/tanstack-table";
@@ -30,7 +31,7 @@ export function describeFilter(filter: FilterValue): string {
             return `${filter.operator} ${filter.value}`;
         case "date":
         case "date-time": {
-            const fmt = (v: {toDate: (tz: string) => Date}) => v.toDate(getLocalTimeZone()).toLocaleDateString();
+            const fmt = (v: {toDate: (tz: string) => Date}) => (() => { const d = v.toDate(getLocalTimeZone()); return formatIsoDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); })();
             return `${filter.from ? fmt(filter.from) : "…"} – ${filter.to ? fmt(filter.to) : "…"}`;
         }
         case "boolean":

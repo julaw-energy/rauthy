@@ -1,7 +1,8 @@
 <script lang="ts">
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import CheckIcon from '$lib5/CheckIcon.svelte';
-    import { buildWebIdUri, formatDateFromTs, saveProviderToken } from '$utils/helpers';
+    import { buildWebIdUri, saveProviderToken } from '$utils/helpers';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import Button from '$lib5/button/Button.svelte';
     import Modal from '$lib5/Modal.svelte';
     import { PKCE_VERIFIER_UPSTREAM, TPL_IS_OTP_ENABLED } from '$utils/constants';

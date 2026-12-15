@@ -1,6 +1,6 @@
 <script lang="ts">
     import FormSection from '$lib/FormSection.svelte';
-    import { trackUnsaved } from '$lib/unsaved.svelte';
+    import { touchGuard, trackUnsaved } from '$lib/unsaved.svelte';
     import InputGender from '$lib5/form/InputGender.svelte';
     import { tzAfterCountryChange, resolveCountry } from '$lib5/countries';
     import type { CountryCode } from 'libphonenumber-js/min';
@@ -8,7 +8,7 @@
     import InputPhone from '$lib5/form/InputPhone.svelte';
     import ContactVerify from '$lib5/form/ContactVerify.svelte';
     import Msg from '$lib5/Msg.svelte';
-    import { formatDateFromTs } from '$utils/helpers.js';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { untrack } from 'svelte';
     import CheckIcon from '$lib5/CheckIcon.svelte';
@@ -188,7 +188,10 @@
         );
     });
 
-    trackUnsaved(() => isUnsaved);
+    // only what the user touched counts: the form fills and normalises its own fields while it loads
+    const touch = touchGuard();
+    let edited = $derived(touch.touched && isUnsaved);
+    trackUnsaved(() => edited);
 
     let isOtpEnabled = $state(false);
     let hasOtp = $state(false);
@@ -442,6 +445,7 @@
         let res = await fetchPatch<UserResponse>(form.action, payload);
         if (res.body) {
             success = true;
+            touch.reset();
             user = res.body;
             onSave();
 
@@ -467,7 +471,7 @@
 
 <Template id={TPL_IS_OTP_ENABLED} bind:value={isOtpEnabled} />
 
-<div class="rounded-xl border p-4 transition-colors {isUnsaved ? 'border-primary/70' : ''}">
+<div {@attach touch.watch} class="rounded-xl border p-4 transition-colors {edited ? 'border-primary/70' : ''}">
     {#if user}
         <Form action={`/auth/v1/users/${user.id}`} {onSubmit}>
             <div class="grid gap-4 md:grid-cols-2">

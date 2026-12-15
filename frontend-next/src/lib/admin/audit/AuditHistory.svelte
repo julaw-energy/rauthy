@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { fetchGet } from '$api/fetch';
     import type { AuditEntry, AuditSummary } from '$api/types/events';
@@ -47,7 +48,7 @@
         load(false);
     });
 
-    const when = (ms?: number | null) => (ms ? new Date(ms).toLocaleString() : '');
+    const when = (ms?: number | null) => (ms ? formatDateFromTs(ms / 1000) : '');
     const who = (id?: string | null, label?: string | null) => label || id || '';
     const actor = (e: AuditEntry) => who(e.actor, e.actor_label);
     const WHAT: Record<string, string> = {

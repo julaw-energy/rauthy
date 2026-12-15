@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatDateFromTs } from '$utils/helpers';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import type { OtpResponse } from '$api/types/otp';

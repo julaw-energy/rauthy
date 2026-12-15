@@ -50,3 +50,17 @@ export function formatIsoDate(iso?: string | null, f: DateFormat = dateFormat.fo
             return `${d} ${MONTHS[Number(mo) - 1]} ${y}`;
     }
 }
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * Unix timestamp (seconds) -> local date and time, the date in the chosen display format.
+ * Replaces `formatDateFromTs` of `$utils/helpers`, which always shows `yyyy/mm/dd`.
+ * `fmtIso` gives `yyyy-mm-ddThh:mm:ss` like the original.
+ */
+export function formatDateFromTs(ts: number, fmtIso?: boolean): string {
+    const d = new Date(ts * 1000);
+    const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const time = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    return fmtIso ? `${iso}T${time}` : `${formatIsoDate(iso)} ${time}`;
+}

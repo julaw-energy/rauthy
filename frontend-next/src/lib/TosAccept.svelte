@@ -9,7 +9,7 @@
     import { useI18n } from '$state/i18n.svelte';
     import { fetchPost, type IResponse } from '$api/fetch';
     import { onMount } from 'svelte';
-    import { formatDateFromTs } from '$utils/helpers';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import type { LoginResponse } from '$api/types/authorize';
     import MarkdownRenderer from '$lib/text_edit/md/MarkdownRenderer.svelte';
 

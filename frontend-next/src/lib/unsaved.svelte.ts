@@ -56,3 +56,25 @@ export function editGuard(snapshot: () => unknown) {
         },
     };
 }
+
+/**
+ * For a form that compares its fields with the saved values itself: counts as edited only after the
+ * user clicked, typed or pasted inside it. A field that is filled or reformatted by the form
+ * (loading, defaults, a phone number normalised by its input) is then never taken for an edit.
+ * Put `{@attach touch.watch}` around the form and call `touch.reset()` after a successful save.
+ */
+export function touchGuard() {
+    let touched = $state(false);
+    return {
+        watch(node: HTMLElement) {
+            const on = () => (touched = true);
+            const events = ['pointerdown', 'keydown', 'paste'];
+            events.forEach(e => node.addEventListener(e, on, true));
+            return () => events.forEach(e => node.removeEventListener(e, on, true));
+        },
+        reset: () => (touched = false),
+        get touched() {
+            return touched;
+        },
+    };
+}

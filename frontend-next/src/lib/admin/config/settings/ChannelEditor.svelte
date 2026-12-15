@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import { brand } from '$lib5/appName.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { toast } from 'svelte-sonner';
@@ -292,7 +293,7 @@
                 <Badge variant="outline">Disabled</Badge>
             {:else if channel.expires}
                 <Badge variant="outline">
-                    Closes {new Date(channel.expires * 1000).toLocaleString()}
+                    Closes {formatDateFromTs(channel.expires)}
                 </Badge>
             {:else if channel.from_db}
                 <Badge variant="secondary">Stored in the database</Badge>

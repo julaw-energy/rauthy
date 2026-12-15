@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { DeviceRequest, DeviceResponse } from '$api/types/device.ts';
-    import { formatDateFromTs } from '$utils/helpers';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import IconStop from '$icons/IconStop.svelte';
     import Input from '$lib5/form/Input.svelte';
     import { useI18n } from '$state/i18n.svelte';

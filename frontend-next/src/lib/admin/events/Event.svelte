@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { eventColor, formatDateFromTs } from '$utils/helpers';
+    import { eventColor } from '$utils/helpers';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import type { EventResponse } from '$api/types/events.ts';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { useI18n } from '$state/i18n.svelte';

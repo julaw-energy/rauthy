@@ -5,7 +5,7 @@
     import Modal from '$lib/Modal.svelte';
     import type { EmailJobResponse } from '$api/types/email';
     import { fetchGet, fetchPost } from '$api/fetch';
-    import { formatDateFromTs } from '$utils/helpers';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import IconClock from '$icons/IconClock.svelte';
     import Expandable from '$lib/Expandable.svelte';
     import IconCheck from '$icons/IconCheck.svelte';

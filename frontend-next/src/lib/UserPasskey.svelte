@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { PasskeyResponse } from '$api/types/webauthn.ts';
-    import { formatDateFromTs } from '$utils/helpers';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import IconFingerprint from '$icons/IconFingerprint.svelte';
     import Tooltip from '$lib5/Tooltip.svelte';
     import Button from '$lib5/button/Button.svelte';

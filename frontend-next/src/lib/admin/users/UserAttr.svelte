@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { trackUnsaved } from '$lib/unsaved.svelte';
+    import { touchGuard, trackUnsaved } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import { onMount } from 'svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -81,7 +81,9 @@
         });
     });
 
+    const touch = touchGuard();
     trackUnsaved(() =>
+        touch.touched &&
         attrsCombined.some(a => a.value !== attrToText(a.typ, attrsUser.find(au => au.key === a.name)?.value)),
     );
 
@@ -135,6 +137,7 @@
             err = res.error.message;
         } else {
             success = true;
+            touch.reset();
             saved++;
             // the saved values are the new starting point for the unsaved check
             await fetchUserAttr();
@@ -147,7 +150,7 @@
     }
 </script>
 
-<div class="grid max-w-xl gap-4">
+<div {@attach touch.watch} class="grid max-w-xl gap-4">
     {#if attrsCombined.length === 0}
         <p class="text-muted-foreground text-sm">{ta.common.noEntries}</p>
     {:else}

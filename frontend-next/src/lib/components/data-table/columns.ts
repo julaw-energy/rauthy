@@ -1,7 +1,7 @@
 // Small column builders so every Rauthy list page declares its columns in a few lines.
 import { renderComponent, type RowData } from '@tanstack/svelte-table';
 import type { Component } from 'svelte';
-import { formatDateFromTs } from '$utils/helpers';
+import { formatDateFromTs } from '$lib5/dateFormat.svelte';
 import type { FeaturedColumnDef } from './data-table-features';
 
 type Opts<T extends RowData> = Partial<FeaturedColumnDef<T>>;

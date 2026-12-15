@@ -33,8 +33,8 @@
     });
 </script>
 
-<div class="flex items-start gap-2">
-    <div class="min-w-0 flex-1">
+<div class="flex flex-wrap items-start gap-2">
+    <div class="min-w-[16rem] flex-1">
         <Tabs {tabs} bind:selected bind:focusFirst />
     </div>
     <AttrDelete {attr} {onSave} />

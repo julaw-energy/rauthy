@@ -163,8 +163,8 @@
     {#if selected}
         {#key selected.name}
             <div class="grid gap-4">
-                <div class="flex items-start gap-2">
-                    <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-start gap-2">
+                    <div class="min-w-[16rem] flex-1">
                         <Tabs tabs={ta.kv.tabs.slice(0, 3)} bind:selected={tab} />
                     </div>
                     <KVDelete {ns} {onDelete} />

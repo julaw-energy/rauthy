@@ -31,8 +31,8 @@
 </script>
 
 <div class="grid gap-4">
-    <div class="flex items-start gap-2">
-        <div class="min-w-0 flex-1">
+    <div class="flex flex-wrap items-start gap-2">
+        <div class="min-w-[16rem] flex-1">
             <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
         </div>
         <ApiKeyDelete {key} {onSave} />

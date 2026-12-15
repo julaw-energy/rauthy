@@ -62,14 +62,14 @@
     </Button>
 {/if}
 
-<Modal bind:showModal ariaLabel={title}>
-    <h3 class="text-lg font-semibold">{title}</h3>
+<Modal bind:showModal ariaLabel={title} class="max-w-[calc(100vw-3rem)] sm:max-w-md">
+    <h3 class="pr-6 text-base leading-snug font-semibold sm:text-lg">{title}</h3>
     {#if message}
         <p class="text-muted-foreground text-sm">{message}</p>
     {/if}
     {@render children?.()}
     <ErrorAlert {err} />
-    <div class="flex flex-wrap justify-end gap-2">
+    <div class="flex justify-end gap-2">
         <Button level={3} onclick={() => (showModal = false)}>{t.common.cancel}</Button>
         <Button level={-1} isLoading={busy} isDisabled={confirmDisabled} onclick={onSubmit}>{t.common.delete}</Button>
     </div>

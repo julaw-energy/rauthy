@@ -265,6 +265,28 @@
 	}
 }
 
+/* the scrollbar of a tab bar: very thin, and only visible while the bar is hovered or focused by keyboard */
+.tabs-scroll::-webkit-scrollbar {
+	height: 3px;
+}
+.tabs-scroll::-webkit-scrollbar-thumb {
+	background: transparent;
+}
+.tabs-scroll:hover::-webkit-scrollbar-thumb,
+.tabs-scroll:has(:focus-visible)::-webkit-scrollbar-thumb {
+	background: rgb(148 163 184);
+}
+@supports not selector(::-webkit-scrollbar) {
+	.tabs-scroll {
+		scrollbar-width: thin;
+		scrollbar-color: transparent transparent;
+	}
+	.tabs-scroll:hover,
+	.tabs-scroll:has(:focus-visible) {
+		scrollbar-color: rgb(148 163 184) transparent;
+	}
+}
+
 
 /*
  * Rauthy backend theme bridge.

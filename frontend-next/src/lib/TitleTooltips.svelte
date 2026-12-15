@@ -3,6 +3,10 @@ A nicer look for the `title` attributes of the whole app. The browser's own tool
 the pointer is over an element with a `title` (or the keyboard focus is on it) the attribute is taken off, and a
 tooltip of ours is shown instead; the attribute comes back when the pointer leaves. Nothing has to be changed where a
 `title` is set. Mount it once, in the root layout.
+
+For assistive technology: while the tooltip is up, the element points to it with `aria-describedby`, and an icon-only
+element (whose title is its only name) gets an `aria-label` meanwhile. Both are taken off again afterwards, so the
+element is back exactly as it was. If the page changes the title while it is held, the new text is used.
 -->
 <script lang="ts">
     import { onMount } from 'svelte';
@@ -18,10 +22,13 @@ tooltip of ours is shown instead; the attribute comes back when the pointer leav
     let w = $state(0);
     let h = $state(0);
 
-    // where the title of an element is kept while it is taken off
-    const kept = new WeakMap<Element, string>();
+    // what an element looked like before the tooltip touched it
+    type Kept = { title: string; label: boolean; describedby: string | null };
+    const kept = new WeakMap<Element, Kept>();
     let current: undefined | Element;
     let timer: undefined | ReturnType<typeof setTimeout>;
+    let watchTimer: undefined | ReturnType<typeof setInterval>;
+    const TIP_ID = 'title-tooltip';
 
     let pos = $derived.by(() => {
         if (!anchor) return { x: 0, y: 0, below: false };
@@ -31,27 +38,49 @@ tooltip of ours is shown instead; the attribute comes back when the pointer leav
         return { x, y, below };
     });
 
+    // the page may change or remove the title while the element is held
+    const watcher = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(() => {
+        const el = current;
+        if (!el) return;
+        const now = el.getAttribute('title');
+        const k = kept.get(el);
+        if (now === null) {
+            // the title was removed by the page: nothing to show any more
+            if (k) k.title = '';
+            hide();
+        } else if (k) {
+            k.title = now;
+            el.removeAttribute('title');
+            watcher?.takeRecords();
+            text = now;
+        }
+    });
+
     function take(el: Element) {
         const title = el.getAttribute('title');
-        if (title) {
-            kept.set(el, title);
-            // an icon button keeps its name for screen readers
-            if (!el.hasAttribute('aria-label') && !el.textContent?.trim()) el.setAttribute('aria-label', title);
-            el.removeAttribute('title');
-        }
+        if (!title) return;
+        const label = !el.hasAttribute('aria-label') && !el.textContent?.trim();
+        kept.set(el, { title, label, describedby: el.getAttribute('aria-describedby') });
+        if (label) el.setAttribute('aria-label', title);
+        el.removeAttribute('title');
+        watcher?.observe(el, { attributes: true, attributeFilter: ['title'] });
     }
 
     function release(el: Element | undefined) {
         if (!el) return;
-        const title = kept.get(el);
-        if (title !== undefined) {
-            if (!el.hasAttribute('title')) el.setAttribute('title', title);
-            kept.delete(el);
-        }
+        watcher?.disconnect();
+        const k = kept.get(el);
+        if (!k) return;
+        kept.delete(el);
+        if (k.title && !el.hasAttribute('title')) el.setAttribute('title', k.title);
+        if (k.label) el.removeAttribute('aria-label');
+        if (k.describedby === null) el.removeAttribute('aria-describedby');
+        else el.setAttribute('aria-describedby', k.describedby);
     }
 
     function hide() {
         clearTimeout(timer);
+        clearInterval(watchTimer);
         visible = false;
         release(current);
         current = undefined;
@@ -61,14 +90,20 @@ tooltip of ours is shown instead; the attribute comes back when the pointer leav
         if (el === current) return;
         hide();
         take(el);
-        const t = kept.get(el);
-        if (!t) return;
+        const k = kept.get(el);
+        if (!k?.title) return;
         current = el;
         timer = setTimeout(
             () => {
+                const t = kept.get(el)?.title;
+                if (!t) return;
                 text = t;
                 anchor = el.getBoundingClientRect();
+                const ids = [kept.get(el)?.describedby, TIP_ID].filter(Boolean).join(' ');
+                el.setAttribute('aria-describedby', ids);
                 visible = true;
+                // an element that goes away under the pointer must not leave the tooltip behind
+                watchTimer = setInterval(() => !el.isConnected && hide(), 300);
             },
             // moving from one element to the next one shows it at once
             delay,
@@ -128,6 +163,7 @@ tooltip of ours is shown instead; the attribute comes back when the pointer leav
     bind:this={box}
     bind:offsetWidth={w}
     bind:offsetHeight={h}
+    id="title-tooltip"
     role="tooltip"
     class="bg-foreground text-background pointer-events-none fixed top-0 left-0 z-[200] max-w-[min(20rem,calc(100vw-1rem))] rounded-md px-2.5 py-1.5 text-xs leading-snug font-medium shadow-lg transition-opacity duration-150 {visible ? 'opacity-100' : 'opacity-0'}"
     style:transform="translate({Math.round(pos.x)}px, {Math.round(pos.y)}px)"

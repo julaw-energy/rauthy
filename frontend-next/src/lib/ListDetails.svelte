@@ -26,7 +26,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
     import { tick, untrack, type Snippet } from 'svelte';
     import { MediaQuery } from 'svelte/reactivity';
     import { afterNavigate } from '$app/navigation';
-    import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronLeft, ChevronRight, Columns2, MousePointerClick, Search, Table2 } from '@lucide/svelte';
+    import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronLeft, ChevronRight, Columns2, List, MousePointerClick, Search, Table2 } from '@lucide/svelte';
     import * as Select from '$lib/components/ui/select';
     import { Input } from '$lib/components/ui/input';
     import { Button } from '$lib/components/ui/button';
@@ -81,9 +81,13 @@ Both views render the same `detail` snippet. Small screens always use the table.
     } = $props();
 
     const storageKey = `rauthy.view.${untrack(() => id)}`;
-    let view = $state(localStorage.getItem(storageKey) === 'split' ? 'split' : 'table');
     const wideScreen = new MediaQuery('(min-width: 1024px)');
+    // without a saved choice: the table on a wide screen, the list on a small one
+    const saved = localStorage.getItem(storageKey);
+    let view = $state(saved ? (saved === 'split' ? 'split' : 'table') : wideScreen.current ? 'table' : 'split');
     let isSplit = $derived(view === 'split' && wideScreen.current);
+    // 'split' on a small screen: the list alone, the entry opens in the sheet
+    let isList = $derived(view === 'split' && !wideScreen.current);
 
     function setView(next: string) {
         if (next === view) return;
@@ -159,7 +163,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
 
     // arrow keys walk the list
     function onkeydown(ev: KeyboardEvent) {
-        if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+        if (isList || (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp')) return;
         ev.preventDefault();
         const at = shown.findIndex(i => i.id === selected);
         const next = shown[at + (ev.key === 'ArrowDown' ? 1 : -1)];
@@ -171,114 +175,116 @@ Both views render the same `detail` snippet. Small screens always use the table.
 </script>
 
 {#snippet viewSwitch()}
-    {#if wideScreen.current}
-        <div class="flex shrink-0 gap-0.5 rounded-lg border p-0.5" role="group" aria-label="View">
-            {#each [{ name: 'table', label: 'Table view', icon: Table2 }, { name: 'split', label: 'List and details side by side', icon: Columns2 }] as v (v.name)}
-                <Button
-                    size="icon-sm"
-                    variant={view === v.name ? 'default' : 'ghost'}
-                    aria-label={v.label}
-                    aria-pressed={view === v.name}
-                    title={v.label}
-                    onclick={() => setView(v.name)}
-                >
-                    <v.icon class="size-4" />
-                </Button>
-            {/each}
+    <div class="flex shrink-0 gap-0.5 rounded-lg border p-0.5" role="group" aria-label="View">
+        {#each [{ name: 'table', label: 'Table view', icon: Table2 }, { name: 'split', label: wideScreen.current ? 'List and details side by side' : 'List view', icon: wideScreen.current ? Columns2 : List }] as v (v.name)}
+            <Button
+                size="icon-sm"
+                variant={view === v.name ? 'default' : 'ghost'}
+                aria-label={v.label}
+                aria-pressed={view === v.name}
+                title={v.label}
+                onclick={() => setView(v.name)}
+            >
+                <v.icon class="size-4" />
+            </Button>
+        {/each}
+    </div>
+{/snippet}
+
+{#snippet listColumn()}
+    <div class="flex min-h-0 flex-col gap-2 rounded-xl border p-2">
+        <div class="flex items-center gap-2">
+            {@render viewSwitch()}
+            {@render actions?.()}
         </div>
-    {/if}
+        {#if search}
+            {@render search()}
+        {:else}
+            <div class="relative">
+                <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+                <Input class="pl-8" placeholder="Search…" aria-label="Search" bind:value={query} />
+            </div>
+        {/if}
+        {#if sortOptions.length > 0}
+            <div class="flex items-center gap-1">
+                <Select.Root type="single" value={sortKey} onValueChange={v => (sortBy = v)}>
+                    <Select.Trigger size="sm" class="min-w-0" aria-label="Sort by" title="Sort by">
+                        <span class="truncate">{sortKey}</span>
+                    </Select.Trigger>
+                    <Select.Content>
+                        {#each sortOptions as o (o)}
+                            <Select.Item value={o} label={o}>{o}</Select.Item>
+                        {/each}
+                    </Select.Content>
+                </Select.Root>
+                <Button variant="ghost" size="icon-sm" aria-label={sortUp ? 'Ascending' : 'Descending'} title={sortUp ? 'Ascending' : 'Descending'} onclick={() => (sortUp = !sortUp)}>
+                    {#if sortUp}<ArrowUpNarrowWide class="size-4" />{:else}<ArrowDownNarrowWide class="size-4" />{/if}
+                </Button>
+            </div>
+        {/if}
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+        <ul class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-x-hidden overflow-y-auto" data-entry-list bind:this={list} {onkeydown}>
+            {#each pageItems as item (item.id)}
+                <li>
+                    <button
+                        type="button"
+                        data-id={item.id}
+                        aria-current={item.id === selected}
+                        class="hover:bg-accent aria-[current=true]:border-primary aria-[current=true]:bg-primary/10 flex w-full cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left text-sm"
+                        onclick={() => select(item.id)}
+                    >
+                        <span class="flex shrink-0 {item.muted ? 'opacity-50' : ''}">
+                            {#if leading}
+                                {@render leading(item)}
+                            {:else}
+                                <EntryAvatar name={item.title} image={item.image} icon={item.icon} round={item.round} />
+                            {/if}
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="flex items-center gap-1.5">
+                                <span class="truncate font-medium {item.muted ? 'text-muted-foreground' : ''}">{item.title}</span>
+                                {#if item.badge}
+                                    <span class="text-muted-foreground ml-auto shrink-0 rounded border px-1 text-[10px] leading-4">{item.badge}</span>
+                                {/if}
+                            </span>
+                            {#if item.subtitle}
+                                <span class="text-muted-foreground block truncate text-xs">{item.subtitle}</span>
+                            {/if}
+                        </span>
+                    </button>
+                </li>
+            {:else}
+                <li class="text-muted-foreground p-2 text-sm">No results found.</li>
+            {/each}
+        </ul>
+        <div class="flex items-center gap-1 border-t pt-2 text-sm">
+            <Button size="icon-sm" variant="ghost" aria-label="Previous page" disabled={page <= 1 || server?.fetching} onclick={() => goTo(page - 1)}>
+                <ChevronLeft class="size-4" />
+            </Button>
+            <span class="whitespace-nowrap tabular-nums">{page} / {pages}</span>
+            <Button size="icon-sm" variant="ghost" aria-label="Next page" disabled={page >= pages || server?.fetching} onclick={() => goTo(page + 1)}>
+                <ChevronRight class="size-4" />
+            </Button>
+            <Select.Root type="single" value={String(pageSize)} onValueChange={v => goTo(1, Number(v))}>
+                <Select.Trigger size="sm" class="ml-auto w-fit" aria-label="Entries per page" title="Entries per page">
+                    {pageSize}
+                </Select.Trigger>
+                <Select.Content>
+                    {#each PAGE_SIZES as size (size)}
+                        <Select.Item value={String(size)} label={String(size)}>{size}</Select.Item>
+                    {/each}
+                </Select.Content>
+            </Select.Root>
+            <span class="text-muted-foreground whitespace-nowrap">Total: {total}</span>
+        </div>
+    </div>
 {/snippet}
 
 <UnsavedDialog />
 
 {#if isSplit}
     <div class="grid min-h-0 grid-cols-[18rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-4" {@attach fitWindow('height')}>
-        <div class="flex min-h-0 flex-col gap-2 rounded-xl border p-2">
-            <div class="flex items-center gap-2">
-                {@render viewSwitch()}
-                {@render actions?.()}
-            </div>
-            {#if search}
-                {@render search()}
-            {:else}
-                <div class="relative">
-                    <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-                    <Input class="pl-8" placeholder="Search…" aria-label="Search" bind:value={query} />
-                </div>
-            {/if}
-            {#if sortOptions.length > 0}
-                <div class="flex items-center gap-1">
-                    <Select.Root type="single" value={sortKey} onValueChange={v => (sortBy = v)}>
-                        <Select.Trigger size="sm" class="min-w-0" aria-label="Sort by" title="Sort by">
-                            <span class="truncate">{sortKey}</span>
-                        </Select.Trigger>
-                        <Select.Content>
-                            {#each sortOptions as o (o)}
-                                <Select.Item value={o} label={o}>{o}</Select.Item>
-                            {/each}
-                        </Select.Content>
-                    </Select.Root>
-                    <Button variant="ghost" size="icon-sm" aria-label={sortUp ? 'Ascending' : 'Descending'} title={sortUp ? 'Ascending' : 'Descending'} onclick={() => (sortUp = !sortUp)}>
-                        {#if sortUp}<ArrowUpNarrowWide class="size-4" />{:else}<ArrowDownNarrowWide class="size-4" />{/if}
-                    </Button>
-                </div>
-            {/if}
-            <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-            <ul class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-x-hidden overflow-y-auto" data-entry-list bind:this={list} {onkeydown}>
-                {#each pageItems as item (item.id)}
-                    <li>
-                        <button
-                            type="button"
-                            data-id={item.id}
-                            aria-current={item.id === selected}
-                            class="hover:bg-accent aria-[current=true]:border-primary aria-[current=true]:bg-primary/10 flex w-full cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left text-sm"
-                            onclick={() => select(item.id)}
-                        >
-                            <span class="flex shrink-0 {item.muted ? 'opacity-50' : ''}">
-                                {#if leading}
-                                    {@render leading(item)}
-                                {:else}
-                                    <EntryAvatar name={item.title} image={item.image} icon={item.icon} round={item.round} />
-                                {/if}
-                            </span>
-                            <span class="min-w-0 flex-1">
-                                <span class="flex items-center gap-1.5">
-                                    <span class="truncate font-medium {item.muted ? 'text-muted-foreground' : ''}">{item.title}</span>
-                                    {#if item.badge}
-                                        <span class="text-muted-foreground ml-auto shrink-0 rounded border px-1 text-[10px] leading-4">{item.badge}</span>
-                                    {/if}
-                                </span>
-                                {#if item.subtitle}
-                                    <span class="text-muted-foreground block truncate text-xs">{item.subtitle}</span>
-                                {/if}
-                            </span>
-                        </button>
-                    </li>
-                {:else}
-                    <li class="text-muted-foreground p-2 text-sm">No results found.</li>
-                {/each}
-            </ul>
-            <div class="flex items-center gap-1 border-t pt-2 text-sm">
-                <Button size="icon-sm" variant="ghost" aria-label="Previous page" disabled={page <= 1 || server?.fetching} onclick={() => goTo(page - 1)}>
-                    <ChevronLeft class="size-4" />
-                </Button>
-                <span class="whitespace-nowrap tabular-nums">{page} / {pages}</span>
-                <Button size="icon-sm" variant="ghost" aria-label="Next page" disabled={page >= pages || server?.fetching} onclick={() => goTo(page + 1)}>
-                    <ChevronRight class="size-4" />
-                </Button>
-                <Select.Root type="single" value={String(pageSize)} onValueChange={v => goTo(1, Number(v))}>
-                    <Select.Trigger size="sm" class="ml-auto w-fit" aria-label="Entries per page" title="Entries per page">
-                        {pageSize}
-                    </Select.Trigger>
-                    <Select.Content>
-                        {#each PAGE_SIZES as size (size)}
-                            <Select.Item value={String(size)} label={String(size)}>{size}</Select.Item>
-                        {/each}
-                    </Select.Content>
-                </Select.Root>
-                <span class="text-muted-foreground whitespace-nowrap">Total: {total}</span>
-            </div>
-        </div>
+        {@render listColumn()}
 
         <!-- the frame has the padding top and bottom, so the scrollbar ends before the rounded corners -->
         <div class="flex min-h-0 min-w-0 flex-col rounded-xl border py-3 pr-1">
@@ -302,6 +308,15 @@ Both views render the same `detail` snippet. Small screens always use the table.
             </div>
         </div>
     </div>
+{:else if isList}
+    <div class="grid min-h-0" {@attach fitWindow('height')}>
+        {@render listColumn()}
+    </div>
+    <DetailsSheet open={!!selected} {title} onClose={() => select(undefined)} wide>
+        {#if selected}
+            {@render detail()}
+        {/if}
+    </DetailsSheet>
 {:else}
     {@render table(viewSwitch)}
     <DetailsSheet open={!!selected} {title} onClose={() => select(undefined)} wide>

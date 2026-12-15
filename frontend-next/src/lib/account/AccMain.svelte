@@ -16,6 +16,7 @@
     import { onMount } from 'svelte';
     import { useParam } from '$state/param.svelte';
     import Tabs from '$lib5/tabs/Tabs.svelte';
+    import { fitWindow } from '$lib/fitWindow';
     import Devices from '$lib5/devices/Devices.svelte';
     import type { WebIdResponse } from '$api/types/web_id.ts';
     import IconLogout from '$icons/IconLogout.svelte';
@@ -239,7 +240,8 @@
         <Card.Root class="min-w-0 gap-2 py-3">
             <Card.Content class="grid gap-3">
                 <Tabs tabs={viewModeWideCompact ? tabsCompact : tabsWide} bind:selected center />
-                <div class="min-w-0">
+                <!-- the tab's content scrolls on its own, the page with the header and tabs stays; on a phone the page scrolls -->
+                <div class="min-w-0 {viewModePhone ? '' : 'overflow-y-auto pr-1'}" {@attach viewModePhone ? undefined : fitWindow('max-height', 56)}>
                     {@render content(!!viewModePhone)}
                 </div>
             </Card.Content>

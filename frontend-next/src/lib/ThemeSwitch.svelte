@@ -20,7 +20,7 @@
     });
 </script>
 
-<div class={absolute ? 'absolute top-2 left-2 z-10' : ''}>
+<div class={absolute ? 'absolute top-2 right-2 z-10' : ''}>
     <div aria-live="polite" class="sr-only">{t.common.activeTheme}: {activeTheme}</div>
     <Button ariaLabel={t.common.changeTheme.replaceAll('{{ CURRENT }}', activeTheme)} invisible class="size-9! p-0!" onclick={toggleMode}>
         {#if activeTheme === 'dark'}<Moon class="size-5" />{:else}<Sun class="size-5" />{/if}

@@ -58,7 +58,7 @@
 </script>
 
 {#if languages}
-    <div class={absolute ? 'absolute top-2 right-2 z-10' : ''}>
+    <div class={absolute ? 'absolute top-2 right-12 z-10' : ''}>
         <HeaderPicker
             icon={Globe}
             ariaLabel={t.common.selectI18n}

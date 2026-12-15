@@ -223,7 +223,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
             </div>
         {/if}
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-        <ul class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-x-hidden overflow-y-auto" data-entry-list bind:this={list} {onkeydown}>
+        <ul class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-x-hidden overflow-y-auto pr-1.5" data-entry-list bind:this={list} {onkeydown}>
             {#each pageItems as item (item.id)}
                 <li>
                     <button

@@ -17,7 +17,7 @@
         width?: string;
         focusFirst?: () => void;
         onDown?: () => void;
-        /** many tabs: tighten them in a narrow pane, and break onto a second line rather than scroll sideways */
+        /** many tabs: tighten them in a narrow pane before they scroll sideways inside the frame */
         wrap?: boolean;
     } = $props();
 
@@ -46,7 +46,7 @@ that is wider than the screen, and that part can not be scrolled to (the first t
     <div bind:this={ref} class="tabs-scroll overflow-x-auto overflow-y-hidden">
         <Tabs.Root bind:value={selected}>
             <!-- one look for every horizontal tab bar: a framed bar, the active tab filled with the primary color -->
-            <Tabs.List class="h-auto! gap-1 rounded-none border-0 bg-transparent p-0 {wrap ? 'flex-wrap justify-start @max-3xl:gap-0.5' : ''}">
+            <Tabs.List class="h-auto! gap-1 rounded-none border-0 bg-transparent p-0 {wrap ? '@max-3xl:gap-0.5' : ''}">
                 {#each tabs as tab (tab)}
                     <Tabs.Trigger
                         value={tab}

@@ -329,12 +329,22 @@ pub async fn put_clients(
     Ok(HttpResponse::Ok().json(resp))
 }
 
+/// FORK: `LogoParams` plus `fallback`
+#[derive(serde::Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
+pub struct ClientLogoParams {
+    pub updated: Option<i64>,
+    /// `false`: a client without a logo of its own answers with 404 instead of the Rauthy logo
+    pub fallback: Option<bool>,
+}
+
 /// Retrieve a custom logo for the login page for this client
+///
+/// A client without a logo of its own gets the logo of the `rauthy` client, unless `fallback=false`.
 #[utoipa::path(
     get,
     path = "/clients/{id}/logo",
     tag = "clients",
-    params(LogoParams),
+    params(ClientLogoParams),
     responses(
         (status = 200, description = "Ok"),
         (status = 400, description = "BadRequest", body = ErrorResponse),
@@ -345,7 +355,7 @@ pub async fn put_clients(
 #[get("/clients/{id}/logo")]
 pub async fn get_client_logo(
     id: web::Path<String>,
-    params: Query<LogoParams>,
+    params: Query<ClientLogoParams>,
 ) -> Result<HttpResponse, ErrorResponse> {
     let id = id.into_inner();
 

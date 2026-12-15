@@ -19,6 +19,10 @@ page in the Admin UI links to it. Scalar has a built-in client and uses your **c
 API key is needed to try endpoints. API keys can still be used from outside with
 `Authorization: API-Key <name>$<secret>`.
 
+Newer Scalar versions add an **Open in** menu to every endpoint (ChatGPT, Claude, Perplexity, ...), which would hand the
+address of the API document to a third party. Rauthy hides it. If you change the pinned Scalar version, check that the
+menu is still hidden.
+
 ## External Access
 
 By default, you can only open the page with a valid session. If non-logged-in users need access too:

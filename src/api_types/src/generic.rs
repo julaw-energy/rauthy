@@ -58,8 +58,6 @@ pub enum Language {
 #[derive(Deserialize, Validate, ToSchema, IntoParams)]
 pub struct LogoParams {
     pub updated: Option<i64>,
-    /// `false`: a client without its own logo answers with 404 instead of the Rauthy logo
-    pub fallback: Option<bool>,
 }
 
 #[derive(Deserialize, Validate, ToSchema, IntoParams)]

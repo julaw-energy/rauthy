@@ -10,6 +10,61 @@ rollout), not only what changed.
 
 ---
 
+## v0.38.3-custom.1 (unreleased)
+
+Upstream **v0.38.3** on top of `0.38.2-custom.1`, plus our changes since. A patch release: **no migration, no storage
+change, no cold restart and no backup needed.** You can go back to `0.38.2-custom.1`. Upstream's notes: `CHANGELOG.md`,
+v0.38.3.
+
+### What you have to know
+
+1. **Upgrade soon: upstream fixes a denial of service.** `serde_json` could be driven into one through any request that
+   carries JSON, also from users who are not logged in. This release ships the fixed version.
+2. **ATProto is now our own code.** Upstream dropped its three ATProto crates (two `todo!()`s could be reached by an
+   unauthenticated user). Upstream could only test it against a mock, so if you use ATProto logins, try one after the
+   upgrade.
+3. **Redirect URIs with `javascript:`, `data:`, `vbscript:`, `file:` or `ftp:` are refused**, when you save a client
+   (also the post-logout ones) and in the client editor. A client that has one has to lose it before the next save.
+4. **A required `preferred_username` no longer blocks an admin save.** It has its own endpoint, `PUT /users/{id}` does not
+   carry it, so with `user_values.preferred_username = 'required'` every save of a user in the admin UI was refused.
+5. **Opt-in or only if you use them:** several domains in `user_registration.domain_restriction` (a list), and
+   `server.uds_permissions` (`owner`, `owner_group`, `public`, default `public` as before) for a UNIX socket.
+
+### Security
+
+- `serde_json` with the fix for the DoS (upstream), see 1.
+- Own ATProto handling instead of three crates that were not maintained (upstream), see 2.
+- Redirect URI schemes that run code or are not a web address are refused, on the server and in the UI, see 3.
+
+### Changes
+
+- Upstream: `auth_time` and `amr` in the access token; WebSocket forward auth (`X-Forwarded-Proto: ws` / `wss`); the SCIM
+  `displayName` is the full name; the idle timeout of connections is 75 s (10 min with `proxy_mode`); compile-time
+  checked SQL; PAM lists load faster.
+- **Admin UI**
+  - Every list has a **list view** next to the table: a list on the left, the entry beside it, with paging and the arrow
+    keys. Entries have a picture: initials, an icon, or the uploaded logo of a client or provider. Clients, API keys and
+    providers also show their state (Confidential / Public, when a key expires) and grey out what is disabled or expired.
+  - Tables fit the window: only the rows scroll, the toolbar and the page controls stay. The page size sits with the page
+    buttons. Scrollbars are thin.
+  - Users: search by a chosen field, sorting, writing to one or many users from the list or the user, the e-mail jobs
+    button. The tab for a user's apps is called **Consents**, like upstream; on the account page it stays **Privacy**.
+  - Clients, providers and API keys ask before unsaved changes are lost, on closing and on a tab switch.
+  - The message editor keeps its height and scrolls inside, so the Send button stays in view.
+  - Account page: empty states, a Privacy tab, a confirmation before something is removed.
+  - Fields with many values take a pasted list, check each value and list the rejected ones.
+- `GET /clients/{id}/logo?fallback=false` answers 404 for a client without its own logo, instead of the Rauthy logo.
+- **API reference:** Scalar 1.88.0 (was 1.72.4). Its "Open in" menu (ChatGPT, Claude, ...) is hidden: it would send
+  the address of the API document to a third party.
+
+### Tested
+
+Unit tests and the whole integration suite with nextest on **Hiqlite and on PostgreSQL**: 654 tests each, none failed,
+clippy without findings, and the production build of the new UI. **Before the release:** the release image, the guard
+test and an upgrade run on a copy of the production data.
+
+---
+
 ## v0.38.2-custom.1 (2026-12-11)
 
 Upstream **v0.38.1** and **v0.38.2** on top of `0.38.0-custom.1`. A patch release: **no migration, no storage change, no

@@ -360,6 +360,7 @@
     <div id="users" class="min-h-0">
         <ListDetails
             id="users"
+            header={false}
             items={usersSorted.map(u => ({
                 id: u.id,
                 title: u.email,

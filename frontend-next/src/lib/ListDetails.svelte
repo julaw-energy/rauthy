@@ -49,6 +49,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
         search,
         leading,
         server,
+        header = true,
     }: {
         /** remembers the chosen view */
         id: string;
@@ -67,6 +68,8 @@ Both views render the same `detail` snippet. Small screens always use the table.
         /** replaces the built-in search of the list, if the page searches on its own */
         search?: Snippet;
         leading?: Snippet<[ListItem]>;
+        /** the name of the selected entry above its details, unless the details bring their own */
+        header?: boolean;
         /** set when the server pages: `items` is one page only, `go` fetches another one */
         server?: {
             page: number;
@@ -121,6 +124,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
     let localPage = $state(1);
     let pageSize = $derived(server?.pageSize ?? localSize);
     let total = $derived(server?.total ?? shown.length);
+    let current = $derived(items.find(i => i.id === selected));
     let pages = $derived(Math.max(1, Math.ceil(total / pageSize)));
     let page = $derived(server?.page ?? Math.min(localPage, pages));
     let pageItems = $derived(server ? shown : shown.slice((page - 1) * pageSize, page * pageSize));
@@ -190,7 +194,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
 {#if isSplit}
     <div class="grid min-h-0 grid-cols-[18rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-4" {@attach fitWindow('height')}>
         <div class="flex min-h-0 flex-col gap-2 rounded-xl border p-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
                 {@render viewSwitch()}
                 {@render actions?.()}
             </div>
@@ -280,6 +284,17 @@ Both views render the same `detail` snippet. Small screens always use the table.
         <div class="flex min-h-0 min-w-0 flex-col rounded-xl border py-3 pr-1">
             <div class="min-h-0 flex-1 overflow-y-auto py-1 pr-3 pl-4">
                 {#if selected}
+                    {#if header && current}
+                        <div class="mb-3 flex items-center gap-3">
+                            <EntryAvatar name={current.title} image={current.image} icon={current.icon} round={current.round} />
+                            <div class="min-w-0">
+                                <h2 class="truncate text-lg leading-tight font-semibold">{current.title}</h2>
+                                {#if current.subtitle}
+                                    <p class="text-muted-foreground truncate text-sm">{current.subtitle}</p>
+                                {/if}
+                            </div>
+                        </div>
+                    {/if}
                     {@render detail()}
                 {:else}
                     <EmptyState icon={MousePointerClick} text="Pick an entry from the list to see its details." />

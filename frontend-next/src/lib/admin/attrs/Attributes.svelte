@@ -15,6 +15,10 @@
     import type { FeaturedColumnDef } from '$lib/components/data-table/data-table-features';
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
+    import ListDetails from '$lib5/ListDetails.svelte';
+    import AttrDetails from '$lib5/admin/attrs/AttrDetails.svelte';
+    import { useParam } from '$state/param.svelte';
+    import { Braces } from '@lucide/svelte';
     import AttrAddNew from '$lib5/admin/attrs/AttrAddNew.svelte';
 
     let ta = useI18nAdmin();
@@ -115,6 +119,9 @@
         onDeleted: fetchAttrs,
     };
 
+    let an = useParam('an');
+    let attr = $derived(attrs.find(x => x.name === an.get()));
+
     onMount(() => {
         fetchAttrs();
     });
@@ -141,8 +148,17 @@
         }
         closeModal?.();
         await fetchAttrs();
+        an.set(name);
     }
 </script>
+
+{#snippet addEntry()}
+    <ButtonAddModal bind:ref={refAddNew} level={attrs.length === 0 ? 1 : 2} bind:closeModal alignRight>
+                        {#key addNonce}
+                            <AttrAddNew onSave={onAddNew} {attrs} />
+                        {/key}
+                    </ButtonAddModal>
+{/snippet}
 
 <ContentAdmin>
     {#if err}
@@ -150,7 +166,18 @@
     {/if}
 
     <div id="attrs" class="min-h-0">
+        <ListDetails
+            id="attrs"
+            items={attrs.map(a => ({ id: a.name, title: a.name, subtitle: a.desc || undefined, icon: Braces, sort: { [ta.common.name]: a.name.toLowerCase() } }))}
+            selected={attr?.name}
+            onSelect={id => an.set(id)}
+            title={attr?.name ?? ''}
+            actions={addEntry}
+        >
+            {#snippet table(viewSwitch)}
         <DataTable
+            leading={viewSwitch}
+            onRowClick={x => an.set(x.name)}
             data={attrs}
             {columns}
             clientSide
@@ -162,13 +189,18 @@
         >
             {#snippet toolbar()}
                 <div class="ml-auto">
-                    <ButtonAddModal bind:ref={refAddNew} level={attrs.length === 0 ? 1 : 2} bind:closeModal alignRight>
-                        {#key addNonce}
-                            <AttrAddNew onSave={onAddNew} {attrs} />
-                        {/key}
-                    </ButtonAddModal>
+                    {@render addEntry()}
                 </div>
             {/snippet}
         </DataTable>
+            {/snippet}
+            {#snippet detail()}
+                {#if attr}
+                    {#key attr.name}
+                        <AttrDetails {attr} {attrs} {onSave} />
+                    {/key}
+                {/if}
+            {/snippet}
+        </ListDetails>
     </div>
 </ContentAdmin>

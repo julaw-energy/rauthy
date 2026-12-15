@@ -14,6 +14,10 @@
     import { PATTERN_ROLE_SCOPE } from '$utils/patterns';
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
+    import ListDetails from '$lib5/ListDetails.svelte';
+    import RoleDetails from '$lib5/admin/roles/RoleDetails.svelte';
+    import { useParam } from '$state/param.svelte';
+    import { BadgeCheck } from '@lucide/svelte';
     import SendMail from '$lib5/SendMail.svelte';
     import { Mail, Users } from '@lucide/svelte';
     import Modal from '$lib5/Modal.svelte';
@@ -97,6 +101,9 @@
         onDeleted: fetchRoles,
     };
 
+    let rid = useParam('rid');
+    let role = $derived(roles.find(x => x.id === rid.get()));
+
     onMount(() => {
         fetchRoles();
     });
@@ -123,8 +130,17 @@
         }
         closeModal?.();
         await fetchRoles();
+        rid.set(id);
     }
 </script>
+
+{#snippet addEntry()}
+    <ButtonAddModal bind:ref={refAddNew} level={roles.length === 0 ? 1 : 2} bind:closeModal alignRight>
+                        {#key addNonce}
+                            <RoleAddNew onSave={onAddNew} {roles} />
+                        {/key}
+                    </ButtonAddModal>
+{/snippet}
 
 <ContentAdmin>
     <SendMail bind:open={mailOpen} initial={mailInitial} trigger={false} />
@@ -139,7 +155,18 @@
     {/if}
 
     <div id="roles" class="min-h-0">
+        <ListDetails
+            id="roles"
+            items={roles.map(r => ({ id: r.id, title: r.name, icon: BadgeCheck, sort: { [ta.common.name]: r.name.toLowerCase(), ID: r.id } }))}
+            selected={role?.id}
+            onSelect={id => rid.set(id)}
+            title={role?.name ?? ''}
+            actions={addEntry}
+        >
+            {#snippet table(viewSwitch)}
         <DataTable
+            leading={viewSwitch}
+            onRowClick={x => rid.set(x.id)}
             data={roles}
             {columns}
             clientSide
@@ -165,13 +192,18 @@
             {/snippet}
             {#snippet toolbar()}
                 <div class="ml-auto">
-                    <ButtonAddModal bind:ref={refAddNew} level={roles.length === 0 ? 1 : 2} bind:closeModal alignRight>
-                        {#key addNonce}
-                            <RoleAddNew onSave={onAddNew} {roles} />
-                        {/key}
-                    </ButtonAddModal>
+                    {@render addEntry()}
                 </div>
             {/snippet}
         </DataTable>
+            {/snippet}
+            {#snippet detail()}
+                {#if role}
+                    {#key role.id}
+                        <RoleDetails {role} {roles} {onSave} />
+                    {/key}
+                {/if}
+            {/snippet}
+        </ListDetails>
     </div>
 </ContentAdmin>

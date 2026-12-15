@@ -346,7 +346,7 @@
         {#if isUser}
             <ListDetails
                 id="pam_users"
-                items={users.map(u => ({ id: String(u.id), title: u.name, round: true }))}
+                items={users.map(u => ({ id: String(u.id), title: u.name, subtitle: u.email, round: true, sort: { [ta.common.name]: u.name, 'E-Mail': u.email, ID: u.id } }))}
                 selected={selectedUser && String(selectedUser.id)}
                 onSelect={id => (selectedUser = users.find(u => String(u.id) === id))}
                 title={selectedUser?.name ?? ''}
@@ -389,21 +389,47 @@
                 {/snippet}
             </ListDetails>
         {:else if isGroup}
+            <ListDetails
+                id="pam_groups"
+                items={groups.map(g => ({ id: String(g.id), title: g.name, round: true, badge: g.typ, sort: { [ta.common.name]: g.name.toLowerCase(), 'GID': g.id, [ta.pam.groupType]: g.typ } }))}
+                selected={selectedGroup && String(selectedGroup.id)}
+                onSelect={id => (selectedGroup = groups.find(g => String(g.id) === id))}
+                title={selectedGroup?.name ?? ''}
+                actions={addButton}
+            >
+                {#snippet table(viewSwitch)}
             <DataTable
+                leading={viewSwitch}
                 data={groups}
                 columns={groupColumns}
                 clientSide
                 searchable
                 getRowId={g => String(g.id)}
                 remove={groupRemove}
+                onRowClick={g => (selectedGroup = g)}
                 onFetch={fetchGroups}
                 toolbar={groupTools}
                 emptyText={ta.common.noEntries}
             />
+                {/snippet}
+                {#snippet detail()}
+    {#if selectedGroup}
+        {#key selectedGroup.id}
+            <PAMGroupDetails
+                group={selectedGroup}
+                onDelete={() => {
+                    fetchGroups();
+                    selectedGroup = undefined;
+                }}
+            />
+        {/key}
+    {/if}
+                {/snippet}
+            </ListDetails>
         {:else if isHost}
             <ListDetails
                 id="pam_hosts"
-                items={hostRows.map(h => ({ id: h.id, title: h.name, icon: Server }))}
+                items={hostRows.map(h => ({ id: h.id, title: h.name, icon: Server, sort: { [ta.common.name]: h.name } }))}
                 selected={selectedHost?.id}
                 onSelect={id => (selectedHost = hosts.find(x => x.id === id))}
                 title={selectedHost?.name ?? ''}

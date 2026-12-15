@@ -19,7 +19,7 @@
 
     let ta = useI18nAdmin();
 
-    const tabs = [ta.tabs.config, 'Secret', HISTORY_TAB, ta.tabs.delete];
+    const tabs = [ta.tabs.config, 'Secret', HISTORY_TAB];
     let selected = $state(tabs[0]);
     let focusFirst: undefined | (() => void) = $state();
 
@@ -31,7 +31,12 @@
 </script>
 
 <div class="grid gap-4">
-    <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
+    <div class="flex items-start gap-2">
+        <div class="min-w-0 flex-1">
+            <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
+        </div>
+        <ApiKeyDelete {key} {onSave} />
+    </div>
 
     {#if selected === ta.tabs.config}
         <ApiKeyConfig bind:key {onSave} />
@@ -39,7 +44,5 @@
         <ApiKeySecret {key} />
     {:else if selected === HISTORY_TAB}
         <AuditHistory targetId={key.name} />
-    {:else if selected === ta.tabs.delete}
-        <ApiKeyDelete {key} {onSave} />
     {/if}
 </div>

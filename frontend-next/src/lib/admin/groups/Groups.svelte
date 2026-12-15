@@ -14,6 +14,10 @@
     import { PATTERN_GROUP } from '$utils/patterns';
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
+    import ListDetails from '$lib5/ListDetails.svelte';
+    import GroupDetails from '$lib5/admin/groups/GroupDetails.svelte';
+    import { useParam } from '$state/param.svelte';
+    import { UsersRound } from '@lucide/svelte';
     import SendMail from '$lib5/SendMail.svelte';
     import { Mail, Users } from '@lucide/svelte';
     import Modal from '$lib5/Modal.svelte';
@@ -97,6 +101,9 @@
         onDeleted: fetchGroups,
     };
 
+    let gid = useParam('gid');
+    let group = $derived(groups.find(x => x.id === gid.get()));
+
     onMount(() => {
         fetchGroups();
     });
@@ -123,8 +130,17 @@
         }
         closeModal?.();
         await fetchGroups();
+        gid.set(id);
     }
 </script>
+
+{#snippet addEntry()}
+    <ButtonAddModal bind:ref={refAddNew} level={groups.length === 0 ? 1 : 2} bind:closeModal alignRight>
+                        {#key addNonce}
+                            <GroupAddNew onSave={onAddNew} {groups} />
+                        {/key}
+                    </ButtonAddModal>
+{/snippet}
 
 <ContentAdmin>
     <SendMail bind:open={mailOpen} initial={mailInitial} trigger={false} />
@@ -139,7 +155,18 @@
     {/if}
 
     <div id="groups" class="min-h-0">
+        <ListDetails
+            id="groups"
+            items={groups.map(g => ({ id: g.id, title: g.name, icon: UsersRound, sort: { [ta.common.name]: g.name.toLowerCase(), ID: g.id } }))}
+            selected={group?.id}
+            onSelect={id => gid.set(id)}
+            title={group?.name ?? ''}
+            actions={addEntry}
+        >
+            {#snippet table(viewSwitch)}
         <DataTable
+            leading={viewSwitch}
+            onRowClick={x => gid.set(x.id)}
             data={groups}
             {columns}
             clientSide
@@ -165,13 +192,18 @@
             {/snippet}
             {#snippet toolbar()}
                 <div class="ml-auto">
-                    <ButtonAddModal bind:ref={refAddNew} level={groups.length === 0 ? 1 : 2} bind:closeModal alignRight>
-                        {#key addNonce}
-                            <GroupAddNew onSave={onAddNew} {groups} />
-                        {/key}
-                    </ButtonAddModal>
+                    {@render addEntry()}
                 </div>
             {/snippet}
         </DataTable>
+            {/snippet}
+            {#snippet detail()}
+                {#if group}
+                    {#key group.id}
+                        <GroupDetails {group} {groups} {onSave} />
+                    {/key}
+                {/if}
+            {/snippet}
+        </ListDetails>
     </div>
 </ContentAdmin>

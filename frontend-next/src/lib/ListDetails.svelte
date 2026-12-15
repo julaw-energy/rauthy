@@ -13,8 +13,12 @@ Both views render the same `detail` snippet. Small screens always use the table.
         image?: string;
         icon?: import('svelte').Component<{ class?: string }>;
         round?: boolean;
-        /** a short state like "disabled": shown as a marker, and the entry is greyed out */
+        /** a short marker at the right of the entry, like "default" */
         badge?: string;
+        /** greyed out, for what is disabled or expired */
+        muted?: boolean;
+        /** what the list can be sorted by, name -> value: the list shows a "sort by" when entries have it */
+        sort?: Record<string, string | number>;
     }
 </script>
 
@@ -22,7 +26,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
     import { tick, untrack, type Snippet } from 'svelte';
     import { MediaQuery } from 'svelte/reactivity';
     import { afterNavigate } from '$app/navigation';
-    import { ChevronLeft, ChevronRight, Columns2, MousePointerClick, Search, Table2 } from '@lucide/svelte';
+    import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronLeft, ChevronRight, Columns2, MousePointerClick, Search, Table2 } from '@lucide/svelte';
     import * as Select from '$lib/components/ui/select';
     import { Input } from '$lib/components/ui/input';
     import { Button } from '$lib/components/ui/button';
@@ -87,10 +91,28 @@ Both views render the same `detail` snippet. Small screens always use the table.
     }
 
     let query = $state('');
+
+    // Sorting: when the entries bring `sort` values. Not with an own `search` (that page sorts on its own) and not
+    // when the server pages, since `items` is one page only then.
+    let sortOptions = $derived(search || server ? [] : Object.keys(items.find(i => i.sort)?.sort ?? {}));
+    let sortBy = $state('');
+    let sortUp = $state(true);
+    let sortKey = $derived(sortOptions.includes(sortBy) ? sortBy : sortOptions[0]);
+    let ordered = $derived.by(() => {
+        if (!sortKey) return items;
+        const dir = sortUp ? 1 : -1;
+        return items.toSorted((x, y) => {
+            const a = x.sort?.[sortKey] ?? '';
+            const b = y.sort?.[sortKey] ?? '';
+            if (typeof a === 'number' && typeof b === 'number') return (a - b) * dir;
+            return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }) * dir;
+        });
+    });
+
     let shown = $derived.by(() => {
         const q = query.trim().toLowerCase();
-        if (!q || search) return items;
-        return items.filter(i => `${i.title} ${i.subtitle ?? ''} ${i.badge ?? ''} ${i.id}`.toLowerCase().includes(q));
+        if (!q || search) return ordered;
+        return ordered.filter(i => `${i.title} ${i.subtitle ?? ''} ${i.badge ?? ''} ${i.id}`.toLowerCase().includes(q));
     });
 
     // paging of the list, done here unless the server does it
@@ -180,6 +202,23 @@ Both views render the same `detail` snippet. Small screens always use the table.
                     <Input class="pl-8" placeholder="Search…" aria-label="Search" bind:value={query} />
                 </div>
             {/if}
+            {#if sortOptions.length > 0}
+                <div class="flex items-center gap-1">
+                    <Select.Root type="single" value={sortKey} onValueChange={v => (sortBy = v)}>
+                        <Select.Trigger size="sm" class="min-w-0" aria-label="Sort by" title="Sort by">
+                            <span class="truncate">{sortKey}</span>
+                        </Select.Trigger>
+                        <Select.Content>
+                            {#each sortOptions as o (o)}
+                                <Select.Item value={o} label={o}>{o}</Select.Item>
+                            {/each}
+                        </Select.Content>
+                    </Select.Root>
+                    <Button variant="ghost" size="icon-sm" aria-label={sortUp ? 'Ascending' : 'Descending'} title={sortUp ? 'Ascending' : 'Descending'} onclick={() => (sortUp = !sortUp)}>
+                        {#if sortUp}<ArrowUpNarrowWide class="size-4" />{:else}<ArrowDownNarrowWide class="size-4" />{/if}
+                    </Button>
+                </div>
+            {/if}
             <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
             <ul class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-x-hidden overflow-y-auto" data-entry-list bind:this={list} {onkeydown}>
                 {#each pageItems as item (item.id)}
@@ -191,7 +230,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
                             class="hover:bg-accent aria-[current=true]:border-primary aria-[current=true]:bg-primary/10 flex w-full cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left text-sm"
                             onclick={() => select(item.id)}
                         >
-                            <span class="flex shrink-0 {item.badge ? 'opacity-50' : ''}">
+                            <span class="flex shrink-0 {item.muted ? 'opacity-50' : ''}">
                                 {#if leading}
                                     {@render leading(item)}
                                 {:else}
@@ -200,7 +239,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="flex items-center gap-1.5">
-                                    <span class="truncate font-medium {item.badge ? 'text-muted-foreground' : ''}">{item.title}</span>
+                                    <span class="truncate font-medium {item.muted ? 'text-muted-foreground' : ''}">{item.title}</span>
                                     {#if item.badge}
                                         <span class="text-muted-foreground ml-auto shrink-0 rounded border px-1 text-[10px] leading-4">{item.badge}</span>
                                     {/if}

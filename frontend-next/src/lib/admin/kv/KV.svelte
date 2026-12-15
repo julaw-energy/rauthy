@@ -135,7 +135,7 @@
     <div id="kv" class="min-h-0" aria-label={ta.common.details}>
         <ListDetails
             id="kv"
-            items={namespaces.map(n => ({ id: n.name, title: n.name, icon: Database }))}
+            items={namespaces.map(n => ({ id: n.name, title: n.name, icon: Database, badge: n.public ? 'public' : undefined, sort: { [ta.common.name]: n.name } }))}
             selected={selected?.name}
             onSelect={id => ns.set(id)}
             title={selected?.name ?? ''}
@@ -163,7 +163,12 @@
     {#if selected}
         {#key selected.name}
             <div class="grid gap-4">
-                <Tabs tabs={ta.kv.tabs} bind:selected={tab} />
+                <div class="flex items-start gap-2">
+                    <div class="min-w-0 flex-1">
+                        <Tabs tabs={ta.kv.tabs.slice(0, 3)} bind:selected={tab} />
+                    </div>
+                    <KVDelete {ns} {onDelete} />
+                </div>
 
                 {#if tab === ta.kv.tabs[0]}
                     <KVDetails ns={selected} />
@@ -171,8 +176,6 @@
                     <KVAccess {ns} />
                 {:else if tab === ta.kv.tabs[2]}
                     <KVNamespaceEdit ns={selected} {onSave} />
-                {:else if tab === ta.kv.tabs[3]}
-                    <KVDelete {ns} {onDelete} />
                 {/if}
             </div>
         {/key}

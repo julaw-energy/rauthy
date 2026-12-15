@@ -18,18 +18,21 @@
 
     let ta = useI18nAdmin();
 
-    const tabs = [ta.tabs.config, HISTORY_TAB, ta.tabs.delete];
+    const tabs = [ta.tabs.config, HISTORY_TAB];
     let selected = $state(tabs[0]);
 </script>
 
 <div class="grid gap-4">
-    <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} />
+    <div class="flex items-start gap-2">
+        <div class="min-w-0 flex-1">
+            <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} />
+        </div>
+        <ProviderDelete {provider} bind:onSave />
+    </div>
 
     {#if selected === ta.tabs.config}
         <ProviderConfig bind:provider bind:onSave />
     {:else if selected === HISTORY_TAB}
         <AuditHistory targetId={provider.id} />
-    {:else if selected === ta.tabs.delete}
-        <ProviderDelete {provider} bind:onSave />
     {/if}
 </div>

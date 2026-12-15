@@ -22,7 +22,7 @@
     let t = useI18n();
     let ta = useI18nAdmin();
 
-    const tabs = [ta.nav.config, t.common.delete];
+    const tabs = [ta.nav.config];
     let selected = $state(tabs[0]);
 
     let focusFirst: undefined | (() => void) = $state();
@@ -36,12 +36,15 @@
     });
 </script>
 
-<Tabs {tabs} bind:selected bind:focusFirst />
+<div class="flex items-start gap-2">
+    <div class="min-w-0 flex-1">
+        <Tabs {tabs} bind:selected bind:focusFirst />
+    </div>
+    <ScopeDelete {scope} {onSave} />
+</div>
 
 <div class="mt-4">
     {#if selected === ta.nav.config}
         <ScopeConfig {attrs} {scope} {scopes} {onSave} />
-    {:else if selected === t.common.delete}
-        <ScopeDelete {scope} {onSave} />
     {/if}
 </div>

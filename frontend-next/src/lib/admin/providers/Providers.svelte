@@ -86,6 +86,8 @@
                 subtitle: p.issuer,
                 image: `/auth/v1/providers/${p.id}/img`,
                 badge: p.enabled ? undefined : 'disabled',
+                muted: !p.enabled,
+                sort: { [ta.common.name]: p.name, Issuer: p.issuer },
             }))}
             selected={provider?.id}
             onSelect={id => pid.set(id)}

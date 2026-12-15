@@ -1,0 +1,76 @@
+<script lang="ts">
+    // A "Delete" action for the header of a details pane: a button that opens a confirmation. It replaces the
+    // former "Delete" tabs. `run` returns an error message, or nothing when it worked.
+    import type { Snippet } from 'svelte';
+    import { Trash2 } from '@lucide/svelte';
+    import Modal from '$lib5/Modal.svelte';
+    import ErrorAlert from '$lib5/ErrorAlert.svelte';
+    import Button from '$lib5/button/Button.svelte';
+    import { useI18n } from '$state/i18n.svelte';
+
+    let {
+        title,
+        message,
+        disabledReason,
+        confirmDisabled = false,
+        run,
+        onDone,
+        children,
+    }: {
+        /** headline of the confirmation, and the label for screen readers */
+        title: string;
+        message?: string;
+        /** set when this entry cannot be deleted: the button is shown disabled with this as its tooltip */
+        disabledReason?: string;
+        /** keeps the confirm button disabled, e.g. until an extra checkbox is ticked */
+        confirmDisabled?: boolean;
+        run: () => Promise<string | undefined | void>;
+        onDone: () => void;
+        /** extra content between the message and the buttons */
+        children?: Snippet;
+    } = $props();
+
+    let t = useI18n();
+
+    let showModal = $state(false);
+    let err = $state('');
+    let busy = $state(false);
+
+    async function onSubmit() {
+        err = '';
+        busy = true;
+        let e = await run();
+        busy = false;
+        if (e) {
+            err = e;
+        } else {
+            showModal = false;
+            onDone();
+        }
+    }
+</script>
+
+{#if disabledReason}
+    <span title={disabledReason}>
+        <Button level={-3} isDisabled onclick={() => {}}>
+            <span class="flex items-center gap-1.5"><Trash2 class="size-4" />{t.common.delete}</span>
+        </Button>
+    </span>
+{:else}
+    <Button level={-3} onclick={() => ((err = ''), (showModal = true))}>
+        <span class="flex items-center gap-1.5"><Trash2 class="size-4" />{t.common.delete}</span>
+    </Button>
+{/if}
+
+<Modal bind:showModal ariaLabel={title}>
+    <h3 class="text-lg font-semibold">{title}</h3>
+    {#if message}
+        <p class="text-muted-foreground text-sm">{message}</p>
+    {/if}
+    {@render children?.()}
+    <ErrorAlert {err} />
+    <div class="flex flex-wrap justify-end gap-2">
+        <Button level={3} onclick={() => (showModal = false)}>{t.common.cancel}</Button>
+        <Button level={-1} isLoading={busy} isDisabled={confirmDisabled} onclick={onSubmit}>{t.common.delete}</Button>
+    </div>
+</Modal>

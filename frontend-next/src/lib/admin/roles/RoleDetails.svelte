@@ -20,7 +20,7 @@
     let t = useI18n();
     let ta = useI18nAdmin();
 
-    const tabs = [ta.nav.config, ta.nav.users, t.common.delete];
+    const tabs = [ta.nav.config, ta.nav.users];
     let selected = $state(tabs[0]);
 
     let focusFirst: undefined | (() => void) = $state();
@@ -34,14 +34,17 @@
     });
 </script>
 
-<Tabs {tabs} bind:selected bind:focusFirst />
+<div class="flex items-start gap-2">
+    <div class="min-w-0 flex-1">
+        <Tabs {tabs} bind:selected bind:focusFirst />
+    </div>
+    <RoleDelete {role} {onSave} />
+</div>
 
 <div class="mt-4">
     {#if selected === ta.nav.config}
         <RoleConfig {role} {roles} {onSave} />
     {:else if selected === ta.nav.users}
         <RoleUsers {role} />
-    {:else if selected === t.common.delete}
-        <RoleDelete {role} {onSave} />
     {/if}
 </div>

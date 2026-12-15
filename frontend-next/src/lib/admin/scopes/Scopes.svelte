@@ -16,6 +16,10 @@
     import { PATTERN_ROLE_SCOPE } from '$utils/patterns';
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
+    import ListDetails from '$lib5/ListDetails.svelte';
+    import ScopeDetails from '$lib5/admin/scopes/ScopeDetails.svelte';
+    import { useParam } from '$state/param.svelte';
+    import { Tag } from '@lucide/svelte';
     import ScopeAddNew from '$lib5/admin/scopes/ScopeAddNew.svelte';
 
     let ta = useI18nAdmin();
@@ -97,6 +101,9 @@
         onDeleted: fetchScopes,
     };
 
+    let sid = useParam('sid');
+    let scope = $derived(scopes.find(x => x.id === sid.get()));
+
     onMount(() => {
         fetchScopes();
         fetchAttrs();
@@ -133,8 +140,17 @@
         }
         closeModal?.();
         await fetchScopes();
+        sid.set(id);
     }
 </script>
+
+{#snippet addEntry()}
+    <ButtonAddModal bind:ref={refAddNew} level={scopes.length === 0 ? 1 : 2} bind:closeModal alignRight>
+                        {#key addNonce}
+                            <ScopeAddNew onSave={onAddNew} {scopes} />
+                        {/key}
+                    </ButtonAddModal>
+{/snippet}
 
 <ContentAdmin>
     {#if err}
@@ -142,7 +158,18 @@
     {/if}
 
     <div id="scopes" class="min-h-0">
+        <ListDetails
+            id="scopes"
+            items={scopes.map(s => ({ id: s.id, title: s.name, icon: Tag, badge: isDefaultScope(s.name) ? (ta.scopes.defaultBadge ?? 'default') : undefined, sort: { [ta.common.name]: s.name.toLowerCase(), ID: s.id } }))}
+            selected={scope?.id}
+            onSelect={id => sid.set(id)}
+            title={scope?.name ?? ''}
+            actions={addEntry}
+        >
+            {#snippet table(viewSwitch)}
         <DataTable
+            leading={viewSwitch}
+            onRowClick={x => sid.set(x.id)}
             data={scopes}
             {columns}
             clientSide
@@ -154,13 +181,18 @@
         >
             {#snippet toolbar()}
                 <div class="ml-auto">
-                    <ButtonAddModal bind:ref={refAddNew} level={scopes.length === 0 ? 1 : 2} bind:closeModal alignRight>
-                        {#key addNonce}
-                            <ScopeAddNew onSave={onAddNew} {scopes} />
-                        {/key}
-                    </ButtonAddModal>
+                    {@render addEntry()}
                 </div>
             {/snippet}
         </DataTable>
+            {/snippet}
+            {#snippet detail()}
+                {#if scope}
+                    {#key scope.id}
+                        <ScopeDetails {attrs} {scope} {scopes} {onSave} />
+                    {/key}
+                {/if}
+            {/snippet}
+        </ListDetails>
     </div>
 </ContentAdmin>

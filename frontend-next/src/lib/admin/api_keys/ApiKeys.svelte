@@ -106,6 +106,9 @@
                 subtitle: expiry(k.expires),
                 icon: KeyRound,
                 badge: k.expires && k.expires * 1000 < Date.now() ? 'expired' : undefined,
+                muted: !!k.expires && k.expires * 1000 < Date.now(),
+                // a key that never expires comes last when sorted by expiry
+                sort: { [ta.common.name]: k.name, [ta.api_key.expires]: k.expires ?? Number.MAX_SAFE_INTEGER, Created: k.created },
             }))}
             selected={key?.name}
             onSelect={id => kid.set(id)}

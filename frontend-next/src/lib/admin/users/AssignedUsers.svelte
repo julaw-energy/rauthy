@@ -7,6 +7,10 @@
     import type { UserResponse, UserResponseSimple } from '$api/types/user.ts';
     import Button from '$lib5/button/Button.svelte';
     import IconTrash from '$icons/IconTrash.svelte';
+    import { ChevronLeft, ChevronRight } from '@lucide/svelte';
+    import * as Select from '$lib/components/ui/select';
+    import { Button as UiButton } from '$lib/components/ui/button';
+    import { PAGE_SIZE_DEFAULT } from '$lib5/pagination/props';
     import SearchBar from '$lib5/search_bar/SearchBar.svelte';
     import UserPicture from '$lib5/UserPicture.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
@@ -50,6 +54,19 @@
                 v?.toLowerCase().includes(search),
             ),
         );
+    });
+
+    const PAGE_SIZES = [10, 20, 50, 100];
+    let pageSize = $state<number>(PAGE_SIZE_DEFAULT);
+    let page = $state(1);
+    let pages = $derived(Math.max(1, Math.ceil(usersFiltered.length / pageSize)));
+    let usersPage = $derived(usersFiltered.slice((Math.min(page, pages) - 1) * pageSize, Math.min(page, pages) * pageSize));
+
+    // a new search or another group / role starts on the first page
+    $effect(() => {
+        searchValue;
+        usersUrl;
+        page = 1;
     });
 
     $effect(() => {
@@ -153,7 +170,7 @@
     {/if}
 
     <ul class="divide-y rounded-lg border">
-        {#each usersFiltered as user (user.id)}
+        {#each usersPage as user (user.id)}
             <li class="flex items-center gap-3 px-3 py-2">
                 <UserPicture
                     userId={user.id}
@@ -169,7 +186,10 @@
                     <span class="block truncate text-sm font-medium">
                         {[user.given_name, user.family_name].filter(Boolean).join(' ') || user.email}
                     </span>
-                    <span class="text-muted-foreground block truncate text-xs">{user.email}</span>
+                    {#if [user.given_name, user.family_name].some(Boolean)}
+                        <span class="text-muted-foreground block truncate text-xs">{user.email}</span>
+                    {/if}
+                    <span class="text-muted-foreground block truncate font-mono text-xs">{user.id}</span>
                 </a>
                 {#if canDelete}
                     <Button
@@ -183,4 +203,27 @@
             </li>
         {/each}
     </ul>
+
+    {#if users.length > 0}
+        <div class="flex items-center gap-1 border-t pt-2 text-sm">
+            <UiButton size="icon-sm" variant="ghost" aria-label="Previous page" disabled={page <= 1} onclick={() => (page = Math.min(page, pages) - 1)}>
+                <ChevronLeft class="size-4" />
+            </UiButton>
+            <span class="whitespace-nowrap tabular-nums">{Math.min(page, pages)} / {pages}</span>
+            <UiButton size="icon-sm" variant="ghost" aria-label="Next page" disabled={page >= pages} onclick={() => (page = Math.min(page, pages) + 1)}>
+                <ChevronRight class="size-4" />
+            </UiButton>
+            <Select.Root type="single" value={String(pageSize)} onValueChange={v => { pageSize = Number(v); page = 1; }}>
+                <Select.Trigger size="sm" class="ml-auto w-fit" aria-label="Entries per page" title="Entries per page">
+                    {pageSize}
+                </Select.Trigger>
+                <Select.Content>
+                    {#each PAGE_SIZES as size (size)}
+                        <Select.Item value={String(size)} label={String(size)}>{size}</Select.Item>
+                    {/each}
+                </Select.Content>
+            </Select.Root>
+            <span class="text-muted-foreground whitespace-nowrap">Total: {usersFiltered.length}</span>
+        </div>
+    {/if}
 </div>

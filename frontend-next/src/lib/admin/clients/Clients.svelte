@@ -119,6 +119,8 @@
                 // without `fallback=false`, a client without a logo gets the one of Rauthy
                 image: `/auth/v1/clients/${encodeURIComponent(c.id)}/logo?fallback=false`,
                 badge: c.enabled ? undefined : 'disabled',
+                muted: !c.enabled,
+                sort: { [ta.common.name]: (c.name || c.id).toLowerCase(), ID: c.id },
             }))}
             selected={client?.id}
             onSelect={id => cid.set(id)}

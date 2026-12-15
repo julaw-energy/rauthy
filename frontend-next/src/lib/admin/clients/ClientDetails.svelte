@@ -27,7 +27,7 @@
     let t = useI18n();
     let ta = useI18nAdmin();
 
-    const tabs = [ta.nav.config, 'Secret', 'Branding', HISTORY_TAB, t.common.delete];
+    const tabs = [ta.nav.config, 'Secret', 'Branding', HISTORY_TAB];
     let selected = $state(tabs[0]);
 
     let focusFirst: undefined | (() => void) = $state();
@@ -44,7 +44,12 @@
     });
 </script>
 
-<Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
+<div class="flex items-start gap-2">
+    <div class="min-w-0 flex-1">
+        <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
+    </div>
+    <ClientDelete {client} {onSave} />
+</div>
 
 <div class="mt-4">
     {#if selected === ta.nav.config}
@@ -55,7 +60,5 @@
         <ClientBranding {client} />
     {:else if selected === HISTORY_TAB}
         <AuditHistory targetId={client.id} />
-    {:else if selected === t.common.delete}
-        <ClientDelete {client} {onSave} />
     {/if}
 </div>

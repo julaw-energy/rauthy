@@ -10,7 +10,7 @@ rollout), not only what changed.
 
 ---
 
-## v0.38.3-custom.1 (unreleased)
+## v0.38.3-custom.1 (2026-12-15)
 
 Upstream **v0.38.3** on top of `0.38.2-custom.1`, plus our changes since. A patch release: **no migration, no storage
 change, no cold restart and no backup needed.** You can go back to `0.38.2-custom.1`. Upstream's notes: `CHANGELOG.md`,
@@ -67,8 +67,9 @@ v0.38.3.
 ### Tested
 
 Unit tests and the whole integration suite with nextest on **Hiqlite and on PostgreSQL**: 654 tests each, none failed,
-clippy without findings, and the production build of the new UI. **Before the release:** the release image, the guard
-test and an upgrade run on a copy of the production data.
+clippy without findings, and the production build of the new UI. On the release image: the guard test and an upgrade
+run of a large database (the numbers are in the GitHub release). The image is only pushed when these pass. **Not done:**
+a rehearsal on a copy of the production data.
 
 ---
 

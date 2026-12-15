@@ -37,8 +37,10 @@
 that is wider than the screen, and that part can not be scrolled to (the first tabs were lost on phones)
 -->
 <!-- the frame stays put, the tabs inside it scroll: a bar wider than the screen keeps its round border -->
+<!-- the container for the queries is the outer block: a container has no width of its own, so it can not be the fit-content frame -->
+<div class="max-w-full {wrap ? '@container' : ''}">
 <div
-    class="bg-muted/60 max-w-full rounded-xl border p-1 {center ? 'mx-auto w-fit' : 'w-fit'} {wrap ? '@container' : ''}"
+    class="bg-muted/60 max-w-full rounded-xl border p-1 {center ? 'mx-auto w-fit' : 'w-fit'}"
     style:width={width !== 'inherit' ? width : undefined}
 >
     <div bind:this={ref} class="tabs-scroll overflow-x-auto overflow-y-hidden">
@@ -57,4 +59,5 @@ that is wider than the screen, and that part can not be scrolled to (the first t
             </Tabs.List>
         </Tabs.Root>
     </div>
+</div>
 </div>

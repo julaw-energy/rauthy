@@ -45,6 +45,13 @@ v0.38.3.
   - Every list has a **list view** next to the table: a list on the left, the entry beside it, with paging and the arrow
     keys. Entries have a picture: initials, an icon, or the uploaded logo of a client or provider. Clients, API keys and
     providers also show their state (Confidential / Public, when a key expires) and grey out what is disabled or expired.
+    Roles, groups, scopes, attributes and PAM groups have the list view too. Lists can be sorted (name, ID, ...), the
+    selected entry has a header with its picture and name, and PAM users show name and e-mail.
+  - **Delete is an action** at the right of the tab row, with a confirmation, instead of a tab of its own (clients,
+    roles, groups, scopes, attributes, API keys, providers, KV namespaces).
+  - The users of a group or role are paged and show their ID, like upstream.
+  - **Phones:** the list view is the default on a small screen (the table is one tap away), the details open full screen
+    with a back arrow, tab bars keep their frame and scroll inside it, and the delete confirmation keeps its margin.
   - Tables fit the window: only the rows scroll, the toolbar and the page controls stay. The page size sits with the page
     buttons. Scrollbars are thin.
   - Users: search by a chosen field, sorting, writing to one or many users from the list or the user, the e-mail jobs

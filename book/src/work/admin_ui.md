@@ -39,11 +39,17 @@ Tailwind and shadcn-svelte.
 
 Every list page has a switch at the left of the top row: **table** or **list**. The list view shows a narrow list of the
 entries on the left and the selected entry next to it, so you can click through many of them. It is remembered per page,
-and screens narrower than 1024 px always show the table.
+and on a screen narrower than 1024 px the list is shown alone: tapping an entry opens it full screen, with a back arrow.
+The table is one tap away with the same switch, and a choice you made is kept. Without a saved choice a phone opens the
+list and a wide screen the table.
 
 - Each entry has a picture: the initials, an icon (a key for API keys, a server for PAM hosts), or the logo you uploaded
   for a client or provider. Disabled and expired entries are greyed out and say so.
-- The list has its own search and paging (10, 20, 50 or 100 per page). The arrow keys move through the whole list.
+- The list has its own search, sorting (by name, ID and more, depending on the page) and paging (10, 20, 50 or 100
+  per page). The arrow keys move through the whole list. The entry beside it starts with its picture and name.
+- **Delete** is a button at the right end of the tab row. It asks first, and says why it is not possible where it is not
+  (the `rauthy_admin` role, default scopes).
+- The users of a group or a role are paged and show their ID, so users with the same name can be told apart.
 - **Users** can be searched by e-mail, name or username, sorted, and written to: the envelope above the list writes to
   everybody, and **Send E-Mail** on a user to that one user.
 - Clients, providers and API keys ask before **unsaved changes** are lost, when you close the entry, pick another one

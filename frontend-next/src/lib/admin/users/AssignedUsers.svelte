@@ -49,6 +49,40 @@
     let openId: undefined | string = $state();
     let details: Record<string, { user?: UserResponse; err?: string }> = $state({});
 
+    // everything the user record holds, except internal ids; optional values only when set
+    function detailRows(u: UserResponse): [string, string][] {
+        const v = u.user_values;
+        const ts = (x?: number) => (x ? formatDateFromTs(x) : '');
+        const rows: [string, string | undefined][] = [
+            ['E-Mail', u.email],
+            ['Name', [u.given_name, u.family_name].filter(Boolean).join(' ')],
+            ['Preferred username', v?.preferred_username],
+            ['Enabled', u.enabled ? 'Yes' : 'No'],
+            ['E-Mail verified', u.email_verified ? 'Yes' : 'No'],
+            ['Account type', String(u.account_type)],
+            ['Language', u.language],
+            ['Created', ts(u.created_at)],
+            ['Last login', ts(u.last_login) || '-'],
+            ['Last failed login', ts(u.last_failed_login)],
+            ['Failed login attempts', u.failed_login_attempts ? String(u.failed_login_attempts) : ''],
+            ['Password expires', ts(u.password_expires)],
+            ['User expires', ts(u.user_expires)],
+            ['Auth provider', u.auth_provider_id],
+            ['Federation UID', u.federation_uid],
+            ['Birthdate', v?.birthdate],
+            ['Gender', v?.gender],
+            ['Phone', v?.phone],
+            ['Street', v?.street],
+            ['ZIP', v?.zip],
+            ['City', v?.city],
+            ['Country', v?.country],
+            ['Timezone', v?.tz],
+            ['Groups', u.groups?.join(', ') || '-'],
+            ['Roles', u.roles.join(', ') || '-'],
+        ];
+        return rows.filter((r): r is [string, string] => !!r[1]);
+    }
+
     async function toggle(userId: string) {
         if (openId === userId) {
             openId = undefined;
@@ -239,21 +273,13 @@
                 </div>
                 {#if openId === user.id}
                     {@const d = details[user.id]}
-                    <div id={`assigned-${user.id}`} class="bg-muted/30 border-t px-4 py-3 text-sm">
+                    <div id={`assigned-${user.id}`} class="pr-4 pb-3 pl-10 text-sm sm:pl-[5.25rem]">
                         {#if d?.user}
                             <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-                                <dt class="text-muted-foreground">Enabled</dt>
-                                <dd>{d.user.enabled ? 'Yes' : 'No'}</dd>
-                                <dt class="text-muted-foreground">E-Mail verified</dt>
-                                <dd>{d.user.email_verified ? 'Yes' : 'No'}</dd>
-                                <dt class="text-muted-foreground">Created</dt>
-                                <dd>{formatDateFromTs(d.user.created_at)}</dd>
-                                <dt class="text-muted-foreground">Last login</dt>
-                                <dd>{d.user.last_login ? formatDateFromTs(d.user.last_login) : '-'}</dd>
-                                <dt class="text-muted-foreground">Groups</dt>
-                                <dd class="break-words">{d.user.groups?.join(', ') || '-'}</dd>
-                                <dt class="text-muted-foreground">Roles</dt>
-                                <dd class="break-words">{d.user.roles.join(', ') || '-'}</dd>
+                                {#each detailRows(d.user) as [label, value] (label)}
+                                    <dt class="text-muted-foreground">{label}</dt>
+                                    <dd class="min-w-0 break-words">{value}</dd>
+                                {/each}
                             </dl>
                         {:else if d?.err}
                             <ErrorAlert err={d.err} />

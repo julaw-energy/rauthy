@@ -23,11 +23,22 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { unread } from '$lib5/admin/events/unread.svelte';
     import { onDestroy } from 'svelte';
+    import { afterNavigate } from '$app/navigation';
+    import { syncParamsFromUrl } from '$state/param.svelte';
 
     let { children }: { children: Snippet } = $props();
 
     let ta = useI18nAdmin();
     let session = useSession('admin');
+
+    // `useParam` keeps its own copy of the query. A link inside the app that carries one (a user in a
+    // group: `/users?uid=...`) changes the address without that copy, so the page opened without the
+    // entry. The browser's back and forward buttons need the same.
+    afterNavigate(({ type, to }) => {
+        if (to && (type === 'popstate' || (type === 'link' && to.url.search))) {
+            syncParamsFromUrl(to.url.search);
+        }
+    });
 
     let isAdmin = $state(false);
     // first-run hint: without an SMTP server no emails (password resets, codes) go out

@@ -7,7 +7,8 @@
     import type { UserResponse, UserResponseSimple } from '$api/types/user.ts';
     import Button from '$lib5/button/Button.svelte';
     import IconTrash from '$icons/IconTrash.svelte';
-    import { ChevronLeft, ChevronRight } from '@lucide/svelte';
+    import { ChevronLeft, ChevronRight, ExternalLink } from '@lucide/svelte';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import * as Select from '$lib/components/ui/select';
     import { Button as UiButton } from '$lib/components/ui/button';
     import { PAGE_SIZE_DEFAULT } from '$lib5/pagination/props';
@@ -44,6 +45,57 @@
     let loaded = $state(false);
     let searchValue = $state('');
 
+    // one row is open at a time; its details are read on the first opening and kept
+    let openId: undefined | string = $state();
+    let details: Record<string, { user?: UserResponse; err?: string }> = $state({});
+
+    // everything the user record holds, except internal ids; optional values only when set
+    function detailRows(u: UserResponse): [string, string][] {
+        const v = u.user_values;
+        const ts = (x?: number) => (x ? formatDateFromTs(x) : '');
+        const rows: [string, string | undefined][] = [
+            ['E-Mail', u.email],
+            ['Name', [u.given_name, u.family_name].filter(Boolean).join(' ')],
+            ['Preferred username', v?.preferred_username],
+            ['Enabled', u.enabled ? 'Yes' : 'No'],
+            ['E-Mail verified', u.email_verified ? 'Yes' : 'No'],
+            ['Account type', String(u.account_type)],
+            ['Language', u.language],
+            ['Created', ts(u.created_at)],
+            ['Last login', ts(u.last_login) || '-'],
+            ['Last failed login', ts(u.last_failed_login)],
+            ['Failed login attempts', u.failed_login_attempts ? String(u.failed_login_attempts) : ''],
+            ['Password expires', ts(u.password_expires)],
+            ['User expires', ts(u.user_expires)],
+            ['Auth provider', u.auth_provider_id],
+            ['Federation UID', u.federation_uid],
+            ['Birthdate', v?.birthdate],
+            ['Gender', v?.gender],
+            ['Phone', v?.phone],
+            ['Street', v?.street],
+            ['ZIP', v?.zip],
+            ['City', v?.city],
+            ['Country', v?.country],
+            ['Timezone', v?.tz],
+            ['Groups', u.groups?.join(', ') || '-'],
+            ['Roles', u.roles.join(', ') || '-'],
+        ];
+        return rows.filter((r): r is [string, string] => !!r[1]);
+    }
+
+    async function toggle(userId: string) {
+        if (openId === userId) {
+            openId = undefined;
+            return;
+        }
+        openId = userId;
+        if (details[userId]?.user) {
+            return;
+        }
+        let res = await fetchGet<UserResponse>(`/auth/v1/users/${userId}`);
+        details[userId] = res.body ? { user: res.body } : { err: res.error?.message || 'Error' };
+    }
+
     let usersFiltered = $derived.by(() => {
         let search = searchValue.toLowerCase();
         if (!search) {
@@ -75,6 +127,8 @@
         err = '';
         users = [];
         loaded = false;
+        openId = undefined;
+        details = {};
         void fetchUsers(url);
     });
 
@@ -171,34 +225,68 @@
 
     <ul class="divide-y rounded-lg border">
         {#each usersPage as user (user.id)}
-            <li class="flex items-center gap-3 px-3 py-2">
-                <UserPicture
-                    userId={user.id}
-                    pictureId={user.picture_id}
-                    fallbackCharacters={fallbackCharacters(user)}
-                    size="small"
-                    disableUpload
-                />
-                <a
-                    class="min-w-0 flex-1 hover:underline"
-                    href={`/auth/v1/admin/users?uid=${user.id}`}
-                >
-                    <span class="block truncate text-sm font-medium">
-                        {[user.given_name, user.family_name].filter(Boolean).join(' ') || user.email}
-                    </span>
-                    {#if [user.given_name, user.family_name].some(Boolean)}
-                        <span class="text-muted-foreground block truncate text-xs">{user.email}</span>
-                    {/if}
-                    <span class="text-muted-foreground block truncate font-mono text-xs">{user.id}</span>
-                </a>
-                {#if canDelete}
-                    <Button
-                        level={-3}
-                        ariaLabel={`${msgRemove}: ${user.email}`}
-                        onclick={() => onRemove(user.id)}
+            <li>
+                <div class="flex items-center gap-1 px-3 py-2">
+                    <button
+                        type="button"
+                        class="hover:bg-muted/50 -mx-1 flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-0.5 text-left"
+                        aria-expanded={openId === user.id}
+                        aria-controls={`assigned-${user.id}`}
+                        onclick={() => toggle(user.id)}
                     >
-                        <IconTrash width="1rem" />
-                    </Button>
+                        <ChevronRight class={`text-muted-foreground size-4 shrink-0 transition-transform ${openId === user.id ? 'rotate-90' : ''}`} />
+                        <UserPicture
+                            userId={user.id}
+                            pictureId={user.picture_id}
+                            fallbackCharacters={fallbackCharacters(user)}
+                            size="small"
+                            disableUpload
+                        />
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate text-sm font-medium">
+                                {[user.given_name, user.family_name].filter(Boolean).join(' ') || user.email}
+                            </span>
+                            {#if [user.given_name, user.family_name].some(Boolean)}
+                                <span class="text-muted-foreground block truncate text-xs">{user.email}</span>
+                            {/if}
+                            <span class="text-muted-foreground block truncate font-mono text-xs">{user.id}</span>
+                        </span>
+                    </button>
+                    <UiButton
+                        size="icon-sm"
+                        variant="ghost"
+                        href={`/auth/v1/admin/users?uid=${user.id}`}
+                        aria-label={`Open ${user.email} in Users`}
+                        title="Open in Users"
+                    >
+                        <ExternalLink class="size-4" />
+                    </UiButton>
+                    {#if canDelete}
+                        <Button
+                            level={-3}
+                            ariaLabel={`${msgRemove}: ${user.email}`}
+                            onclick={() => onRemove(user.id)}
+                        >
+                            <IconTrash width="1rem" />
+                        </Button>
+                    {/if}
+                </div>
+                {#if openId === user.id}
+                    {@const d = details[user.id]}
+                    <div id={`assigned-${user.id}`} class="pr-4 pb-3 pl-10 text-sm sm:pl-[5.25rem]">
+                        {#if d?.user}
+                            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                                {#each detailRows(d.user) as [label, value] (label)}
+                                    <dt class="text-muted-foreground">{label}</dt>
+                                    <dd class="min-w-0 break-words">{value}</dd>
+                                {/each}
+                            </dl>
+                        {:else if d?.err}
+                            <ErrorAlert err={d.err} />
+                        {:else}
+                            <span class="text-muted-foreground">Loading...</span>
+                        {/if}
+                    </div>
                 {/if}
             </li>
         {/each}

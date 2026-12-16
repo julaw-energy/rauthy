@@ -10,7 +10,7 @@ rollout), not only what changed.
 
 ---
 
-## v0.38.4-custom.1 (unreleased)
+## v0.38.4-custom.1 (2026-12-16)
 
 Upstream **v0.38.4** on top of `0.38.3-custom.1`, plus the UI work done since. Like 0.38.3: **no migration, no storage
 change, no cold restart and no backup needed.** You can go back to `0.38.3-custom.1`. Upstream's notes: `CHANGELOG.md`,
@@ -50,7 +50,19 @@ v0.38.4.
 
 ### Tested
 
-(to be filled in with the results on the release image)
+Unit tests and the whole integration suite with nextest on **Hiqlite and on PostgreSQL**: 678 tests each, none failed
+(24 skipped), the i18n tests, `cargo check` without findings and the production build of the new UI. On the release
+image: the guard test and an upgrade run of a large database. The image is only pushed when these pass. **Not done:** a
+rehearsal on a copy of the production data, and a check of `/auth/v1/i18n/` behind your own proxy.
+
+### Test results on the release image
+
+- **Upgrade guard test** (0.37.2-custom.10 to this image): 23 of 23 checks, including the refusal without a backup, the
+  checked backup and the rollback to custom.10. (From 0.38.3 the guard only logs one line, as for any patch release.)
+- **Large database:** 932,494 rows in 67 tables (344 MB) written by `0.38.3-custom.1`, then started twice on this image.
+  Each start was healthy within 4 s, no table lost a row, `_migrations` stayed at 40, and the logs had no new error.
+- **One difference, expected: the IP blacklist is empty after the upgrade** (our image clears the cache whenever the
+  build changes). If you rely on it, note the entries before you roll out.
 
 ---
 

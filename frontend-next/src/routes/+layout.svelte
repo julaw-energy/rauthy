@@ -10,9 +10,9 @@
     import TitleTooltips from '$lib5/TitleTooltips.svelte';
 
     initLang();
-    initI18n();
     initBranding();
-    brandI18n(useI18n());
+    // Nothing may render before the translations arrived: the gate below blocks on it.
+    const i18nReady = initI18n().then(() => brandI18n(useI18n()));
 
     let { children }: { children: Snippet } = $props();
 
@@ -43,6 +43,9 @@
     <h2>You need to enable JavaScript</h2>
 </noscript>
 
+{#await i18nReady}
+    <!-- blocked until the i18n bundle arrived, see initI18n() -->
+{:then}
 {#if !isSecureContext}
     <div class="flex min-h-dvh flex-col items-center justify-center gap-2 p-4 text-center">
         <h1 class="text-2xl font-bold">Not a secure browser context</h1>
@@ -62,3 +65,12 @@
         </p>
     </div>
 {/if}
+{:catch}
+    <div class="flex min-h-dvh flex-col items-center justify-center gap-2 p-4 text-center">
+        <h1 class="text-2xl font-bold">Translations unavailable</h1>
+        <p class="text-muted-foreground">
+            The translations could not be loaded from the server.<br />
+            Reload the page to try again.
+        </p>
+    </div>
+{/await}

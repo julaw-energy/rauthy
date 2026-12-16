@@ -1,7 +1,6 @@
 <script lang="ts">
     import { MonitorSmartphone, RefreshCw } from '@lucide/svelte';
     import EmptyState from '$lib/EmptyState.svelte';
-    import { I18nEn } from '$i18n/common/en';
     import Loading from '$lib/Loading.svelte';
     import Button from '$lib/button/Button.svelte';
     import { useI18n } from '$state/i18n.svelte.js';
@@ -56,7 +55,7 @@
     {:else if loading && devices.length === 0}
         <Loading />
     {:else if devices.length === 0}
-        <EmptyState icon={MonitorSmartphone} text={t.account.devicesEmpty ?? I18nEn.account.devicesEmpty ?? ''} />
+        <EmptyState icon={MonitorSmartphone} text={t.account.devicesEmpty} />
     {/if}
 
     {#if userId}

@@ -1,5 +1,143 @@
 # Changelog
 
+## v0.38.4
+
+### Security
+
+#### ATProto Auto-Link Removed
+
+The `atproto.auto_link` option is removed.
+
+This feature was added with the last patch release when we dropped all external atproto
+dependencies to match other upstream providers and let users have the choice to enbale it. However,
+even allowing it was a bad idea. For normal auth providers, the UI even shows a warning when you
+enabled auto-link, since it must never be done if you cannot fully trust the providers email
+verification. For atproto, this setting should never have been added in the first place, since you
+can never trust any upstream provider. Users host their own documents, which means everything is
+untrusted input.
+
+Enabling auto-link for atproto logins leads to easy account takeover for all accounts that are not
+linked yet to any upstream. For this reason, the config switch was fully removed again, and atproto
+logins are always-deny in regards to auto-linkin.
+
+[#2108](https://github.com/sebadob/rauthy/pull/2108)
+
+### Changes
+
+#### Reworked I18n Setup
+
+Since Rauthy got more and more translations, the i18n setup for the UI needed a rework. The old
+setup was fine for a couple of languages, but it got worse with each new addition. The reason was
+that a client always had to download the whole package instead of only the requested language. If
+was set up this was a long time ago for ease of use, and it did not fit our needs anymore.
+
+The rework made maintenability even better. You only update a Rust `enum`, run `cargo check` once,
+and the compiler will tell you about every location you need to update, apart from one easy to catch
+exception.
+
+A client now downloads only the bundle of its own language instead of every language of that kind,
+which cuts the translation payload by ~93% in both plain and brotli form:
+
+| Bundle             | Old, all languages | New, one language (avg) |
+| ------------------ | ------------------ | ----------------------- |
+| Common, plain JSON | 267 KB             | ~18 KB                  |
+| Common, brotli     | 88 KB              | ~6 KB                   |
+| Admin, plain JSON  | 500 KB             | ~36 KB                  |
+| Admin, brotli      | 161 KB             | ~12 KB                  |
+
+Admin strings are only fetched by the Admin UI, and the savings are the same for plain and brotli.
+
+[#1841](https://github.com/sebadob/rauthy/pull/1841)
+
+#### RFC 8252 §7.1 private-use custom URI scheme redirect URIs
+
+Rauthy now supports RFC 8252 §7.1 reverse-DNS private-use custom URI scheme redirect URIs with an
+empty authority (app.immich:///oauth-callback) or absent authority
+(com.example.app:/oauth2redirect), while keeping client_uri and SCIM base_uri strictly host-only and
+preserving all existing redirect-matching security invariants.
+
+[#2101](https://github.com/sebadob/rauthy/pull/2101)
+
+#### Server-Side `idp_hint`
+
+An `/oidc/authorize` request with an `idp_hint` rendered the login page, which then forwarded to
+the upstream provider, so users saw the login page flash by. With the new opt-in
+`auth_providers.server_side_hint`, the backend answers such a request with a tiny page that sends
+the browser straight on to the upstream provider. The callback is handled by the usual callback
+page, so MFA, ToS updates and account linking work as before. When a consent must be asked for, the
+login page is still rendered first.
+
+**Read the security note for this setting before you enable it.** It removes Rauthy's login CSRF
+protection for these logins and relies on every upstream provider having its own.
+
+An `idp_hint` that is not alphanumeric is now rejected by `/oidc/authorize` with a `400`, also
+without this setting. Provider ids are always alphanumeric, so such a hint could never match.
+
+```toml
+[auth_providers]
+# With an `idp_hint=<provider id>` in an `/oidc/authorize` request, the backend
+# sends the browser straight on to that upstream provider, instead of rendering
+# the login page first, which then forwards to it. This saves the flash of the
+# login page. When a consent must be asked for first, the login page is still
+# rendered, and an `idp_hint` naming an unknown or disabled provider is an error.
+#
+# CAUTION: this removes Rauthy's protection against login CSRF for these logins.
+# Without it, a crafted link can make the browser of a victim finish a login at
+# the upstream provider as an identity the attacker controls, which logs the
+# victim into the client as the attacker. Only enable this if EVERY configured
+# upstream provider has its own login CSRF protection. A single one without it
+# is enough, and the failure is silent. It also skips the Proof-of-Work that
+# limits how cheaply the public upstream login can be started.
+#
+# default: false
+# overwritten by: AUTH_PROVIDERS_SERVER_SIDE_HINT
+server_side_hint = false
+```
+
+[#1617](https://github.com/sebadob/rauthy/issues/1617)
+
+#### Default Token Algorithm for Dynamic Clients
+
+A dynamic client that requests no signing algorithm got `EdDSA` tokens, and RFC 7591 has no field
+for the access token algorithm, so most dynamic clients, MCP clients among them, had no way to get
+anything else. A resource server that only accepts `RS256` refused all of their tokens. The new
+`dynamic_clients.default_token_alg` sets the algorithm for their access and id tokens. It is
+checked at startup with the same rules as a client's algorithm. The default stays `EdDSA`.
+
+```toml
+[dynamic_clients]
+# The algorithm the access and id tokens of a dynamic client are signed with,
+# when its registration requests none. RFC 7591 has no field for the access token
+# algorithm, so most dynamic clients, MCP clients among them, request none and get
+# this value. Set it to what your resource servers accept, e.g. 'RS256'.
+# One of: RS256, RS384, RS512, EdDSA, Ed25519, ML-DSA-44, ML-DSA-65
+# (ML-DSA needs `access.pqc_signatures_enabled = true`).
+#
+# default: 'EdDSA'
+# overwritten by: DYN_CLIENT_DEFAULT_TOKEN_ALG
+default_token_alg = 'EdDSA'
+```
+
+[#2094](https://github.com/sebadob/rauthy/issues/2094)
+
+### Bugfix
+
+- A database migration from Hiqlite to Postgres via `MIGRATE_DB_FROM` panicked on the
+  `fido_mds_entries` table, because its integer columns could not be deserialized into their
+  bitmask and certification level types. The FIDO MDS tables are now also migrated before the
+  passkeys in both directions. The target is seeded with the embedded dataset at startup, and
+  replacing its entries after the passkeys would have nulled every migrated `passkeys.aaguid`.
+  [#2093](https://github.com/sebadob/rauthy/issues/2093)
+- Dynamic client registration rejected a request without `grant_types`. RFC 7591 makes the field
+  optional with a default of `authorization_code`, which is now applied.
+  [#2096](https://github.com/sebadob/rauthy/issues/2096)
+- An LDAP user bind of a confidential client was only accepted on a connection that already did a
+  service bind with the client secret, which broke apps like the Jellyfin LDAP plugin that bind
+  the user on a fresh connection. User binds now work on any connection: the client secret still
+  gates the service bind and with it the directory search, while a user bind only proves the
+  user's own password and can only ever read that user's own entry.
+  [#2106](https://github.com/sebadob/rauthy/issues/2106)
+
 ## v0.38.3
 
 ### Security

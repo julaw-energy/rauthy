@@ -37,6 +37,7 @@ pub mod fed_cm;
 pub mod generic;
 pub mod groups;
 pub mod html;
+pub mod i18n;
 pub mod kv;
 pub mod message_templates;
 pub mod oidc;
@@ -85,11 +86,12 @@ impl From<&HeaderMap> for AcceptEncoding {
 
 impl AcceptEncoding {
     #[inline]
-    pub fn value(&self) -> HeaderValue {
+    pub fn value(&self) -> Option<HeaderValue> {
         match self {
-            AcceptEncoding::Br => HeaderValue::from_static("br"),
-            AcceptEncoding::Gzip => HeaderValue::from_static("gzip"),
-            AcceptEncoding::None => HeaderValue::from_static("none"),
+            AcceptEncoding::Br => Some(HeaderValue::from_static("br")),
+            AcceptEncoding::Gzip => Some(HeaderValue::from_static("gzip")),
+            // No coding applies, so no header is sent. Absence means identity per RFC 9110.
+            AcceptEncoding::None => None,
         }
     }
 }

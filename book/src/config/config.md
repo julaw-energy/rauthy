@@ -323,6 +323,25 @@ order matches their location in the reference config below.
 # overwritten by: REDIRECT_ROOT_TO_ACCOUNT
 #redirect_root_to_account = false
 
+[auth_providers]
+# With an `idp_hint=<provider id>` in an `/oidc/authorize` request, the backend
+# sends the browser straight on to that upstream provider, instead of rendering
+# the login page first, which then forwards to it. This saves the flash of the
+# login page. When a consent must be asked for first, the login page is still
+# rendered, and an `idp_hint` naming an unknown or disabled provider is an error.
+#
+# CAUTION: this removes Rauthy's protection against login CSRF for these logins.
+# Without it, a crafted link can make the browser of a victim finish a login at
+# the upstream provider as an identity the attacker controls, which logs the
+# victim into the client as the attacker. Only enable this if EVERY configured
+# upstream provider has its own login CSRF protection. A single one without it
+# is enough, and the failure is silent. It also skips the Proof-of-Work that
+# limits how cheaply the public upstream login can be started.
+#
+# default: false
+# overwritten by: AUTH_PROVIDERS_SERVER_SIDE_HINT
+#server_side_hint = false
+
 [atproto]
 # Set to `true` to enable the ATProto provider. If the public URL is
 # 'localhost' it should be changed to '127.0.0.1', if `dev_mode = true`
@@ -337,13 +356,6 @@ order matches their location in the reference config below.
 # default: false
 # overwritten by: ATPROTO_AUTO_ONBOARDING
 #auto_onboarding = false
-# If `true`, an existing account with a matching E-Mail is linked to the
-# upstream ATProto identity without the explicit link flow. Mimics the
-# `auto_link` option of the other auth providers.
-#
-# default: false
-# overwritten by: ATPROTO_AUTO_LINK
-#auto_link = false
 
 [auth_headers]
 # You can enable authn/authz headers which would be added to the
@@ -1921,6 +1933,17 @@ pg_password = '123SuperSafe'
 # default: []
 # overwritten by: DYN_CLIENT_ALLOWED_RESOURCES - single String, \n separated values
 #allowed_resources = []
+
+# The algorithm the access and id tokens of a dynamic client are signed with,
+# when its registration requests none. RFC 7591 has no field for the access token
+# algorithm, so most dynamic clients, MCP clients among them, request none and get
+# this value. Set it to what your resource servers accept, e.g. 'RS256'.
+# One of: RS256, RS384, RS512, EdDSA, Ed25519, ML-DSA-44, ML-DSA-65
+# (ML-DSA needs `access.pqc_signatures_enabled = true`).
+#
+# default: 'EdDSA'
+# overwritten by: DYN_CLIENT_DEFAULT_TOKEN_ALG
+#default_token_alg = 'EdDSA'
 
 # If specified, this secret token will be expected during
 # dynamic client registrations to be given as a

@@ -6,7 +6,6 @@ use crate::entity::roles::Role;
 use crate::entity::users::{SaveOutcome, User};
 use crate::entity::users_values::{ProviderField as F, UserValues};
 use crate::entity::{atproto, auth_provider_cust_impls};
-use crate::language::Language;
 use crate::rauthy_config::RauthyConfig;
 use actix_web::cookie::Cookie;
 use chrono::Utc;
@@ -27,6 +26,7 @@ use rauthy_common::constants::{
     RAUTHY_ADMIN_GROUP_PREFIX, RAUTHY_ADMIN_ROLE,
 };
 use rauthy_common::json_path::{ClaimNodes, JsonPath, Matcher};
+use rauthy_common::language::Language;
 use rauthy_common::regex::{RE_GROUPS, RE_ROLES_SCOPES};
 use rauthy_common::utils::{
     base64_decode, base64_encode, base64_url_no_pad_decode, deserialize, new_store_id, serialize,
@@ -1638,7 +1638,10 @@ impl AuthProviderIdClaims<'_> {
                     user.federation_uid = Some(claims_user_id.clone());
 
                     (Some(user), NewFederatedUserCreated::No)
+                // ATProto can never auto-link: its email comes from a user-hosted document and
+                // cannot be verified, so linking a matching account would be an account takeover.
                 } else if provider.auto_link
+                    && provider.issuer != PROVIDER_ATPROTO
                     && user.federation_uid.is_none()
                     && user.auth_provider_id.is_none()
                 {

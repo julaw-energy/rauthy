@@ -6,7 +6,7 @@
 import type { I18nAdmin } from '$i18n/admin/interface';
 import { postLogoutRedirectUriShapeErrorMsg, redirectUriShapeErrorMsg } from '$utils/redirectUri';
 import {
-    PATTERN_CLIENT_URI,
+    PATTERN_CLIENT_REDIRECT_URI,
     PATTERN_CONTACT,
     PATTERN_LINUX_HOSTNAME,
     PATTERN_ORIGIN,
@@ -46,7 +46,7 @@ const redirectSchemeError = (v: string) =>
 export const valueRules = {
     redirectUri: (ta: I18nAdmin): ValueRule => ({
         errMsg: ta.validation.uri,
-        pattern: PATTERN_CLIENT_URI,
+        pattern: PATTERN_CLIENT_REDIRECT_URI,
         validate: v =>
             redirectSchemeError(v) ??
             redirectUriShapeErrorMsg(v, ta.validation.redirectUri) ??
@@ -54,7 +54,7 @@ export const valueRules = {
     }),
     postLogoutUri: (ta: I18nAdmin): ValueRule => ({
         errMsg: ta.validation.uri,
-        pattern: PATTERN_CLIENT_URI,
+        pattern: PATTERN_CLIENT_REDIRECT_URI,
         validate: v =>
             redirectSchemeError(v) ??
             postLogoutRedirectUriShapeErrorMsg(v, ta.validation.redirectUri) ??

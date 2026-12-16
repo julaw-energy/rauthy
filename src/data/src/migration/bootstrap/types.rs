@@ -11,12 +11,12 @@
 //! NOTE: Most database IDs here are all optional. If you provide them, the given, static ID will be
 //! used. If it is not given, a random ID will be generated.
 
-use crate::language::Language;
 use rauthy_api_types::api_keys::{AccessGroup, AccessRights};
 use rauthy_api_types::clients::ScimClientRequestResponse;
 use rauthy_api_types::cust_validation::*;
 use rauthy_api_types::oidc::{GrantType, JwkKeyPairAlg};
 use rauthy_api_types::users::{UserAttrValueRequest, UserValuesRequest};
+use rauthy_common::language::Language;
 use rauthy_common::regex::*;
 use regex::Regex;
 use serde::{Deserialize, Deserializer};
@@ -177,10 +177,10 @@ pub struct Client {
     /// avoid potential issues in different situations. This is also why it's 64 characters long.
     /// Stick to alphanumeric unless you really have to do something else for a good reason.
     pub secret: Option<ClientSecret>,
-    /// Validation: `Vec<Valid URI with a non-empty host part>`
+    /// Validation: `Vec<Valid URI with a non-empty host or RFC 8252 private-use custom scheme>`
     #[validate(custom(function = "validate_vec_uri"))]
     pub redirect_uris: Vec<String>,
-    /// Validation: `Vec<Valid URI with a non-empty host part>`
+    /// Validation: `Vec<Valid URI with a non-empty host or RFC 8252 private-use custom scheme>`
     #[validate(custom(function = "validate_vec_uri"))]
     pub post_logout_redirect_uris: Option<Vec<String>>,
     /// Validation: `Vec<^(http|https)://[a-z0-9.:-]+$>`

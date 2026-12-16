@@ -1,7 +1,7 @@
 use crate::oidc::GrantType;
 use rauthy_common::constants::CLIENT_CLAIMS_MAX_LEN;
 use rauthy_common::regex::{
-    RE_ATTR, RE_CITY, RE_CLIENT_URI, RE_CODE_CHALLENGE_METHOD, RE_CONTACT, RE_GROUPS,
+    RE_ATTR, RE_CITY, RE_CLIENT_REDIRECT_URI, RE_CODE_CHALLENGE_METHOD, RE_CONTACT, RE_GROUPS,
     RE_LINUX_HOSTNAME, RE_ORIGIN, RE_RESOURCE, RE_ROLES_SCOPES,
 };
 use std::borrow::Cow;
@@ -99,9 +99,10 @@ const BLOCKED_REDIRECT_SCHEMES: [&str; 5] = ["javascript", "data", "vbscript", "
 #[inline]
 pub fn validate_vec_uri(value: &[String]) -> Result<(), ValidationError> {
     for v in value {
-        if !RE_CLIENT_URI.is_match(v) {
+        if !RE_CLIENT_REDIRECT_URI.is_match(v) {
             return Err(ValidationError::new(
-                "valid URI with a non-empty host part, without # or ,",
+                "valid URI with a non-empty host or RFC 8252 private-use custom scheme, \
+                 without # or ,",
             ));
         }
         // split at the first `:`, the regex also reads `javascript:80/..` as a host with a port

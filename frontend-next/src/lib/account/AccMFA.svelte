@@ -1,7 +1,6 @@
 <script lang="ts">
     import { KeyRound, Smartphone } from '@lucide/svelte';
     import EmptyState from '$lib/EmptyState.svelte';
-    import { I18nEn } from '$i18n/common/en';
     import Button from '$lib5/button/Button.svelte';
     import { onMount, untrack } from 'svelte';
     import Input from '$lib5/form/Input.svelte';
@@ -578,7 +577,7 @@
     {/if}
 
     {#if passkeys.length === 0 && !showPasskeyInput}
-        <EmptyState icon={KeyRound} text={t.mfa.webauthn.empty ?? I18nEn.mfa.webauthn.empty ?? ''} />
+        <EmptyState icon={KeyRound} text={t.mfa.webauthn.empty} />
     {/if}
 
     {#if passkeys.length === 1}
@@ -601,7 +600,7 @@
             <h3 class="text-lg font-semibold">{t.mfa.otp.title}</h3>
 
             {#if !hasOtp && !(mfaModToken && showOtpInput)}
-                <EmptyState icon={Smartphone} text={t.mfa.otp.empty ?? I18nEn.mfa.otp.empty ?? ''} />
+                <EmptyState icon={Smartphone} text={t.mfa.otp.empty} />
             {/if}
 
             {#if mfaPurpose && mfaKind == 'otp'}

@@ -319,6 +319,7 @@ pub struct Vars {
     pub access: VarsAccess,
     pub auth_headers: VarsAuthHeaders,
     pub atproto: VarsAtproto,
+    pub auth_providers: VarsAuthProviders,
     pub backchannel_logout: VarsBackchannelLogout,
     pub bootstrap: VarsBootstrap,
     pub consent: VarsConsent,
@@ -482,6 +483,7 @@ impl Default for Vars {
                 cleanup_inactive_threshold: None,
                 rate_limit_reg: Duration::from_hours(1),
                 allowed_resources: Vec::default(),
+                default_token_alg: JwkKeyPairAlg::EdDSA,
             },
             channels: crate::channels::VarsChannels::default(),
             email: VarsEmail {
@@ -1657,7 +1659,9 @@ Your account has not been compromised and no data was leaked.".into()),
             atproto: VarsAtproto {
                 enable: false,
                 auto_onboarding: false,
-                auto_link: false,
+            },
+            auth_providers: VarsAuthProviders {
+                server_side_hint: false,
             },
         }
     }
@@ -1718,6 +1722,7 @@ impl Vars {
 
         slf.parse_dev(&mut table);
         slf.parse_atproto(&mut table);
+        slf.parse_auth_providers(&mut table);
         slf.parse_access(&mut table);
         slf.parse_auth_headers(&mut table);
         slf.parse_backchannel_logout(&mut table);
@@ -1804,6 +1809,21 @@ impl Vars {
         check_table_empty(&table, "dev");
     }
 
+    fn parse_auth_providers(&mut self, table: &mut toml::Table) {
+        let mut table = t_table(table, "auth_providers");
+
+        if let Some(v) = t_bool(
+            &mut table,
+            "auth_providers",
+            "server_side_hint",
+            "AUTH_PROVIDERS_SERVER_SIDE_HINT",
+        ) {
+            self.auth_providers.server_side_hint = v;
+        }
+
+        check_table_empty(&table, "auth_providers");
+    }
+
     fn parse_atproto(&mut self, table: &mut toml::Table) {
         let mut table = t_table(table, "atproto");
 
@@ -1817,9 +1837,6 @@ impl Vars {
             "ATPROTO_AUTO_ONBOARDING",
         ) {
             self.atproto.auto_onboarding = v;
-        }
-        if let Some(v) = t_bool(&mut table, "atproto", "auto_link", "ATPROTO_AUTO_LINK") {
-            self.atproto.auto_link = v;
         }
 
         check_table_empty(&table, "atproto");
@@ -2414,6 +2431,23 @@ impl Vars {
         check_table_empty(&table, "dpop");
     }
 
+    /// The config-time twin of `Client::validate_token_alg`: an algorithm with no key set would
+    /// only fail at the first token request. `parse_access` must have run before, because the
+    /// client-side gate reads the config `OnceLock`, which the config itself is still building.
+    fn check_signing_alg(&self, alg: JwkKeyPairAlg, key: &str) {
+        if matches!(alg, JwkKeyPairAlg::MlDsa87) {
+            panic!("Invalid `{key}`: {alg} is validated only - Rauthy never signs with it");
+        }
+        if matches!(alg, JwkKeyPairAlg::MlDsa44 | JwkKeyPairAlg::MlDsa65)
+            && !self.access.pqc_signatures_enabled
+        {
+            panic!(
+                "Invalid `{key}`: {alg} signing is disabled - enable \
+                `access.pqc_signatures_enabled` first"
+            );
+        }
+    }
+
     fn parse_dynamic_clients(&mut self, table: &mut toml::Table, secrets: &mut RauthySecrets) {
         let mut table = t_table(table, "dynamic_clients");
 
@@ -2506,6 +2540,18 @@ impl Vars {
             "DYN_CLIENT_ALLOWED_RESOURCES",
         ) {
             self.dynamic_clients.allowed_resources = v;
+        }
+        if let Some(v) = t_str(
+            &mut table,
+            "dynamic_clients",
+            "default_token_alg",
+            "DYN_CLIENT_DEFAULT_TOKEN_ALG",
+        ) {
+            let alg = JwkKeyPairAlg::from_str(&v).unwrap_or_else(|_| {
+                panic!("Invalid `dynamic_clients.default_token_alg`: unknown `alg` '{v}'")
+            });
+            self.check_signing_alg(alg, "dynamic_clients.default_token_alg");
+            self.dynamic_clients.default_token_alg = alg;
         }
 
         check_table_empty(&table, "dynamic_clients");
@@ -3612,23 +3658,8 @@ impl Vars {
                     },
                 );
                 // Rauthy signs the ID-JAG itself, so the same algorithm gate applies as for a
-                // client's signing algorithms: an algorithm with no key set would only fail at the
-                // first token exchange. `parse_access` has run before this and the gate reads the
-                // config `OnceLock`, which the config itself is still building.
-                if matches!(alg, JwkKeyPairAlg::MlDsa87) {
-                    panic!(
-                        "Invalid `[[id_jag.audiences]]`: {alg} is validated only - Rauthy never \
-                        signs with it"
-                    );
-                }
-                if matches!(alg, JwkKeyPairAlg::MlDsa44 | JwkKeyPairAlg::MlDsa65)
-                    && !self.access.pqc_signatures_enabled
-                {
-                    panic!(
-                        "Invalid `[[id_jag.audiences]]`: {alg} signing is disabled - enable \
-                        `access.pqc_signatures_enabled` first"
-                    );
-                }
+                // client's signing algorithms.
+                self.check_signing_alg(alg, "[[id_jag.audiences]]");
                 check_table_empty(&table, "id_jag.audiences");
 
                 if audience.is_empty() {
@@ -5374,6 +5405,9 @@ pub struct VarsDynamicClients {
     /// themselves. Resolved from the live config on every request, never stored with the
     /// client. Empty by default, which keeps deny-by-default.
     pub allowed_resources: Vec<String>,
+    /// Signs the access and id tokens of a dynamic client whose registration requested no
+    /// algorithm.
+    pub default_token_alg: JwkKeyPairAlg,
 }
 
 #[derive(Debug)]
@@ -6123,7 +6157,12 @@ impl FromStr for PasskeyRegType {
 pub struct VarsAtproto {
     pub enable: bool,
     pub auto_onboarding: bool,
-    pub auto_link: bool,
+}
+
+#[derive(Debug)]
+pub struct VarsAuthProviders {
+    /// Answers an `/oidc/authorize` with an `idp_hint` from the backend, without the login page.
+    pub server_side_hint: bool,
 }
 
 pub fn check_table_empty(table: &toml::Table, tbl_name: &str) {
@@ -7491,6 +7530,34 @@ default_scopes = ['profile']
 
         let reg = parse_user_reg("[user_registration]\nreject_plus_subaddressing = false");
         assert!(reg.validate_email_name("ceo+news@mail.example").is_ok());
+    }
+
+    fn parse_dyn_clients(toml_src: &str) -> Vars {
+        let mut table: toml::Table = toml::from_str(toml_src).unwrap();
+        let mut vars = Vars::default();
+        vars.parse_dynamic_clients(&mut table, &mut RauthySecrets::default());
+        vars
+    }
+
+    #[test]
+    fn dyn_client_default_token_alg() {
+        let vars = parse_dyn_clients("[dynamic_clients]\nenable = true");
+        assert_eq!(vars.dynamic_clients.default_token_alg, JwkKeyPairAlg::EdDSA);
+
+        let vars = parse_dyn_clients("[dynamic_clients]\ndefault_token_alg = 'RS256'");
+        assert_eq!(vars.dynamic_clients.default_token_alg, JwkKeyPairAlg::RS256);
+    }
+
+    #[test]
+    #[should_panic(expected = "ML-DSA-87 is validated only")]
+    fn dyn_client_default_token_alg_rejects_the_validation_only_ml_dsa_87() {
+        parse_dyn_clients("[dynamic_clients]\ndefault_token_alg = 'ML-DSA-87'");
+    }
+
+    #[test]
+    #[should_panic(expected = "enable `access.pqc_signatures_enabled` first")]
+    fn dyn_client_default_token_alg_needs_pqc_enabled() {
+        parse_dyn_clients("[dynamic_clients]\ndefault_token_alg = 'ML-DSA-44'");
     }
 
     fn parse_id_jag(toml_src: &str) -> Vars {

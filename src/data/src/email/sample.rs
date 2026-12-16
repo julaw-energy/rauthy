@@ -8,10 +8,10 @@ use crate::email::email_ts_prettify;
 use crate::email::otp::{EmailOtpHtml, EmailOtpTxt};
 use crate::email::password_reset::{EMailResetHtml, EmailResetTxt};
 use crate::entity::users::User;
-use crate::language::Language;
 use crate::rauthy_config::{RauthyConfig, VarsTemplate};
 use askama::Template;
 use chrono::Utc;
+use rauthy_common::language::Language;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 
 fn render_err(e: &askama::Error) -> ErrorResponse {

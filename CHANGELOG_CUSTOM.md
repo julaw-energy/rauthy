@@ -10,6 +10,48 @@ rollout), not only what changed.
 
 ---
 
+## v0.38.4-custom.1 (unreleased)
+
+Upstream **v0.38.4** on top of `0.38.3-custom.1`, plus the UI work done since. Like 0.38.3: **no migration, no storage
+change, no cold restart and no backup needed.** You can go back to `0.38.3-custom.1`. Upstream's notes: `CHANGELOG.md`,
+v0.38.4.
+
+### What you have to know
+
+1. **ATProto: `atproto.auto_link` is gone.** An ATProto login never links to an existing account (it was an account
+   takeover). Remove the setting from your config if you have it.
+2. **Translations are served per language.** The browser loads only its own language from `/auth/v1/i18n/...` (about 93%
+   less data) and the page waits for it. A proxy in front of Rauthy must pass `/auth/v1/i18n/` to it.
+3. **Redirect URIs of native apps** (RFC 8252 private-use schemes, for example `app.immich:///oauth-callback`) are
+   accepted. Our block of `javascript:`, `data:`, `vbscript:`, `file:` and `ftp:` still applies.
+4. **Opt-in, off by default:** `auth_providers.server_side_hint` (an `idp_hint` login goes straight to the provider; read
+   upstream's security note first) and `dynamic_clients.default_token_alg` (default `EdDSA` as before).
+
+### Security
+
+- `atproto.auto_link` removed, see 1. Dangerous URI schemes are refused in redirect URIs (upstream, we had it already).
+
+### Changes
+
+- Upstream: the i18n rework (a language bundle per request), RFC 8252 redirect URIs, server-side `idp_hint`, the default
+  token algorithm for dynamic clients, a dynamic client without `grant_types` gets `authorization_code`, the LDAP user bind
+  works on a connection without a service bind (Jellyfin), Postgres is retried at startup, the Hiqlite to Postgres
+  migration copes with the FIDO tables.
+- **Admin UI and account**
+  - The account page scrolls only the content of a tab, the header and the tabs stay.
+  - The theme switch sits next to the language switch on the login and the other public pages.
+  - Hints (`title`) show as our own tooltip, also for the keyboard and screen readers.
+  - **Dates follow the date format chosen in the header everywhere** (tables, details, account), not only in the date
+    pickers.
+  - The user details and attributes forms warn about unsaved changes only after you edited something, so switching
+    between users no longer shows the question by itself.
+
+### Tested
+
+(to be filled in with the results on the release image)
+
+---
+
 ## v0.38.3-custom.1 (2026-12-15)
 
 Upstream **v0.38.3** on top of `0.38.2-custom.1`, plus our changes since. A patch release: **no migration, no storage

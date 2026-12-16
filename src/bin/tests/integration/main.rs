@@ -17,6 +17,8 @@ mod federated_email;
 mod generic;
 mod group_admin;
 mod groups;
+mod i18n;
+mod idp_hint;
 mod jwks_mldsa;
 mod logout_redirect;
 mod mfa_admin_assurance;

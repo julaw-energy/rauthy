@@ -2,10 +2,10 @@ use crate::cust_validation::{
     validate_attr_options, validate_attr_regex, validate_birthdate, validate_country, validate_tz,
     validate_vec_groups, validate_vec_roles,
 };
-use crate::generic::Language;
 use crate::oidc::AddressClaim;
 use hiqlite::macros::FromRow;
 use rauthy_common::constants::PASSWORD_MAX_LEN;
+use rauthy_common::language::Language;
 use rauthy_common::regex::{
     RE_ALNUM, RE_ALNUM_48, RE_ALNUM_64, RE_APP_ID, RE_ATTR, RE_ATTR_DESC, RE_CITY, RE_CLIENT_ID,
     RE_CLIENT_NAME, RE_DATE_STR, RE_GENDER, RE_MFA_CODE, RE_PHONE, RE_PREFERRED_USERNAME,

@@ -108,7 +108,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
     --mount=type=cache,target=/work/target \
     --mount=type=cache,target=/mds-cache,id=rauthy-mds \
-    if [ -s assets/fido_mds/dataset.bin ] && [ "${MDS_REFRESH}" = "0" ]; then \
+    cargo run --locked -p rauthy-i18n-prep --features rauthy-i18n/__i18n-prep \
+    && if [ -s assets/fido_mds/dataset.bin ] && [ "${MDS_REFRESH}" = "0" ]; then \
         cp assets/fido_mds/dataset.bin /mds-cache/dataset.bin; \
     elif [ ! -s /mds-cache/dataset.bin ] || [ "${MDS_REFRESH}" != "0" ]; then \
         cargo run --locked --bin fido-mds-prep -- --source https://mds.fidoalliance.org/ --out /mds-cache/dataset.bin; \

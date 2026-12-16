@@ -16,13 +16,13 @@
 use crate::email::sample;
 use crate::entity::theme::ThemeCssFull;
 use crate::entity::users::User;
-use crate::language::Language;
 use crate::rauthy_config::{RauthyConfig, VarsTemplate, VarsTemplates, VarsTemplatesLanguages};
 use crate::settings;
 use rauthy_api_types::message_templates::{
     TemplateDetail, TemplateFieldInfo, TemplateInfo, TemplatePlaceholderInfo,
     TemplatePreviewResponse,
 };
+use rauthy_common::language::Language;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;

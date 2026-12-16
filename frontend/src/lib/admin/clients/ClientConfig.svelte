@@ -12,6 +12,7 @@
     import Section from '#lib/Section.svelte';
     import {
         PATTERN_CLIENT_NAME,
+        PATTERN_CLIENT_REDIRECT_URI,
         PATTERN_CLIENT_URI,
         PATTERN_CONSENT_URL,
         PATTERN_CONTACT,
@@ -626,7 +627,7 @@
                     label="Redirect URIs"
                     errMsg={ta.validation.uri}
                     required={flows.authorizationCode}
-                    pattern={PATTERN_CLIENT_URI}
+                    pattern={PATTERN_CLIENT_REDIRECT_URI}
                     validate={uri => redirectUriShapeErrorMsg(uri, ta.validation.redirectUri)}
                 />
                 {#if redirectURIsErr}
@@ -638,7 +639,7 @@
                     bind:values={postLogoutRedirectURIs}
                     label="Post Logout Redirect URIs"
                     errMsg={ta.validation.uri}
-                    pattern={PATTERN_CLIENT_URI}
+                    pattern={PATTERN_CLIENT_REDIRECT_URI}
                     validate={uri =>
                         postLogoutRedirectUriShapeErrorMsg(uri, ta.validation.redirectUri)}
                 />
@@ -791,7 +792,7 @@
                     placeholder={ta.clients.claims}
                     rows={10}
                     bind:value={jsonClaims}
-                    formatBadge={t.account.stringOrJson ?? 'String / JSON'}
+                    formatBadge={t.account.stringOrJson}
                 />
                 <InputCheckbox ariaLabel={ta.clients.claimsAtRoot} bind:checked={claimsAtRoot}>
                     {ta.clients.claimsAtRoot}

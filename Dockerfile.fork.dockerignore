@@ -17,6 +17,7 @@ tls
 docs
 static
 templates/html
+src/i18n/static
 rauthy-client
 tools
 **/node_modules

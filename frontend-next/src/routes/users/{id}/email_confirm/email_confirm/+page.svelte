@@ -1,13 +1,12 @@
 <script lang="ts">
     import * as Card from '$lib/components/ui/card';
-    import LangSelector from '$lib5/LangSelector.svelte';
+    import TopSwitches from '$lib5/TopSwitches.svelte';
     import Button from '$lib5/button/Button.svelte';
     import Main from '$lib5/Main.svelte';
     import ContentCenter from '$lib5/ContentCenter.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import Template from '$lib5/Template.svelte';
     import { TPL_EMAIL_NEW, TPL_EMAIL_OLD } from '$utils/constants.js';
-    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
 
     let t = useI18n();
 
@@ -44,7 +43,6 @@
             </Card.Content>
         </Card.Root>
 
-        <ThemeSwitch absolute />
-        <LangSelector absolute />
+        <TopSwitches />
     </ContentCenter>
 </Main>

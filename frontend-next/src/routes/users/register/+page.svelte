@@ -17,10 +17,9 @@
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import InputGender from '$lib5/form/InputGender.svelte';
     import * as Card from '$lib/components/ui/card';
-    import LangSelector from '$lib5/LangSelector.svelte';
+    import TopSwitches from '$lib5/TopSwitches.svelte';
     import Main from '$lib5/Main.svelte';
     import ContentCenter from '$lib5/ContentCenter.svelte';
-    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
     import { useI18n } from '$state/i18n.svelte.ts';
     import Template from '$lib5/Template.svelte';
     import { useParam } from '$state/param.svelte.ts';
@@ -579,7 +578,6 @@
             />
         {/if}
 
-        <ThemeSwitch absolute />
-        <LangSelector absolute />
+        <TopSwitches />
     </ContentCenter>
 </Main>

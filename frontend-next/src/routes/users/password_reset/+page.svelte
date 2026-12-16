@@ -4,13 +4,12 @@
     import Button from '$lib/button/Button.svelte';
     import { IS_DEV, TPL_CLIENT_LOGO_UPDATED } from '$utils/constants';
     import Input from '$lib/form/Input.svelte';
-    import LangSelector from '$lib/LangSelector.svelte';
+    import TopSwitches from '$lib5/TopSwitches.svelte';
     import Main from '$lib/Main.svelte';
     import ContentCenter from '$lib/ContentCenter.svelte';
     import { useI18n } from '$state/i18n.svelte.js';
     import Template from '$lib/Template.svelte';
     import { useParam } from '$state/param.svelte.js';
-    import ThemeSwitch from '$lib/ThemeSwitch.svelte';
     import Form from '$lib/form/Form.svelte';
     import { fetchPost } from '$api/fetch';
     import ClientLogo from '$lib/ClientLogo.svelte';
@@ -94,7 +93,6 @@
             </Card.Content>
         </Card.Root>
 
-        <ThemeSwitch absolute />
-        <LangSelector absolute />
+        <TopSwitches />
     </ContentCenter>
 </Main>

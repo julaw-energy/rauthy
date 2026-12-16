@@ -7,7 +7,7 @@
     import Input from '$lib5/form/Input.svelte';
     import WebauthnRequest from '$lib5/WebauthnRequest.svelte';
     import { slide } from 'svelte/transition';
-    import LangSelector from '$lib5/LangSelector.svelte';
+    import TopSwitches from '$lib5/TopSwitches.svelte';
     import { IS_DEV, TPL_PASSWORD_RESET } from '$utils/constants';
     import { useI18n } from '$state/i18n.svelte';
     import Main from '$lib5/Main.svelte';
@@ -15,7 +15,6 @@
     import type { PasswordResetTemplate } from '$api/templates/PasswordReset';
     import Template from '$lib5/Template.svelte';
     import { useParam } from '$state/param.svelte';
-    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
     import type { WebauthnAdditionalData } from '$mfa/webauthn/types.ts';
     import InputPassword from '$lib5/form/InputPassword.svelte';
     import A from '$lib5/A.svelte';
@@ -389,8 +388,7 @@
             </Card.Root>
         {/if}
 
-        <ThemeSwitch absolute />
     </ContentCenter>
 </Main>
 
-<LangSelector absolute />
+<TopSwitches />

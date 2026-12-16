@@ -3,7 +3,7 @@
     import * as Card from '$lib/components/ui/card';
     import { onMount } from 'svelte';
     import { redirectToLogin } from '$utils/helpers';
-    import LangSelector from '$lib5/LangSelector.svelte';
+    import TopSwitches from '$lib5/TopSwitches.svelte';
     import Input from '$lib5/form/Input.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { TPL_DEVICE_USER_CODE_LENGTH } from '$utils/constants';
@@ -13,7 +13,6 @@
     import { useI18n } from '$state/i18n.svelte';
     import Template from '$lib5/Template.svelte';
     import { useParam } from '$state/param.svelte';
-    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
     import type { SessionResponse } from '$api/types/session.ts';
     import { fetchGet, fetchPost } from '$api/fetch';
     import { PATTERN_ALNUM } from '$utils/patterns';
@@ -170,7 +169,6 @@
             </Card.Root>
         {/if}
 
-        <ThemeSwitch absolute />
-        <LangSelector absolute />
+        <TopSwitches />
     </ContentCenter>
 </Main>

@@ -24,8 +24,7 @@
     // FORK: our page frame instead of upstream's PublicPage
     import Main from '$lib5/Main.svelte';
     import ContentCenter from '$lib5/ContentCenter.svelte';
-    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
-    import LangSelector from '$lib5/LangSelector.svelte';
+    import TopSwitches from '$lib5/TopSwitches.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import * as Card from '$lib/components/ui/card';
     import { useI18n } from '$state/i18n.svelte.ts';
@@ -1038,7 +1037,6 @@
             </Card.Content>
         </Card.Root>
 
-        <ThemeSwitch absolute />
-        <LangSelector absolute borderless />
+        <TopSwitches />
     </ContentCenter>
 </Main>

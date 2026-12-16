@@ -2,8 +2,7 @@
     // FORK: our page frame instead of upstream's PublicPage
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import Loading from '$lib5/Loading.svelte';
-    import LangSelector from '$lib5/LangSelector.svelte';
-    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
+    import TopSwitches from '$lib5/TopSwitches.svelte';
     import ContentCenter from '$lib5/ContentCenter.svelte';
     import Modal from '$lib5/Modal.svelte';
     import { getProviderToken, getVerifierUpstreamFromStorage } from '$utils/helpers.ts';
@@ -252,5 +251,4 @@
     {/if}
 </ContentCenter>
 
-<ThemeSwitch absolute />
-<LangSelector absolute />
+<TopSwitches />

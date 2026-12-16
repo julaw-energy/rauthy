@@ -5,8 +5,7 @@
     import Main from '$lib5/Main.svelte';
     import ContentCenter from '$lib5/ContentCenter.svelte';
     import Template from '$lib5/Template.svelte';
-    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
-    import LangSelector from '$lib5/LangSelector.svelte';
+    import TopSwitches from '$lib5/TopSwitches.svelte';
     import RauthyLogo from '$lib5/RauthyLogo.svelte';
     import * as Card from '$lib/components/ui/card';
     import { useI18n } from '$state/i18n.svelte';
@@ -55,7 +54,6 @@
             </Card.Content>
         </Card.Root>
 
-        <ThemeSwitch absolute />
-        <LangSelector absolute />
+        <TopSwitches />
     </ContentCenter>
 </Main>

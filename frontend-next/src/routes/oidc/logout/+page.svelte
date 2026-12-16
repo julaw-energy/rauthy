@@ -6,12 +6,11 @@
     import { useI18n } from '$state/i18n.svelte';
     import Main from '$lib5/Main.svelte';
     import ContentCenter from '$lib5/ContentCenter.svelte';
-    import LangSelector from '$lib5/LangSelector.svelte';
+    import TopSwitches from '$lib5/TopSwitches.svelte';
     import type { LogoutParams } from '$api/types/logout.ts';
     import Template from '$lib5/Template.svelte';
     import { IS_DEV, TPL_CSRF_TOKEN } from '$utils/constants';
     import { useParam } from '$state/param.svelte';
-    import ThemeSwitch from '$lib5/ThemeSwitch.svelte';
     import { formDataFromObj } from '$api/fetch';
 
     let t = useI18n();
@@ -96,7 +95,6 @@
             </Card.Content>
         </Card.Root>
 
-        <ThemeSwitch absolute />
-        <LangSelector absolute />
+        <TopSwitches />
     </ContentCenter>
 </Main>

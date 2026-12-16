@@ -7,7 +7,8 @@
     import type { UserResponse, UserResponseSimple } from '$api/types/user.ts';
     import Button from '$lib5/button/Button.svelte';
     import IconTrash from '$icons/IconTrash.svelte';
-    import { ChevronLeft, ChevronRight } from '@lucide/svelte';
+    import { ChevronLeft, ChevronRight, ExternalLink } from '@lucide/svelte';
+    import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import * as Select from '$lib/components/ui/select';
     import { Button as UiButton } from '$lib/components/ui/button';
     import { PAGE_SIZE_DEFAULT } from '$lib5/pagination/props';
@@ -44,6 +45,23 @@
     let loaded = $state(false);
     let searchValue = $state('');
 
+    // one row is open at a time; its details are read on the first opening and kept
+    let openId: undefined | string = $state();
+    let details: Record<string, { user?: UserResponse; err?: string }> = $state({});
+
+    async function toggle(userId: string) {
+        if (openId === userId) {
+            openId = undefined;
+            return;
+        }
+        openId = userId;
+        if (details[userId]?.user) {
+            return;
+        }
+        let res = await fetchGet<UserResponse>(`/auth/v1/users/${userId}`);
+        details[userId] = res.body ? { user: res.body } : { err: res.error?.message || 'Error' };
+    }
+
     let usersFiltered = $derived.by(() => {
         let search = searchValue.toLowerCase();
         if (!search) {
@@ -75,6 +93,8 @@
         err = '';
         users = [];
         loaded = false;
+        openId = undefined;
+        details = {};
         void fetchUsers(url);
     });
 
@@ -171,34 +191,76 @@
 
     <ul class="divide-y rounded-lg border">
         {#each usersPage as user (user.id)}
-            <li class="flex items-center gap-3 px-3 py-2">
-                <UserPicture
-                    userId={user.id}
-                    pictureId={user.picture_id}
-                    fallbackCharacters={fallbackCharacters(user)}
-                    size="small"
-                    disableUpload
-                />
-                <a
-                    class="min-w-0 flex-1 hover:underline"
-                    href={`/auth/v1/admin/users?uid=${user.id}`}
-                >
-                    <span class="block truncate text-sm font-medium">
-                        {[user.given_name, user.family_name].filter(Boolean).join(' ') || user.email}
-                    </span>
-                    {#if [user.given_name, user.family_name].some(Boolean)}
-                        <span class="text-muted-foreground block truncate text-xs">{user.email}</span>
-                    {/if}
-                    <span class="text-muted-foreground block truncate font-mono text-xs">{user.id}</span>
-                </a>
-                {#if canDelete}
-                    <Button
-                        level={-3}
-                        ariaLabel={`${msgRemove}: ${user.email}`}
-                        onclick={() => onRemove(user.id)}
+            <li>
+                <div class="flex items-center gap-1 px-3 py-2">
+                    <button
+                        type="button"
+                        class="hover:bg-muted/50 -mx-1 flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-0.5 text-left"
+                        aria-expanded={openId === user.id}
+                        aria-controls={`assigned-${user.id}`}
+                        onclick={() => toggle(user.id)}
                     >
-                        <IconTrash width="1rem" />
-                    </Button>
+                        <ChevronRight class={`text-muted-foreground size-4 shrink-0 transition-transform ${openId === user.id ? 'rotate-90' : ''}`} />
+                        <UserPicture
+                            userId={user.id}
+                            pictureId={user.picture_id}
+                            fallbackCharacters={fallbackCharacters(user)}
+                            size="small"
+                            disableUpload
+                        />
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate text-sm font-medium">
+                                {[user.given_name, user.family_name].filter(Boolean).join(' ') || user.email}
+                            </span>
+                            {#if [user.given_name, user.family_name].some(Boolean)}
+                                <span class="text-muted-foreground block truncate text-xs">{user.email}</span>
+                            {/if}
+                            <span class="text-muted-foreground block truncate font-mono text-xs">{user.id}</span>
+                        </span>
+                    </button>
+                    <UiButton
+                        size="icon-sm"
+                        variant="ghost"
+                        href={`/auth/v1/admin/users?uid=${user.id}`}
+                        aria-label={`Open ${user.email} in Users`}
+                        title="Open in Users"
+                    >
+                        <ExternalLink class="size-4" />
+                    </UiButton>
+                    {#if canDelete}
+                        <Button
+                            level={-3}
+                            ariaLabel={`${msgRemove}: ${user.email}`}
+                            onclick={() => onRemove(user.id)}
+                        >
+                            <IconTrash width="1rem" />
+                        </Button>
+                    {/if}
+                </div>
+                {#if openId === user.id}
+                    {@const d = details[user.id]}
+                    <div id={`assigned-${user.id}`} class="bg-muted/30 border-t px-4 py-3 text-sm">
+                        {#if d?.user}
+                            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                                <dt class="text-muted-foreground">Enabled</dt>
+                                <dd>{d.user.enabled ? 'Yes' : 'No'}</dd>
+                                <dt class="text-muted-foreground">E-Mail verified</dt>
+                                <dd>{d.user.email_verified ? 'Yes' : 'No'}</dd>
+                                <dt class="text-muted-foreground">Created</dt>
+                                <dd>{formatDateFromTs(d.user.created_at)}</dd>
+                                <dt class="text-muted-foreground">Last login</dt>
+                                <dd>{d.user.last_login ? formatDateFromTs(d.user.last_login) : '-'}</dd>
+                                <dt class="text-muted-foreground">Groups</dt>
+                                <dd class="break-words">{d.user.groups?.join(', ') || '-'}</dd>
+                                <dt class="text-muted-foreground">Roles</dt>
+                                <dd class="break-words">{d.user.roles.join(', ') || '-'}</dd>
+                            </dl>
+                        {:else if d?.err}
+                            <ErrorAlert err={d.err} />
+                        {:else}
+                            <span class="text-muted-foreground">Loading...</span>
+                        {/if}
+                    </div>
                 {/if}
             </li>
         {/each}

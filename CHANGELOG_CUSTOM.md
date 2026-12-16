@@ -39,12 +39,14 @@ v0.38.4.
   migration copes with the FIDO tables.
 - **Admin UI and account**
   - The account page scrolls only the content of a tab, the header and the tabs stay.
-  - The theme switch sits next to the language switch on the login and the other public pages.
+  - The theme switch sits next to the language switch (theme first) on the login and the other public pages.
   - Hints (`title`) show as our own tooltip, also for the keyboard and screen readers.
   - **Dates follow the date format chosen in the header everywhere** (tables, details, account), not only in the date
     pickers.
   - The user details and attributes forms warn about unsaved changes only after you edited something, so switching
     between users no longer shows the question by itself.
+  - **Fix: `invalid_grant` after opening the admin UI without a session.** Several components asked for the session at
+    once and each started its own login redirect with its own PKCE secret. The admin layout now asks once.
 
 ### Tested
 

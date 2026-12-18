@@ -455,7 +455,8 @@ body {
 	flex-shrink: 0;
 	padding-right: 0.75rem;
 }
-[data-ld-scroll] .ld-top {
+/* the gap under the tab bar, also where the details are in a sheet (small screens, table view) */
+.ld-top {
 	padding-bottom: 0.75rem;
 }
 [data-ld-scroll] .ld-body {

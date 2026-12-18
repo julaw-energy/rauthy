@@ -34,14 +34,14 @@
     });
 </script>
 
-<div class="flex flex-wrap items-start gap-2">
+<div class="ld-top flex flex-wrap items-start gap-2">
     <div class="min-w-[16rem] flex-1">
         <Tabs {tabs} bind:selected bind:focusFirst />
     </div>
     <GroupDelete {group} {onSave} />
 </div>
 
-<div class="mt-4">
+<div class="ld-body">
     {#if selected === ta.nav.config}
         <GroupConfig {group} {groups} {onSave} />
     {:else if selected === ta.nav.users}

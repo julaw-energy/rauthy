@@ -34,14 +34,14 @@
     });
 </script>
 
-<div class="flex flex-wrap items-start gap-2">
+<div class="ld-top flex flex-wrap items-start gap-2">
     <div class="min-w-[16rem] flex-1">
         <Tabs {tabs} bind:selected bind:focusFirst />
     </div>
     <RoleDelete {role} {onSave} />
 </div>
 
-<div class="mt-4">
+<div class="ld-body">
     {#if selected === ta.nav.config}
         <RoleConfig {role} {roles} {onSave} />
     {:else if selected === ta.nav.users}

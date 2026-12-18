@@ -22,17 +22,19 @@
     let selected = $state(tabs[0]);
 </script>
 
-<div class="grid gap-4">
-    <div class="flex flex-wrap items-start gap-2">
+<div class="ld-root flex flex-col gap-4">
+    <div class="ld-top flex flex-wrap items-start gap-2">
         <div class="min-w-[16rem] flex-1">
             <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} />
         </div>
         <ProviderDelete {provider} bind:onSave />
     </div>
 
+    <div class="ld-body">
     {#if selected === ta.tabs.config}
         <ProviderConfig bind:provider bind:onSave />
     {:else if selected === HISTORY_TAB}
         <AuditHistory targetId={provider.id} />
     {/if}
+    </div>
 </div>

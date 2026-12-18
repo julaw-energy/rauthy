@@ -136,6 +136,7 @@
 {:else if notManaged}
     <UserAddToGroups {userId} {groups} onAdded={onSaveLocal} />
 {:else}
+    <div class="ld-top">
     {#if user}
         <div class="mb-4 flex flex-wrap items-center gap-4">
             <UserPicture
@@ -163,10 +164,11 @@
     {/if}
     <!-- a tab switch unmounts the form, so it asks before unsaved changes are lost -->
     <Tabs {tabs} wrap bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
+    </div>
 {/if}
 
 {#if user && !err}
-    <div class="mt-4">
+    <div class="ld-body">
         {#if selected === TAB_INFO && isSystem}
             <div class="grid gap-3 rounded-xl border p-4 text-sm">
                 <p class="font-medium">System user, read only</p>

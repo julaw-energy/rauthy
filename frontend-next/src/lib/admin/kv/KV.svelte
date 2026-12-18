@@ -162,14 +162,15 @@
             {#snippet detail()}
     {#if selected}
         {#key selected.name}
-            <div class="grid gap-4">
-                <div class="flex flex-wrap items-start gap-2">
+            <div class="ld-root flex flex-col gap-4">
+                <div class="ld-top flex flex-wrap items-start gap-2">
                     <div class="min-w-[16rem] flex-1">
                         <Tabs tabs={ta.kv.tabs.slice(0, 3)} bind:selected={tab} />
                     </div>
                     <KVDelete {ns} {onDelete} />
                 </div>
 
+                <div class="ld-body">
                 {#if tab === ta.kv.tabs[0]}
                     <KVDetails ns={selected} />
                 {:else if tab === ta.kv.tabs[1]}
@@ -177,6 +178,7 @@
                 {:else if tab === ta.kv.tabs[2]}
                     <KVNamespaceEdit ns={selected} {onSave} />
                 {/if}
+                </div>
             </div>
         {/key}
     {/if}

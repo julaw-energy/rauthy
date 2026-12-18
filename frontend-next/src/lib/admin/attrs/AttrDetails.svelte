@@ -33,14 +33,14 @@
     });
 </script>
 
-<div class="flex flex-wrap items-start gap-2">
+<div class="ld-top flex flex-wrap items-start gap-2">
     <div class="min-w-[16rem] flex-1">
         <Tabs {tabs} bind:selected bind:focusFirst />
     </div>
     <AttrDelete {attr} {onSave} />
 </div>
 
-<div class="mt-4">
+<div class="ld-body">
     {#if selected === ta.nav.config}
         <AttrConfig {attr} {attrs} {onSave} />
     {/if}

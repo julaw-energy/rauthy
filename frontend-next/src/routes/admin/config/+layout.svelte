@@ -6,11 +6,16 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import { useTrigger } from '$lib/state/callback.svelte';
+    import { MediaQuery } from 'svelte/reactivity';
+    import { fitWindow } from '$lib/fitWindow';
 
     let { children }: { children: Snippet } = $props();
 
     let t = useI18n();
     let ta = useI18nAdmin();
+
+    // side by side: the window holds the page, the sub menu stays and only the settings scroll
+    const wideView = new MediaQuery('(min-width: 768px)');
 
     let refA: undefined | HTMLAnchorElement = $state();
     let tr = useTrigger();
@@ -21,7 +26,7 @@
     <title>Rauthy Config</title>
 </svelte:head>
 
-<div class="flex flex-col gap-4 md:flex-row">
+<div class="flex flex-col gap-4 md:flex-row" {@attach wideView.current ? fitWindow('height') : undefined}>
     <NavSub>
         <NavLinkSub bind:ref={refA} href="/auth/v1/admin/config/general">General</NavLinkSub>
         <NavLinkSub href="/auth/v1/admin/config/user_fields">User fields</NavLinkSub>
@@ -41,7 +46,7 @@
         <NavLinkSub href="/auth/v1/admin/config/static">Static settings</NavLinkSub>
     </NavSub>
 
-    <div class="min-w-0 flex-1">
+    <div class="relative min-w-0 flex-1 md:min-h-0 md:overflow-y-auto md:pr-2">
         <ContentAdmin>
             {@render children()}
         </ContentAdmin>

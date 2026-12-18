@@ -44,14 +44,14 @@
     });
 </script>
 
-<div class="flex flex-wrap items-start gap-2">
+<div class="ld-top flex flex-wrap items-start gap-2">
     <div class="min-w-[16rem] flex-1">
         <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
     </div>
     <ClientDelete {client} {onSave} />
 </div>
 
-<div class="mt-4">
+<div class="ld-body">
     {#if selected === ta.nav.config}
         <ClientConfig {client} {clients} {scopesAll} {onSave} />
     {:else if selected === 'Secret'}

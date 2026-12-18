@@ -30,14 +30,15 @@
     });
 </script>
 
-<div class="grid gap-4">
-    <div class="flex flex-wrap items-start gap-2">
+<div class="ld-root flex flex-col gap-4">
+    <div class="ld-top flex flex-wrap items-start gap-2">
         <div class="min-w-[16rem] flex-1">
             <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
         </div>
         <ApiKeyDelete {key} {onSave} />
     </div>
 
+    <div class="ld-body">
     {#if selected === ta.tabs.config}
         <ApiKeyConfig bind:key {onSave} />
     {:else if selected === 'Secret'}
@@ -45,4 +46,5 @@
     {:else if selected === HISTORY_TAB}
         <AuditHistory targetId={key.name} />
     {/if}
+    </div>
 </div>

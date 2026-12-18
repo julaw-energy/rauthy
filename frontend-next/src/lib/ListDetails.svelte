@@ -287,11 +287,11 @@ Both views render the same `detail` snippet. Small screens always use the table.
         {@render listColumn()}
 
         <!-- the frame has the padding top and bottom, so the scrollbar ends before the rounded corners -->
-        <div class="flex min-h-0 min-w-0 flex-col rounded-xl border py-3 pr-1">
-            <div class="min-h-0 flex-1 overflow-y-auto py-1 pr-3 pl-4">
+        <div class="flex min-h-0 min-w-0 flex-col py-3 pr-1">
+            <div class="min-h-0 flex-1 overflow-y-auto py-1 pr-3 pl-4" data-ld-scroll>
                 {#if selected}
                     {#if header && current}
-                        <div class="mb-3 flex items-center gap-3">
+                        <div class="ld-head mb-3 flex items-center gap-3">
                             <EntryAvatar name={current.title} image={current.image} icon={current.icon} round={current.round} />
                             <div class="min-w-0">
                                 <h2 class="truncate text-lg leading-tight font-semibold">{current.title}</h2>

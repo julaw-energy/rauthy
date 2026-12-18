@@ -17,7 +17,7 @@
 
 <div role="columnheader" aria-colspan={header.colSpan}
         class="group relative text-base font-bold dt-header dt-border border-r px-1 py-1"
-        style="flex: {header.getSize()} 1 0px; min-width: {Math.min(header.getSize(), 110)}px;"
+        style="flex: {header.getSize()} 1 0px; min-width: {Math.min(header.getSize(), (header.column.columnDef.meta as { dataType?: string } | undefined)?.dataType === 'date-time' ? 185 : 110)}px;"
 >
     {#if !header.isPlaceholder}
         <div class="min-w-0 flex items-center justify-between gap-2">

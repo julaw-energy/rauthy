@@ -7,6 +7,8 @@
     import InputDateTimeCombo from '$lib5/form/InputDateTimeCombo.svelte';
     import { fmtDateInput, fmtTimeInput, unixTsFromLocalDateTime } from '$utils/form';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
+    import { ChevronDown, SlidersHorizontal } from '@lucide/svelte';
+    import { Button } from '$lib/components/ui/button';
     import { useTrigger } from '$lib/state/callback.svelte';
     import DataTable from '$lib/components/data-table/data-table.svelte';
     import { dateCol, textCol } from '$lib/components/data-table/columns';
@@ -30,6 +32,9 @@
     let level: EventLevel = $state('info');
     let typ: EventType = $state(EVENT_TYPES[0] as EventType);
     let fetching = $state(false);
+
+    // on a phone the filters sit behind a button, so the table is not pushed off the screen
+    let filtersOpen = $state(false);
 
     const columns: FeaturedColumnDef<EventResponse>[] = [
         dateCol<EventResponse>('timestamp', 'Timestamp', { ms: true }),
@@ -83,7 +88,11 @@
 
 <ContentAdmin>
     <div id="archive" class="grid min-h-0 gap-4">
-        <div class="bg-card grid gap-4 rounded-xl border p-4 md:grid-cols-2 xl:grid-cols-4">
+        <Button class="md:hidden" variant="outline" size="sm" aria-expanded={filtersOpen} onclick={() => (filtersOpen = !filtersOpen)}>
+            <SlidersHorizontal class="size-4" />Filters<span class="text-muted-foreground font-normal">({level}{typ !== EVENT_TYPES[0] ? `, ${typ}` : ''})</span>
+            <ChevronDown class="ml-auto size-4 transition-transform {filtersOpen ? 'rotate-180' : ''}" />
+        </Button>
+        <div class="bg-card grid gap-4 rounded-xl border p-4 md:grid-cols-2 xl:grid-cols-4 {filtersOpen ? '' : 'max-md:hidden'}">
             <InputDateTimeCombo label={ta.common.from} bind:value={fromDate} bind:timeValue={fromTime} withTime />
             <InputDateTimeCombo
                 label={ta.common.until}

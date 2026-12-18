@@ -503,8 +503,11 @@
     // Columns share the available width in proportion to their size; the table only scrolls sideways when
     // even the minimum widths do not fit.
     const MIN_COL = 110;
-    const minOf = (size: number) => Math.min(size, MIN_COL);
-    const minTotal = $derived(table.getVisibleLeafColumns().reduce((n, c) => n + minOf(c.getSize()), 0));
+    // a date with its time is cut off at 110px, so those columns keep room for the whole text
+    const MIN_DATE_COL = 185;
+    const minOf = (size: number, dateTime = false) => Math.min(size, dateTime ? MIN_DATE_COL : MIN_COL);
+    const isDateTime = (c: { columnDef: { meta?: unknown } }) => (c.columnDef.meta as { dataType?: string } | undefined)?.dataType === 'date-time';
+    const minTotal = $derived(table.getVisibleLeafColumns().reduce((n, c) => n + minOf(c.getSize(), isDateTime(c)), 0));
 
     // Footer numbers: server mode uses the server's totals, client mode what survived filtering.
     const footer: PaginationData | undefined = $derived.by(() => {
@@ -666,7 +669,7 @@
                                         aria-colindex={cellIndex + 1}
                                         class="dt-border min-w-0 border-r px-1 py-1
                                             {editing && (cellInvalid(row.original, colId) || (rowErrors[row.id] && isDirty(row.original, colId))) ? 'dt-cell-error' : editing && isDirty(row.original, colId) ? 'dt-cell-dirty' : editing && savedMarks[keyOf(row.original, colId)] !== undefined ? 'dt-cell-saved' : ''}"
-                                        style="flex: {cell.column.getSize()} 1 0px; min-width: {minOf(cell.column.getSize())}px;"
+                                        style="flex: {cell.column.getSize()} 1 0px; min-width: {minOf(cell.column.getSize(), isDateTime(cell.column))}px;"
                                         title={editing && cellInvalid(row.original, colId) ? (editable?.columns[colId]?.validate?.(cellValue(row.original, colId), row.original) ?? "Invalid value") : rowErrors[row.id] && editing && isDirty(row.original, colId) ? rowErrors[row.id] : undefined}
                                 >
                                     {#if editing}

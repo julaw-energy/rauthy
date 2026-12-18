@@ -23,6 +23,23 @@
 
     let ref: undefined | HTMLElement = $state();
 
+    // more tabs than fit: the right edge fades out until the bar is scrolled to its end
+    let fadeEnd = $state(false);
+    $effect(() => {
+        const el = ref;
+        if (!el) return;
+        const update = () => (fadeEnd = el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+        update();
+        el.addEventListener('scroll', update, { passive: true });
+        const observer = new ResizeObserver(update);
+        observer.observe(el);
+        if (el.firstElementChild) observer.observe(el.firstElementChild);
+        return () => {
+            el.removeEventListener('scroll', update);
+            observer.disconnect();
+        };
+    });
+
     $effect(() => {
         focusFirst = () => {
             // whoever walks a list with the arrow keys keeps the focus there
@@ -43,7 +60,11 @@ that is wider than the screen, and that part can not be scrolled to (the first t
     class="bg-muted/60 max-w-full rounded-xl border p-1 {center ? 'mx-auto w-fit' : 'w-fit'}"
     style:width={width !== 'inherit' ? width : undefined}
 >
-    <div bind:this={ref} class="tabs-scroll overflow-x-auto overflow-y-hidden">
+    <div
+        bind:this={ref}
+        class="tabs-scroll overflow-x-auto overflow-y-hidden"
+        style:mask-image={fadeEnd ? 'linear-gradient(to right, #000 calc(100% - 2rem), transparent)' : undefined}
+    >
         <Tabs.Root bind:value={selected}>
             <!-- one look for every horizontal tab bar: a framed bar, the active tab filled with the primary color -->
             <Tabs.List class="h-auto! gap-1 rounded-none border-0 bg-transparent p-0 {wrap ? '@max-3xl:gap-0.5' : ''}">

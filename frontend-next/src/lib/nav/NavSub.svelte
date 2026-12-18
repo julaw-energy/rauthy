@@ -17,7 +17,7 @@
     } = $props();
 </script>
 
-<nav class="shrink-0 md:w-48 md:overflow-y-auto">
+<nav class="bg-background max-md:sticky max-md:top-14 max-md:z-10 shrink-0 md:w-48 md:overflow-y-auto">
     <div class="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible">
         {@render children()}
         {#if buttonTiles}

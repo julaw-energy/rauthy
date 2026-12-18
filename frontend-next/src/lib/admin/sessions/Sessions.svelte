@@ -12,6 +12,7 @@
     import { useTrigger } from '$lib/state/callback.svelte';
     import { Search } from '@lucide/svelte';
     import { Input } from '$lib/components/ui/input';
+    import { ShieldOff } from '@lucide/svelte';
     import DataTable from '$lib/components/data-table/data-table.svelte';
     import { boolCol, dateCol, textCol } from '$lib/components/data-table/columns';
     import type { FeaturedColumnDef } from '$lib/components/data-table/data-table-features';
@@ -150,8 +151,10 @@
                     {/if}
                 </div>
                 {#if isAdmin}
-                    <Button level={-1} onclick={invalidateSessions}>
-                        {ta.sessions.invalidateAll}
+                    <!-- only the icon on a phone, the text would crowd the search -->
+                    <Button level={-1} ariaLabel={ta.sessions.invalidateAll} onclick={invalidateSessions}>
+                        <ShieldOff class="size-4 sm:hidden" />
+                        <span class="max-sm:hidden">{ta.sessions.invalidateAll}</span>
                     </Button>
                 {/if}
             {/snippet}

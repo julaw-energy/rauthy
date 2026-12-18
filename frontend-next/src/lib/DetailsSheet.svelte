@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import * as Sheet from '$lib/components/ui/sheet';
-    import { ScrollArea } from '$lib/components/ui/scroll-area';
     import { Button } from '$lib/components/ui/button';
     import { ArrowLeft } from '@lucide/svelte';
     import { MediaQuery } from 'svelte/reactivity';
@@ -42,10 +41,10 @@
             {/if}
             <Sheet.Title class="min-w-0 flex-1 truncate">{title}</Sheet.Title>
         </Sheet.Header>
-        <ScrollArea class="min-h-0 flex-1">
-            <div class="p-4">
-                {@render children()}
-            </div>
-        </ScrollArea>
+        <!-- like the split view of the lists (ListDetails): a page with a tab bar keeps its heading and tabs in
+             place and only the tab's content scrolls, see `data-ld-scroll` in layout.css -->
+        <div class="min-h-0 flex-1 overflow-y-auto p-4" data-ld-scroll>
+            {@render children()}
+        </div>
     </Sheet.Content>
 </Sheet.Root>

@@ -13,7 +13,7 @@
     }: {
         icon: Component<{ class?: string }>;
         /** the title */
-        text: string;
+        text?: string;
         description?: string;
         /** dashed frame, for lists inside a page; off for a whole pane */
         outline?: boolean;
@@ -24,7 +24,9 @@
 <Empty.Root class={outline ? 'border border-dashed' : ''}>
     <Empty.Header>
         <Empty.Media variant="icon"><Icon /></Empty.Media>
-        <Empty.Title>{text}</Empty.Title>
+        {#if text}
+            <Empty.Title>{text}</Empty.Title>
+        {/if}
         {#if description}
             <Empty.Description>{description}</Empty.Description>
         {/if}

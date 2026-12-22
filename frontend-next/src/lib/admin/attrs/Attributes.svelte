@@ -186,6 +186,11 @@
             {remove}
             {editable}
             onFetch={fetchAttrs}
+            emptyState
+            emptyIcon={Braces}
+            emptyTitle="No attributes"
+            emptyDescription="Custom attributes store extra data on your users and can be added to tokens. Create the first attribute."
+            emptyAction={addEntry}
         >
             {#snippet toolbar()}
                 <div class="ml-auto">

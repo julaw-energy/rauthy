@@ -178,6 +178,11 @@
             {remove}
             {editable}
             onFetch={fetchScopes}
+            emptyState
+            emptyIcon={Tag}
+            emptyTitle="No scopes"
+            emptyDescription="Scopes define what data and permissions a client can ask for. Create one to use it with your clients."
+            emptyAction={addEntry}
         >
             {#snippet toolbar()}
                 <div class="ml-auto">

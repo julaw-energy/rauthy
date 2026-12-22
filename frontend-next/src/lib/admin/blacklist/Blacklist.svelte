@@ -21,6 +21,7 @@
         BlacklistResponse,
         IpBlacklistRequest,
     } from '$api/types/blacklist.ts';
+    import { Ban } from '@lucide/svelte';
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import Form from '$lib5/form/Form.svelte';
     import { useTrigger } from '$lib/state/callback.svelte';
@@ -131,27 +132,7 @@
     };
 </script>
 
-<ContentAdmin>
-    {#if err}
-        <ErrorAlert {err} />
-    {/if}
-
-    <div id="blacklist" class="min-h-0">
-        <DataTable
-            data={blacklist}
-            {columns}
-            clientSide
-            searchable
-            searchPlaceholder="IP"
-            getRowId={e => e.ip}
-            remove={isAdmin ? remove : undefined}
-            onFetch={fetchBlacklist}
-            emptyText={ta.common.noEntries}
-            initialSorting={[{ id: 'exp', desc: false }]}
-        >
-            {#snippet toolbar()}
-                {#if isAdmin}
-                    <div class="ml-auto">
+{#snippet addIp()}
                         <ButtonAddModal level={1} bind:closeModal>
                             <div class="grid gap-4">
                                 {#key formNonce}
@@ -178,6 +159,35 @@
                                 {/key}
                             </div>
                         </ButtonAddModal>
+{/snippet}
+
+<ContentAdmin>
+    {#if err}
+        <ErrorAlert {err} />
+    {/if}
+
+    <div id="blacklist" class="min-h-0">
+        <DataTable
+            data={blacklist}
+            {columns}
+            clientSide
+            searchable
+            searchPlaceholder="IP"
+            getRowId={e => e.ip}
+            remove={isAdmin ? remove : undefined}
+            onFetch={fetchBlacklist}
+            emptyText={ta.common.noEntries}
+            emptyState
+            emptyIcon={Ban}
+            emptyTitle="No blocked IPs"
+            emptyDescription="IP addresses on the blacklist are refused by Rauthy. Block one to see it listed here."
+            emptyAction={isAdmin ? addIp : undefined}
+            initialSorting={[{ id: 'exp', desc: false }]}
+        >
+            {#snippet toolbar()}
+                {#if isAdmin}
+                    <div class="ml-auto">
+                        {@render addIp()}
                     </div>
                 {/if}
             {/snippet}

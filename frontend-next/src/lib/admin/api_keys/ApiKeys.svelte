@@ -126,6 +126,11 @@
             {remove}
             onRowClick={k => kid.set(k.name)}
             onFetch={fetchApiKeys}
+            emptyState
+            emptyIcon={KeyRound}
+            emptyTitle="No API keys"
+            emptyDescription="API keys give scripts and services limited access to the Rauthy API. Create one to get started."
+            emptyAction={addEntry}
         >
             {#snippet toolbar()}
                 <div class="ml-auto flex items-center gap-2">

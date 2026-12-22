@@ -550,7 +550,7 @@
                     </div>
                 </Form>
             </div>
-        {:else}
+        {:else if passkeys.length > 0}
             <div class="flex flex-wrap items-center gap-2">
                 <Button
                     level={passkeys.length <= 1 ? 1 : 2}
@@ -577,7 +577,9 @@
     {/if}
 
     {#if passkeys.length === 0 && !showPasskeyInput}
-        <EmptyState icon={KeyRound} text={t.mfa.webauthn.empty} />
+        <EmptyState icon={KeyRound} text={t.mfa.webauthn.empty}>
+            <Button level={1} onclick={() => onRegisterPasskeyClick('passkey')}>{t.mfa.webauthn.registerNew}</Button>
+        </EmptyState>
     {/if}
 
     {#if passkeys.length === 1}
@@ -600,7 +602,9 @@
             <h3 class="text-lg font-semibold">{t.mfa.otp.title}</h3>
 
             {#if !hasOtp && !(mfaModToken && showOtpInput)}
-                <EmptyState icon={Smartphone} text={t.mfa.otp.empty} />
+                <EmptyState icon={Smartphone} text={t.mfa.otp.empty}>
+                    <Button level={1} onclick={handleCreateOtp}>{t.mfa.otp.registerNew}</Button>
+                </EmptyState>
             {/if}
 
             {#if mfaPurpose && mfaKind == 'otp'}
@@ -627,12 +631,6 @@
                         </Button>
                     </div>
                 </Form>
-            {:else if !hasOtp}
-                <div>
-                    <Button level={2} onclick={handleCreateOtp}>
-                        {t.mfa.otp.registerNew}
-                    </Button>
-                </div>
             {/if}
 
             {#if hasOtp}

@@ -176,6 +176,11 @@
             {remove}
             rowActionsWidth={80}
             onFetch={fetchGroups}
+            emptyState
+            emptyIcon={UsersRound}
+            emptyTitle="No groups"
+            emptyDescription="Groups bundle users so access can be granted to many of them at once. Create the first group."
+            emptyAction={addEntry}
         >
             {#snippet rowActions(x)}
                 <Button variant="ghost" size="icon-sm" aria-label={ta.nav.users} title={ta.nav.users} onclick={() => showUsers(x)}>

@@ -4,6 +4,7 @@
     ;import type { FeaturedColumnDef } from '$lib/components/data-table/data-table-features'
     ;import { Badge } from '$lib/components/ui/badge';
     import type { KVNamespaceResponse, KVValueRequest, KVValueResponse } from '$api/types/kv';
+    import { Database } from '@lucide/svelte';
     import Button from '$lib/button/Button.svelte';
     import Input from '$lib/form/Input.svelte';
     import SearchBar from '$lib/search_bar/SearchBar.svelte';
@@ -47,6 +48,9 @@
     let limit = $state(1000);
     let err = $state('');
     let search = $state('');
+    // values are only fetched on request, so an empty list is either 'not loaded yet' or an empty namespace
+    let loaded = $state(false);
+    const isEmpty = $derived(values.length === 0 && valuesSearch.length === 0 && search.length < 2);
 
     let encryptNew = $state(false);
 
@@ -56,6 +60,7 @@
         // make sure to reset on nav-switch
         if (ns.name) {
             values = [];
+            loaded = false;
         }
     });
 
@@ -110,6 +115,7 @@
         if (res.body) {
             res.body.sort((a, b) => a.key.localeCompare(b.key));
             values = res.body;
+            loaded = true;
         } else {
             err = res.error?.message || 'Failed to fetch values';
         }
@@ -256,7 +262,13 @@
     </div>
 {/snippet}
 
+{#snippet emptyActions()}
+    <Button onclick={() => (showModalAdd = true)}>{ta.kv.addNewValue}</Button>
+    <Button level={2} onclick={fetchAll}>{ta.kv.loadAllValues}</Button>
+{/snippet}
+
 <div class="grid gap-3">
+    {#if !isEmpty}
     <div class="flex flex-wrap items-end gap-2">
         <div class="w-32">
             <Input typ="number" bind:value={limit} label="Limit" min="1" max="4294967295" />
@@ -268,6 +280,7 @@
     </div>
 
     <SearchBar bind:value={search} />
+    {/if}
 
     {@render error()}
 
@@ -280,6 +293,13 @@
         initialPageSize={10}
         getRowId={e => e.key}
         emptyText={ta.common.noEntries}
+        emptyState={isEmpty}
+        emptyIcon={Database}
+        emptyTitle={loaded ? 'No values' : 'No values loaded'}
+        emptyDescription={loaded
+            ? 'This namespace has no values yet. Add the first one.'
+            : 'The values of a namespace are only fetched on request. Load them, or add the first value.'}
+        emptyAction={emptyActions}
     />
 
     <Modal bind:showModal={showModalAdd} bind:closeModal={closeModalAdd}>

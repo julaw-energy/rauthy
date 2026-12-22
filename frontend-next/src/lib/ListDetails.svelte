@@ -303,7 +303,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
                     {/if}
                     {@render detail()}
                 {:else}
-                    <EmptyState icon={MousePointerClick} text="Pick an entry from the list to see its details." />
+                    <EmptyState icon={MousePointerClick} text="Nothing selected" description="Pick an entry from the list to see its details." />
                 {/if}
             </div>
         </div>

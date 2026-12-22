@@ -4,7 +4,7 @@
     import { useI18n } from '$state/i18n.svelte';
     import { getCookie } from '$utils/helpers';
     import HeaderPicker from '$lib/HeaderPicker.svelte';
-    import { Globe } from '@lucide/svelte';
+    import { Languages } from '@lucide/svelte';
     import { fetchPost } from '$api/fetch';
     import type { Language } from '$api/types/i18n.ts';
     import { useI18nConfig } from '$state/i18n_config.svelte';
@@ -60,7 +60,7 @@
 {#if languages}
     <div class={absolute ? 'absolute top-2 right-12 z-10' : ''}>
         <HeaderPicker
-            icon={Globe}
+            icon={Languages}
             ariaLabel={t.common.selectI18n}
             options={languages.map((l) => ({ value: l, label: l }))}
             value={selected}

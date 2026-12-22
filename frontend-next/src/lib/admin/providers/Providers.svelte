@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Cloud } from '@lucide/svelte';
     import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
@@ -104,6 +105,11 @@
             getRowId={p => p.id}
             onRowClick={p => pid.set(p.id)}
             onFetch={fetchData}
+            emptyState
+            emptyIcon={Cloud}
+            emptyTitle="No providers"
+            emptyDescription="Providers let users sign in with an account they already have elsewhere, such as Google or GitHub. Add the first one to get started."
+            emptyAction={addEntry}
         >
             {#snippet toolbar()}
                 <div class="ml-auto flex items-center gap-2">

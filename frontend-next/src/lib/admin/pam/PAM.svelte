@@ -1,5 +1,7 @@
 <script lang="ts">
+    import UsersRound from '@lucide/svelte/icons/users-round';
     import Server from '@lucide/svelte/icons/server';
+    import UsersIcon from '@lucide/svelte/icons/users';
     import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { useI18n } from '$state/i18n.svelte';
@@ -323,9 +325,9 @@
 
         <Tabs {tabs} bind:selected={selectedNav} />
 
-        {#snippet addButton()}
+        {#snippet addButton(level: 1 | 2 = 2)}
             <div>
-                <ButtonAddModal bind:ref={refAddNew} level={2} bind:closeModal alignRight>
+                <ButtonAddModal bind:ref={refAddNew} {level} bind:closeModal alignRight>
                     {#key addNonce}
                         {#if isUser}
                             <PAMUserAdd onCreate={onCreateUser} />
@@ -337,6 +339,10 @@
                     {/key}
                 </ButtonAddModal>
             </div>
+        {/snippet}
+
+        {#snippet emptyAdd()}
+            {@render addButton(1)}
         {/snippet}
 
         {#snippet groupTools()}
@@ -371,6 +377,11 @@
                 onFetch={fetchUsers}
                 toolbar={tools}
                 emptyText={ta.common.noEntries}
+                emptyState
+                emptyIcon={UsersIcon}
+                emptyTitle="No PAM users"
+                emptyDescription="PAM users are the accounts that can sign in on your Linux hosts. Create the first one, or refresh if you expect some to be here."
+                emptyAction={emptyAdd}
             />
                 {/snippet}
                 {#snippet detail()}
@@ -410,6 +421,11 @@
                 onFetch={fetchGroups}
                 toolbar={groupTools}
                 emptyText={ta.common.noEntries}
+                emptyState
+                emptyIcon={UsersRound}
+                emptyTitle="No PAM groups"
+                emptyDescription="PAM groups map to groups on your Linux hosts. Create the first one, or refresh if you expect some to be here."
+                emptyAction={emptyAdd}
             />
                 {/snippet}
                 {#snippet detail()}
@@ -454,6 +470,11 @@
                 onFetch={fetchHosts}
                 toolbar={tools}
                 emptyText={ta.common.noEntries}
+                emptyState
+                emptyIcon={Server}
+                emptyTitle="No PAM hosts"
+                emptyDescription="Hosts are the Linux machines that let users sign in through Rauthy. Add the first one, or refresh if you expect some to be here."
+                emptyAction={emptyAdd}
             />
                 {/snippet}
                 {#snippet detail()}

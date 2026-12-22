@@ -1,13 +1,37 @@
 <script lang="ts">
-    import type { Component } from 'svelte';
+    import type { Component, Snippet } from 'svelte';
+    import * as Empty from '$lib/components/ui/empty';
 
-    // What a list says while it has nothing to show.
-    let { icon: Icon, text }: { icon: Component<{ class?: string }>; text: string } = $props();
+    // What a list or a details pane says while it has nothing to show: an icon for the entity, a title,
+    // an optional description and optional buttons (the children).
+    let {
+        icon: Icon,
+        text,
+        description,
+        outline = true,
+        children,
+    }: {
+        icon: Component<{ class?: string }>;
+        /** the title */
+        text: string;
+        description?: string;
+        /** dashed frame, for lists inside a page; off for a whole pane */
+        outline?: boolean;
+        children?: Snippet;
+    } = $props();
 </script>
 
-<div class="text-muted-foreground flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center text-sm">
-    <span class="bg-muted flex size-10 items-center justify-center rounded-full">
-        <Icon class="size-5" />
-    </span>
-    <p>{text}</p>
-</div>
+<Empty.Root class={outline ? 'border border-dashed' : ''}>
+    <Empty.Header>
+        <Empty.Media variant="icon"><Icon /></Empty.Media>
+        <Empty.Title>{text}</Empty.Title>
+        {#if description}
+            <Empty.Description>{description}</Empty.Description>
+        {/if}
+    </Empty.Header>
+    {#if children}
+        <Empty.Content class="flex-row justify-center gap-2">
+            {@render children()}
+        </Empty.Content>
+    {/if}
+</Empty.Root>

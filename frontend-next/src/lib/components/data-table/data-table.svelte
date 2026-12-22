@@ -3,7 +3,7 @@
     //  - `clientSide`: sorting, column filters and paging run over ALL given rows in the browser
     //  - otherwise (server mode) paging is manual and driven by `paginationData` + `handleFetch`
     //  - optional built-in `search`, `onRowClick`, `toolbar` / `rowActions` snippets, row deletion
-    import {tick, untrack, type Snippet} from "svelte";
+    import {tick, untrack, type Component, type Snippet} from "svelte";
     import CollapsibleSearch from '$lib/CollapsibleSearch.svelte';
     import {
         type ColumnDef,
@@ -27,13 +27,14 @@
     import {Label} from "@/components/ui/label";
     import {Input} from "@/components/ui/input";
     import {Button} from "@/components/ui/button";
-    import {Check, Copy, Eye, Plus, RefreshCw, Search, Trash2, Undo2} from "@lucide/svelte";
+    import {Check, Copy, Eye, Inbox, Plus, RefreshCw, Search, Trash2, Undo2} from "@lucide/svelte";
     import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
     import {toast} from "svelte-sonner";
     import {Checkbox} from "$lib/components/ui/checkbox";
     import * as AlertDialog from "$lib/components/ui/alert-dialog";
     import type {RowDeletion} from "./row-deletion";
     import type {FilterValue} from "@/types/tanstack-table";
+    import * as Empty from "$lib/components/ui/empty";
     import HeaderCell from "./header-cell.svelte"
     import type {HTMLAttributes} from "svelte/elements";
     import type {PaginationData} from "./types";
@@ -82,6 +83,14 @@
         rowActionsWidth?: number;
         pageSizes?: number[];
         emptyText?: string;
+        /** a table without any data shows only the empty widget (no headers, no footer) */
+        emptyState?: boolean;
+        /** icon (describing the entity) and action (e.g. the add button) of the empty widget */
+        emptyIcon?: Component;
+        /** title and explanation of the empty widget, e.g. "No PAM users"; defaults to emptyText */
+        emptyTitle?: string;
+        emptyDescription?: string;
+        emptyAction?: Snippet;
         initialSorting?: SortingState;
         initialPageSize?: number;
         getRowId?: (row: TData) => string;
@@ -119,7 +128,7 @@
         data, columns, clientSide = false, paginationData, handleFetch, searchable = false,
         searchPlaceholder = "Search…", search = $bindable(""), onFetch, fetching = false,
         onCreate, createLabel = "Create", onRowClick, remove, leading, toolbar, rowActions, selectionActions, rowActionsWidth = 44,
-        pageSizes = sizes, emptyText = "No results found.", initialSorting = [], initialPageSize = 20,
+        pageSizes = sizes, emptyText = "No results found.", emptyState = false, emptyIcon, emptyAction, emptyTitle, emptyDescription, initialSorting = [], initialPageSize = 20,
         getRowId, viewButton = false, selectable, editable, class: className, ...restProps
     }: DataTableProps<TData> = $props();
 
@@ -526,6 +535,8 @@
         if (clientSide) internalPagination = {pageIndex: 0, pageSize: untrack(() => internalPagination.pageSize)};
     });
 
+    const isEmpty = $derived(emptyState && data.length === 0);
+
     function rowClicked(e: MouseEvent, row: TData) {
         // editable tables: the row is a spreadsheet line - details open via the id / eye button
         if (!onRowClick || editable) return;
@@ -538,6 +549,7 @@
     <div class="flex shrink-0 flex-wrap items-center gap-2 py-2">
         <!-- the page's own buttons (Add new, ...) end the row; the page size sits with the pagination below -->
         {@render leading?.()}
+        {#if !isEmpty}
         {#if onCreate}
             <Button size="sm" onclick={onCreate}>
                 <Plus class="size-4"/>
@@ -591,8 +603,32 @@
         <div class="ml-auto flex flex-1 flex-wrap items-center justify-end gap-2">
         {@render toolbar?.()}
         </div>
+        {/if}
     </div>
 
+    {#if isEmpty}
+        <Empty.Root class="dt-border rounded-md border border-dashed">
+            <Empty.Header>
+                <Empty.Media variant="icon">{#if emptyIcon}{@const Icon = emptyIcon}<Icon/>{:else}<Inbox/>{/if}</Empty.Media>
+                <Empty.Title>{emptyTitle ?? emptyText}</Empty.Title>
+                {#if emptyDescription}
+                    <Empty.Description>{emptyDescription}</Empty.Description>
+                {/if}
+            </Empty.Header>
+            {#if emptyAction || onFetch}
+                <Empty.Content class="flex-row justify-center">
+                    {#if emptyAction}
+                        {@render emptyAction()}
+                    {/if}
+                    {#if onFetch}
+                        <Button size="sm" variant="outline" disabled={fetching} onclick={onFetch}>
+                            <RefreshCw class="size-4 {fetching ? 'animate-spin' : ''}"/>Refresh
+                        </Button>
+                    {/if}
+                </Empty.Content>
+            {/if}
+        </Empty.Root>
+    {:else}
     <div
             class="dt-border flex min-h-0 flex-col overflow-hidden rounded-md border"
             role="table"
@@ -822,6 +858,7 @@
             <Pagination table={table} paginationState={internalPagination} paginationData={footer}/>
         </div>
     </div>
+    {/if}
 </div>
 
 {#if remove}

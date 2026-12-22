@@ -7,7 +7,7 @@
     import InputDateTimeCombo from '$lib5/form/InputDateTimeCombo.svelte';
     import { fmtDateInput, fmtTimeInput, unixTsFromLocalDateTime } from '$utils/form';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
-    import { ChevronDown, SlidersHorizontal } from '@lucide/svelte';
+    import { Bell, ChevronDown, SlidersHorizontal } from '@lucide/svelte';
     import { Button } from '$lib/components/ui/button';
     import { useTrigger } from '$lib/state/callback.svelte';
     import DataTable from '$lib/components/data-table/data-table.svelte';
@@ -120,6 +120,10 @@
             {fetching}
             onFetch={fetchData}
             emptyText="No events found"
+            emptyState
+            emptyIcon={Bell}
+            emptyTitle="No events"
+            emptyDescription="No events match the current filters. Change the filters, or refresh if you expect some to be here."
             initialSorting={[{ id: 'timestamp', desc: true }]}
         />
     </div>

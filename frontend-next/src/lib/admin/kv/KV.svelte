@@ -151,6 +151,11 @@
             getRowId={n => n.name}
             onRowClick={n => ns.set(n.name)}
             onFetch={fetchData}
+            emptyState
+            emptyIcon={Database}
+            emptyTitle="No namespaces"
+            emptyDescription="A namespace groups key/value entries that your apps can store and read. Create the first namespace."
+            emptyAction={addEntry}
         >
             {#snippet toolbar()}
                 <div class="ml-auto flex items-center gap-2">

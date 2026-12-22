@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { DatabaseBackup } from '@lucide/svelte';
     import Msg from '$lib5/Msg.svelte'
     ;import DataTable from '$lib/components/data-table/data-table.svelte'
     ;import { componentCol, dateCol } from '$lib/components/data-table/columns'
@@ -84,6 +85,10 @@
         initialSorting={[{ id: 'last_modified', desc: true }]}
         getRowId={r => r.name}
         emptyText={ta.common.noEntries}
+            emptyState
+            emptyIcon={DatabaseBackup}
+            emptyTitle="No backups"
+            emptyDescription="Backups of the database are listed here once they exist. Use the button above to create the first one."
     />
 {/snippet}
 

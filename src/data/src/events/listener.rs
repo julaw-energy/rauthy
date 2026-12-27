@@ -71,6 +71,8 @@ impl EventListener {
 
     #[tracing::instrument(level = "debug", skip_all)]
     async fn handle_event(event: Event) {
+        crate::metrics::event(&event.typ, &event.level);
+
         // insert into DB
         if event.level.value() >= RauthyConfig::get().vars.events.persist_level.value() {
             while let Err(err) = event.insert().await {

@@ -270,7 +270,9 @@ async fn server_with_metrics() -> std::io::Result<()> {
     let listen_scheme = RauthyConfig::get().listen_scheme.clone();
     let listen_addr = RauthyConfig::get().vars.server.listen_address.to_string();
 
-    let shared_registry = Registry::new();
+    // the default registry also holds our own security counters (`rauthy_data::metrics`)
+    rauthy_data::metrics::init();
+    let shared_registry: Registry = prometheus::default_registry().clone();
     let metrics = PrometheusMetricsBuilder::new("api")
         .registry(shared_registry.clone())
         .endpoint("/metrics")

@@ -199,6 +199,7 @@ async fn bind(mut req: SimpleBindRequest, ip: IpAddr) -> (LdapMsg, Session) {
     let bind_dn = dn::parse_bind(&req.dn, &RauthyConfig::get().vars.ldap.base_dn);
     let is_user_bind = matches!(bind_dn, Some(BindDn::User { .. }));
     if is_blacklisted(ip).await {
+        rauthy_data::metrics::ldap_bind("blacklisted");
         return (
             req.gen_error(LdapResultCode::Unavailable, "IP is blacklisted".into()),
             Session::Anonymous,
@@ -229,15 +230,19 @@ async fn bind(mut req: SimpleBindRequest, ip: IpAddr) -> (LdapMsg, Session) {
     };
 
     match res {
-        Ok((client_id, user_id)) => (
-            req.gen_success(),
-            Session::Bound {
-                client_id,
-                dn: req.dn,
-                user_id,
-            },
-        ),
+        Ok((client_id, user_id)) => {
+            rauthy_data::metrics::ldap_bind("success");
+            (
+                req.gen_success(),
+                Session::Bound {
+                    client_id,
+                    dn: req.dn,
+                    user_id,
+                },
+            )
+        }
         Err(err) => {
+            rauthy_data::metrics::ldap_bind("failure");
             info!(
                 "LDAP bind for '{}' from {ip} failed: {}",
                 req.dn, err.message

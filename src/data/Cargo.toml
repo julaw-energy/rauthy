@@ -19,6 +19,7 @@ rauthy-i18n = { path = "../i18n" }
 rauthy-notify = { path = "../notify" }
 
 accept-language = { workspace = true }
+prometheus = { workspace = true }
 actix-multipart = { workspace = true }
 actix-sse = { workspace = true }
 actix-web = { workspace = true }

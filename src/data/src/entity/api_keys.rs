@@ -1,4 +1,5 @@
 use crate::database::{Cache, DB};
+use crate::metrics::{self, AuthFailure};
 use chrono::Utc;
 use cryptr::{EncKeys, EncValue};
 use hiqlite::macros::{FromRow, params, sql, sql_map};
@@ -321,6 +322,7 @@ impl ApiKeyEntity {
     #[inline(always)]
     pub async fn api_key_from_token_validated(token: &str) -> Result<ApiKey, ErrorResponse> {
         let (name, secret) = token.split_once('$').ok_or_else(|| {
+            metrics::auth_failure(AuthFailure::ApiKeyMalformed);
             ErrorResponse::new(ErrorResponseType::BadRequest, "Malformed API-Key in Cache")
         })?;
 
@@ -329,7 +331,13 @@ impl ApiKeyEntity {
         let api_key = if let Some(key) = client.get(Cache::App, &idx).await? {
             key
         } else {
-            let key = Self::find(name).await?.into_api_key().map_err(|_| {
+            let found = Self::find(name).await;
+            if let Err(err) = &found
+                && err.error == ErrorResponseType::NotFound
+            {
+                metrics::auth_failure(AuthFailure::ApiKeyUnknown);
+            }
+            let key = found?.into_api_key().map_err(|_| {
                 debug!("No API Key found with name: '{name}'");
                 ErrorResponse::new(
                     ErrorResponseType::NotFound,
@@ -445,6 +453,7 @@ impl ApiKey {
         if let Some(exp) = self.expires
             && Utc::now().timestamp() > exp
         {
+            metrics::auth_failure(AuthFailure::ApiKeyExpired);
             return Err(ErrorResponse::new(
                 ErrorResponseType::Unauthorized,
                 "API Key has expired",
@@ -454,6 +463,7 @@ impl ApiKey {
         if constant_time_eq::constant_time_eq(self.secret.as_slice(), sha256!(secret.as_bytes())) {
             Ok(())
         } else {
+            metrics::auth_failure(AuthFailure::ApiKeyBadSecret);
             Err(ErrorResponse::new(
                 ErrorResponseType::Unauthorized,
                 "Invalid API-Key",

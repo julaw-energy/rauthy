@@ -8,6 +8,7 @@ use rauthy_data::api_cookie::ApiCookie;
 use rauthy_data::entity::api_keys::{ApiKey, ApiKeyEntity};
 use rauthy_data::entity::principal::Principal;
 use rauthy_data::entity::sessions::Session;
+use rauthy_data::metrics::{self, AuthFailure};
 use rauthy_data::rauthy_config::RauthyConfig;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 use std::future::{Ready, ready};
@@ -86,6 +87,7 @@ async fn get_api_key_from_headers(req: &ServiceRequest) -> Result<Option<ApiKey>
         return Ok(None);
     };
     let Some((k, v)) = auth_header.split_once(' ') else {
+        metrics::auth_failure(AuthFailure::ApiKeyMalformed);
         return Err(ErrorResponse::new(
             ErrorResponseType::BadRequest,
             "Malformed 'Authorization' header",
@@ -138,10 +140,12 @@ async fn get_session_from_cookie(req: &ServiceRequest) -> Result<Option<Session>
                 {
                     Ok(Some(session))
                 } else {
+                    metrics::auth_failure(AuthFailure::SessionInvalid);
                     Ok(None)
                 }
             } else {
                 trace!("Access to {} with invalid Session", req.path());
+                metrics::auth_failure(AuthFailure::SessionInvalid);
                 Ok(None)
             }
         }

@@ -6,6 +6,7 @@ use rauthy_common::utils::real_ip_from_req;
 use rauthy_data::entity::ip_blacklist::IpBlacklist;
 use rauthy_data::html::templates::{BlockedHtml, TooManyRequestsHtml};
 use rauthy_data::ipgeo;
+use rauthy_data::metrics::{self, AuthFailure};
 use rauthy_data::rauthy_config::RauthyConfig;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
 use std::future::{Ready, ready};
@@ -79,6 +80,7 @@ where
             }
 
             if let Some(blacklisted) = IpBlacklist::get(ip.to_string()).await? {
+                metrics::auth_failure(AuthFailure::IpBlacklisted);
                 debug_assert_eq!(blacklisted.ip, ip.to_string());
                 debug_assert!(blacklisted.exp >= Utc::now());
 
@@ -96,6 +98,7 @@ where
 
 #[inline]
 fn blocked_err() -> Result<(), Error> {
+    metrics::auth_failure(AuthFailure::GeoBlocked);
     Err(Error::from(ErrorResponse::new(
         ErrorResponseType::Blocked,
         BlockedHtml::build(),

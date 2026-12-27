@@ -39,6 +39,7 @@ pub async fn handle_login_delay<T>(
 
     match res {
         Ok(resp) => {
+            rauthy_data::metrics::login_attempt(true);
             if ip_checks {
                 FailedLoginCounter::reset(peer_ip.to_string()).await?;
             }
@@ -54,6 +55,7 @@ pub async fn handle_login_delay<T>(
             Ok(resp)
         }
         Err(err) => {
+            rauthy_data::metrics::login_attempt(false);
             let counter = if ip_checks {
                 FailedLoginCounter::increase(peer_ip.to_string()).await?
             } else {

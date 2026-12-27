@@ -585,6 +585,7 @@ impl KVAccess {
         if constant_time_eq::constant_time_eq(secret.as_bytes(), plain.as_ref()) {
             Ok(())
         } else {
+            crate::metrics::auth_failure(crate::metrics::AuthFailure::KvSecret);
             Err(ErrorResponse::new(
                 ErrorResponseType::Unauthorized,
                 "Invalid Credentials",

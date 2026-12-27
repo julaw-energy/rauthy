@@ -1809,6 +1809,7 @@ impl Client {
     ) -> Result<(), ErrorResponse> {
         let res = self.check_secret(secret).await;
         if res.is_err() {
+            crate::metrics::auth_failure(crate::metrics::AuthFailure::ClientSecret);
             warn!(
                 "Invalid login for client '{}' from '{}'",
                 self.id,

@@ -545,6 +545,7 @@ WHERE pu.gid = $1 AND pu.wheel = $2
         let res = if constant_time_eq::constant_time_eq_64(a, b) {
             Ok(())
         } else {
+            crate::metrics::auth_failure(crate::metrics::AuthFailure::PamHostSecret);
             Err(ErrorResponse::new(
                 ErrorResponseType::Unauthorized,
                 "Invalid secret",

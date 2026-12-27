@@ -1,0 +1,96 @@
+# Prometheus alert rules for the fork's security counters (src/data/src/metrics.rs) and upstream's HTTP metrics.
+# Enable the endpoint first: METRICS_ENABLE=true (METRICS_ADDR / METRICS_PORT, default 0.0.0.0:9090, do NOT publish it).
+# Thresholds are a starting point for a small installation: tune them after a week of normal traffic.
+groups:
+  - name: rauthy-attacks
+    rules:
+      - alert: RauthyApiKeyBruteForce
+        # the name of a real key exists, the secret is wrong
+        expr: increase(rauthy_auth_failures_total{kind="api_key_bad_secret"}[10m]) > 5
+        labels: { severity: critical }
+        annotations:
+          summary: "Wrong secret for an existing API key ({{ $value | printf \"%.0f\" }} in 10m)"
+      - alert: RauthyApiKeyNameScan
+        # names that do not exist, or Authorization headers that are not name$secret
+        expr: increase(rauthy_auth_failures_total{kind=~"api_key_unknown|api_key_malformed"}[10m]) > 20
+        labels: { severity: warning }
+        annotations:
+          summary: "Someone is guessing API key names"
+      - alert: RauthyApiKeyExpiredInUse
+        expr: increase(rauthy_auth_failures_total{kind="api_key_expired"}[1h]) > 0
+        labels: { severity: info }
+        annotations:
+          summary: "An expired API key is still used by an integration"
+      - alert: RauthyClientSecretGuessing
+        expr: increase(rauthy_auth_failures_total{kind="client_secret_invalid"}[10m]) > 10
+        labels: { severity: warning }
+        annotations:
+          summary: "Many wrong client secrets at the token endpoints"
+      - alert: RauthyHostSecretGuessing
+        expr: increase(rauthy_auth_failures_total{kind=~"pam_host_secret_invalid|kv_secret_invalid"}[10m]) > 5
+        labels: { severity: warning }
+        annotations:
+          summary: "Wrong PAM host or KV secrets"
+      - alert: RauthyLoginFailureSpike
+        # web logins and LDAP binds
+        expr: sum(rate(rauthy_login_attempts_total{result="failure"}[5m])) > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Failed logins: {{ $value | printf \"%.2f\" }}/s"
+      - alert: RauthyCredentialStuffing
+        expr: increase(rauthy_events_total{type="CredentialStuffing"}[15m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "Rauthy reports possible credential stuffing"
+      - alert: RauthyManyIpsBlacklisted
+        expr: increase(rauthy_events_total{type="IpBlacklisted"}[15m]) > 5
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 5 IPs were blacklisted in 15 minutes (distributed attack?)"
+      - alert: RauthySuspiciousScan
+        expr: increase(rauthy_events_total{type="SuspiciousApiScan"}[10m]) > 5
+        labels: { severity: info }
+        annotations:
+          summary: "Scanners probe for paths Rauthy does not have"
+      - alert: RauthyBlockedRequestsSurge
+        # blacklisted IPs and geoblocking keep knocking: a bot that ignores the block
+        expr: sum(rate(rauthy_auth_failures_total{kind=~"ip_blacklisted|geo_blocked"}[5m])) > 5
+        for: 10m
+        labels: { severity: info }
+        annotations:
+          summary: "Blocked requests: {{ $value | printf \"%.1f\" }}/s"
+      - alert: RauthyLdapBindFailures
+        expr: increase(rauthy_ldap_binds_total{result="failure"}[10m]) > 10
+        labels: { severity: warning }
+        annotations:
+          summary: "Failed LDAP binds"
+      - alert: RauthySessionAnomalies
+        # session cookies that fail the IP / CSRF checks (a stolen cookie is replayed from another IP)
+        expr: increase(rauthy_auth_failures_total{kind="session_invalid"}[10m]) > 50
+        labels: { severity: info }
+        annotations:
+          summary: "Many invalid session cookies"
+  - name: rauthy-health
+    rules:
+      - alert: RauthyDown
+        expr: up{job="rauthy"} == 0
+        for: 2m
+        labels: { severity: critical }
+      - alert: RauthyUnhealthy
+        expr: increase(rauthy_events_total{type="RauthyUnhealthy"}[10m]) > 0
+        labels: { severity: critical }
+      - alert: RauthyServerErrors
+        expr: sum(rate(rauthy_http_requests_total{status=~"5.."}[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "HTTP 5xx: {{ $value | printf \"%.2f\" }}/s"
+      - alert: RauthyMailFailing
+        expr: increase(rauthy_events_total{type="EmailSendError"}[30m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "Rauthy could not send e-mail (password resets, verification)"
+      - alert: RauthyBackchannelOrScimFailing
+        expr: increase(rauthy_events_total{type=~"BackchannelLogoutFailed|ScimTaskFailed"}[1h]) > 0
+        labels: { severity: warning }

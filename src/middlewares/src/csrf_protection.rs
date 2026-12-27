@@ -98,6 +98,9 @@ where
                     return service.call(req).await;
                 }
 
+                rauthy_data::metrics::auth_failure(
+                    rauthy_data::metrics::AuthFailure::SecHeaderViolation,
+                );
                 let ip = real_ip_from_req(&req)?;
                 warn!(
                     "CSRF / Sec-Header violation from {ip} on path {}",

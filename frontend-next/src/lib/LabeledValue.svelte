@@ -1,4 +1,5 @@
 <script lang="ts">
+    import CopyButton from '$lib/CopyButton.svelte';
     import type { Snippet } from 'svelte';
     import IconClipboard from '$icons/IconClipboard.svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -51,11 +52,7 @@
             {@render button()}
         {/if}
         {#if copyToClip}
-            <Button invisible onclick={() => copy(copyToClip)}>
-                <Tooltip {text}>
-                    <IconClipboard width="1.1rem" />
-                </Tooltip>
-            </Button>
+            <CopyButton value={copyToClip} />
         {/if}
     </div>
 </div>

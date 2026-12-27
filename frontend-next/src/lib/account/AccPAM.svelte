@@ -1,4 +1,5 @@
 <script lang="ts">
+    import CopyButton from '$lib/CopyButton.svelte';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { useI18n } from '$state/i18n.svelte.js';
@@ -161,9 +162,9 @@
     <PamAuthorizedKeys authorizedKeys={pamUser.authorized_keys} onSave={fetchPamUser} />
 
     {#snippet btnClip(value: string)}
-        <Button invisible onclick={() => navigator.clipboard.writeText(value)}>
+        <CopyButton {value}>
             <span title={value} class="font-mono text-xs">{value}</span>
-        </Button>
+        </CopyButton>
     {/snippet}
 
     {#snippet pamHost(host: PamHostAccessResponse)}

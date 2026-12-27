@@ -1,4 +1,5 @@
 <script lang="ts">
+    import CopyButton from '$lib/CopyButton.svelte';
     // Browsers ignore autocomplete="off" on password fields and fill the saved login password into e.g.
     // an OIDC client secret - `new-password` is the value that really stops that (see the template below).
     import type { FullAutoFill } from 'svelte/elements';
@@ -143,9 +144,7 @@
         />
         <div class="absolute top-1/2 right-1 flex -translate-y-1/2 items-center">
             {#if showCopy}
-                <Button ariaLabel={t.common.copyToClip} invisible onclick={copy}>
-                    <span title={t.common.copyToClip}><IconClipboard width="1.1rem" /></span>
-                </Button>
+                <CopyButton value={() => value} />
             {/if}
             <Button ariaLabel={type === 'password' ? t.common.show : t.common.hide} invisible onclick={toggleView}>
                 <span title={type === 'password' ? t.common.show : t.common.hide}>

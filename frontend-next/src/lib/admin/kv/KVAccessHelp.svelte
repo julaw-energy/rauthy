@@ -1,4 +1,5 @@
 <script lang="ts">
+    import CopyButton from '$lib/CopyButton.svelte';
     import Button from '$lib/button/Button.svelte';
     import Modal from '$lib/Modal.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
@@ -83,9 +84,7 @@
 {#snippet code(value: string)}
     <div class="relative">
         <div class="absolute top-1 right-1">
-            <Button invisible onclick={() => navigator.clipboard.writeText(value)} ariaLabel="copy">
-                <IconClipboard width="1.1rem" />
-            </Button>
+            <CopyButton {value} />
         </div>
         <pre class="bg-muted/50 max-w-full overflow-x-auto rounded-xl border p-3 pr-10 text-xs"><code>{value}</code></pre>
     </div>

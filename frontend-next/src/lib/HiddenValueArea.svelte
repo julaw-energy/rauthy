@@ -1,4 +1,5 @@
 <script lang="ts">
+    import CopyButton from '$lib/CopyButton.svelte';
     import IconClipboard from '$icons/IconClipboard.svelte';
     import IconEye from '$icons/IconEye.svelte';
     import IconEyeSlash from '$icons/IconEyeSlash.svelte';
@@ -36,9 +37,7 @@
                 {#if show}<IconEye width="1.1rem" />{:else}<IconEyeSlash width="1.1rem" />{/if}
             </span>
         </Button>
-        <Button ariaLabel={t.common.copyToClip} invisible onclick={copyToClip}>
-            <span title={t.common.copyToClip}><IconClipboard width="1.1rem" /></span>
-        </Button>
+        <CopyButton {value} />
     </div>
     <Textarea aria-label={ariaLabel} class="pr-12 font-mono" disabled value={text} {rows} />
 </div>

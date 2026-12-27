@@ -6,8 +6,7 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import A from '$lib5/A.svelte';
-    import Button from '$lib5/button/Button.svelte';
-    import Tooltip from '$lib5/Tooltip.svelte';
+    import CopyButton from '$lib/CopyButton.svelte';
 
     let {
         event,
@@ -21,7 +20,6 @@
     let ta = useI18nAdmin();
 
     let highlight = $state(false);
-    let tooltip = $state(t.common.copyToClip);
 
     onMount(() => {
         let now = new Date().getTime();
@@ -32,11 +30,6 @@
         }
     });
 
-    function copyToClip(v: string) {
-        navigator.clipboard.writeText(v);
-        tooltip = ta.common.copiedToClip;
-        setTimeout(() => (tooltip = t.common.copyToClip), 3000);
-    }
 </script>
 
 <div
@@ -64,10 +57,8 @@
         {/if}
     </div>
     {#if event.ip}
-        <Button ariaLabel="IP Address" invisible onclick={() => copyToClip(event.ip || '')}>
-            <Tooltip text={tooltip}>
-                <span class="font-mono text-xs">{event.ip}</span>
-            </Tooltip>
-        </Button>
+        <CopyButton value={event.ip} ariaLabel="IP Address">
+            <span class="font-mono text-xs">{event.ip}</span>
+        </CopyButton>
     {/if}
 </div>

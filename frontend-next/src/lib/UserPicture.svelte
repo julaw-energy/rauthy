@@ -213,18 +213,18 @@
                 for={id}
                 aria-controls={id}
                 aria-disabled={isUploading}
-                title="Change picture"
+                title={t.common.edit}
                 class="bg-background text-foreground hover:bg-accent absolute -right-1 -bottom-1 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full border shadow {isUploading ? 'opacity-50' : ''}"
             >
                 <Pencil class="size-4" />
-                <span class="sr-only">Change picture</span>
+                <span class="sr-only">{t.common.edit}</span>
             </label>
             <input
                 {id}
                 type="file"
                 class="sr-only"
                 disabled={isUploading}
-                aria-label="Upload Picture"
+                aria-label={t.common.edit}
                 aria-disabled={isUploading}
                 {accept}
                 bind:files
@@ -237,7 +237,7 @@
         {/if}
     </div>
 
-    {#if config?.upload_allowed && !disableUpload && size === 'large' && pictureId && !isExternal}
+    {#if config?.upload_allowed && !disableUpload && (size === 'large' || size === 'header') && pictureId && !isExternal}
         <Button bind:ref={refDel} invisible level={-3} onclick={deletePicture}>
             <span title={t.common.delete}>
                 <IconStop width="1.2rem" />
@@ -261,7 +261,7 @@
             for={id}
             class="bg-secondary hover:bg-accent mx-auto inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-medium"
         >
-            <Pencil class="size-4" />Change picture
+            <Pencil class="size-4" />{t.common.edit}
         </label>
     {/if}
 </Modal>

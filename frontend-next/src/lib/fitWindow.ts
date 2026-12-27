@@ -21,6 +21,8 @@ export function fitWindow(property: 'height' | 'max-height', reserve = 17) {
         return () => {
             observer.disconnect();
             window.removeEventListener('resize', fit);
+            // switched off (a phone layout, where the page scrolls): a left-over cap would clip the content
+            node.style.removeProperty(property);
         };
     };
 }

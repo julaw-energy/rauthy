@@ -638,6 +638,7 @@
         <FormSection title="Custom Claims" desc={ta.clients.claimsDesc}>
             <InputArea
                 label={ta.clients.claims}
+                formatBadge={t.account.stringOrJson}
                 placeholder={ta.clients.claims}
                 rows={10}
                 fontMono

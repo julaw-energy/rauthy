@@ -13,6 +13,8 @@
         name,
         value = $bindable(),
         label = '',
+        description = '',
+        formatBadge = '',
 
         autocomplete = 'on',
         placeholder = '',
@@ -46,6 +48,10 @@
         name?: string;
         value?: string | number | null;
         label?: string;
+        /** a hint shown under the field */
+        description?: string;
+        /** a small tag on the right of the label, e.g. the accepted format */
+        formatBadge?: string;
         autocomplete?: FullAutoFill | null | undefined;
         placeholder?: string;
         disabled?: boolean | null | undefined;
@@ -140,10 +146,17 @@
 </script>
 
 <div class="grid w-full gap-1.5" style:max-width={width !== 'inherit' ? width : undefined}>
-    {#if label}
-        <Label for={id}>
-            {label}{#if required}<span class="text-destructive">*</span>{/if}
-        </Label>
+    {#if label || formatBadge}
+        <div class="flex items-center justify-between gap-2">
+            {#if label}
+                <Label for={id}>
+                    {label}{#if required}<span class="text-destructive">*</span>{/if}
+                </Label>
+            {/if}
+            {#if formatBadge}
+                <span class="text-muted-foreground ml-auto rounded-md border px-1.5 py-0.5 text-[0.7rem] leading-none">{formatBadge}</span>
+            {/if}
+        </div>
     {/if}
     <Input
         bind:ref={inner}
@@ -171,6 +184,9 @@
         {onkeydown}
         onsubmit={onSubmit}
     />
+    {#if description}
+        <p class="text-muted-foreground text-xs">{description}</p>
+    {/if}
     {#if isError}
         <p class="text-destructive text-xs" aria-live="assertive">{errMsg || t.common.invalidInput}</p>
     {/if}

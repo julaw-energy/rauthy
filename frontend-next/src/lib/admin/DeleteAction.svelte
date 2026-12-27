@@ -10,6 +10,7 @@
 
     let {
         title,
+        name,
         message,
         disabledReason,
         confirmDisabled = false,
@@ -17,8 +18,10 @@
         onDone,
         children,
     }: {
-        /** headline of the confirmation, and the label for screen readers */
+        /** the question or warning of the confirmation, and the label for screen readers */
         title: string;
+        /** what is being deleted, shown in bold below the text (a name or an id) */
+        name?: string;
         message?: string;
         /** set when this entry cannot be deleted: the button is shown disabled with this as its tooltip */
         disabledReason?: string;
@@ -63,7 +66,11 @@
 {/if}
 
 <Modal bind:showModal ariaLabel={title} class="max-w-[calc(100vw-3rem)] sm:max-w-md">
-    <h3 class="pr-6 text-base leading-snug font-semibold sm:text-lg">{title}</h3>
+    <h3 class="pr-6 text-base leading-snug font-semibold sm:text-lg">{t.common.delete}</h3>
+    <p class="text-sm">{title}</p>
+    {#if name}
+        <p class="text-sm font-semibold break-all">{name}</p>
+    {/if}
     {#if message}
         <p class="text-muted-foreground text-sm">{message}</p>
     {/if}

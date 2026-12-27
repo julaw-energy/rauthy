@@ -46,7 +46,7 @@
     }
 </script>
 
-<div class="grid max-w-2xl gap-4" {@attach edits.watch}>
+<div class="mx-auto grid w-full max-w-2xl gap-4" {@attach edits.watch}>
     <FormSection title="WebID">
     <p class="text-muted-foreground text-sm">{t.account.webIdDesc}</p>
 

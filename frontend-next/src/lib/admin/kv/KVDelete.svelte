@@ -17,6 +17,7 @@
 
 <DeleteAction
     title={ta.kv.delNsMsg}
+    name={ns.get()}
     run={async () => {
         let res = await fetchDelete(`/auth/v1/kv/ns/${ns.get()}`);
         return res.error?.message;

@@ -17,6 +17,7 @@
 
 <DeleteAction
     title={ta.roles.delete1}
+    name={role.name}
     disabledReason={role.name === 'rauthy_admin' ? ta.roles.adminNoMod.replace(/<[^>]*>/g, '') : undefined}
     run={async () => {
         let res = await fetchDelete(`/auth/v1/roles/${role.id}`);

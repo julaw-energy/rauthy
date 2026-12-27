@@ -118,7 +118,7 @@
 
 <div class="max-w-xl" {@attach edits.watch}>
     <Form action={`/auth/v1/scopes/${scope.id}`} {onSubmit}>
-        <LabeledValue label="ID" mono>
+        <LabeledValue label="ID" mono copyToClip={scope.id}>
             {scope.id}
         </LabeledValue>
 

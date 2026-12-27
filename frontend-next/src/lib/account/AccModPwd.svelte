@@ -92,7 +92,7 @@
 </script>
 
 {#if policy}
-    <div class="grid max-w-xl gap-4">
+    <div class="mx-auto grid w-full max-w-xl gap-4">
         <PasswordPolicy bind:accepted {policy} password={passwords.new} />
 
         {#if !hideCurrentPassword}

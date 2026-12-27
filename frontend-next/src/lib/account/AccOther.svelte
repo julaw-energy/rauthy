@@ -102,10 +102,16 @@
     }
 </script>
 
-<div class="grid max-w-xl gap-4" {@attach edits.watch}>
-    {#each attrs as a (a.name)}
-        <InputAttr def={a} bind:value={a.value} onEnter={onSubmit} userId={user.id} refresh={saved} />
-    {/each}
+<div class="mx-auto grid w-full max-w-3xl gap-4" {@attach edits.watch}>
+    <!-- like the Edit tab: one column on a phone, two where there is room -->
+    <div class="grid items-start gap-4 md:grid-cols-2">
+        {#each attrs as a (a.name)}
+            <!-- a text area and a JSON field (untyped) need the width: they span both columns -->
+            <div class="min-w-0 {a.typ === 'text' || !a.typ ? 'md:col-span-2' : ''}">
+                <InputAttr def={a} bind:value={a.value} onEnter={onSubmit} userId={user.id} refresh={saved} />
+            </div>
+        {/each}
+    </div>
 
     {#if attrs.length > 0}
         <div class="flex items-center gap-3">

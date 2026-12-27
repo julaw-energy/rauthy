@@ -21,6 +21,7 @@
         PATTERN_USER_NAME,
     } from '$utils/patterns';
     import IconCheck from '$icons/IconCheck.svelte';
+    import { Trash2 } from '@lucide/svelte';
     import { fetchDelete, fetchGet, fetchPut } from '$api/fetch';
     import InputDateTimeCombo from '$lib5/form/InputDateTimeCombo.svelte';
     import type { UserValuesConfig } from '$api/templates/UserValuesConfig';
@@ -188,7 +189,7 @@
     }
 </script>
 
-<div class="grid max-w-3xl gap-6" {@attach edits.watch}>
+<div class="mx-auto grid w-full max-w-3xl gap-6" {@attach edits.watch}>
     {#if config}
         <Form action={`/auth/v1/users/${user.id}/self`} {onSubmit}>
             <div class="grid gap-4 md:grid-cols-2">
@@ -338,7 +339,9 @@
                 {/if}
                 {#if canSelfDelete}
                     <Button level={-3} onclick={() => (showDeleteConfirm = !showDeleteConfirm)}>
-                        {t.account.deleteAccount.deleteAccount}
+                        <span class="flex items-center gap-1.5">
+                            <Trash2 class="size-4" />{t.account.deleteAccount.deleteAccount}
+                        </span>
                     </Button>
                 {/if}
                 <Msg {success} />
@@ -365,7 +368,7 @@
                 bind:value={deleteConfirmValue}
                 width="15rem"
             />
-            <div>
+            <div class="flex flex-wrap gap-2">
                 <Button
                     level={deleteConfirmValue !== t.common.delete.toUpperCase() ? -3 : -1}
                     onclick={onSubmitDelete}
@@ -373,6 +376,7 @@
                 >
                     {t.common.delete}
                 </Button>
+                <Button level={3} onclick={() => (showDeleteConfirm = false)}>{t.common.cancel}</Button>
             </div>
         </div>
     {/if}

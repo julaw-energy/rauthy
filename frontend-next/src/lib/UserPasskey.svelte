@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { PasskeyResponse } from '$api/types/webauthn.ts';
+    import { Trash2 } from '@lucide/svelte';
     import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import IconFingerprint from '$icons/IconFingerprint.svelte';
     import Tooltip from '$lib5/Tooltip.svelte';
@@ -21,11 +22,10 @@
     let t = useI18n();
 </script>
 
-<div class="bg-card grid gap-1.5 rounded-xl border p-3 text-sm">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-muted-foreground">{t.mfa.passkeyName}</span>
+<div class="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm">
+    <div class="grid min-w-0 gap-2">
         <div class="flex items-center gap-1.5">
-            <b>{passkey.name}</b>
+            <h4 class="font-semibold break-all">{passkey.name}</h4>
             {#if passkey.user_verified}
                 <Tooltip text={t.account.userVerifiedTooltip}>
                     <IconFingerprint width="1rem" color="var(--primary)" />
@@ -42,21 +42,23 @@
                 </Tooltip>
             {/if}
         </div>
-    </div>
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-muted-foreground">{t.mfa.registered}</span>
-        <span class="font-mono">{formatDateFromTs(passkey.registered)}</span>
-    </div>
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-muted-foreground">{t.mfa.lastUsed}</span>
-        <span class="font-mono">{passkey.last_used ? formatDateFromTs(passkey.last_used) : t.common.never}</span>
+        <dl class="flex flex-wrap gap-x-6 gap-y-1">
+            <div>
+                <dt class="text-muted-foreground">{t.mfa.registered}</dt>
+                <dd class="font-mono">{formatDateFromTs(passkey.registered)}</dd>
+            </div>
+            <div>
+                <dt class="text-muted-foreground">{t.mfa.lastUsed}</dt>
+                <dd class="font-mono">
+                    {passkey.last_used ? formatDateFromTs(passkey.last_used) : t.common.never}
+                </dd>
+            </div>
+        </dl>
     </div>
 
     {#if showDelete}
-        <div class="flex justify-end">
-            <Button level={-3} onclick={() => onDelete(passkey.name)}>
-                {t.common.delete}
-            </Button>
-        </div>
+        <Button level={-3} onclick={() => onDelete(passkey.name)}>
+            <span class="flex items-center gap-1.5"><Trash2 class="size-4" />{t.common.delete}</span>
+        </Button>
     {/if}
 </div>

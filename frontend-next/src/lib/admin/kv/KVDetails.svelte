@@ -315,6 +315,7 @@
             <InputArea
                 name="value"
                 label={ta.kv.value}
+                formatBadge={t.account.stringOrJson}
                 placeholder={ta.kv.value}
                 rows={12}
                 fontMono
@@ -354,6 +355,7 @@
                     bind:ref={refArea}
                     name="value"
                     label={ta.kv.value}
+                    formatBadge={t.account.stringOrJson}
                     placeholder={ta.kv.value}
                     rows={12}
                     fontMono

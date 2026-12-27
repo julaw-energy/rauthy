@@ -1,6 +1,5 @@
 <script lang="ts">
-    import { KeyRound, Smartphone } from '@lucide/svelte';
-    import EmptyState from '$lib/EmptyState.svelte';
+    import MfaMethod from '$lib5/MfaMethod.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { onMount, untrack } from 'svelte';
     import Input from '$lib5/form/Input.svelte';
@@ -65,6 +64,11 @@
     let mfaModToken: undefined | MfaModTokenResponse = $state();
     let mfaModSecs: undefined | number = $state();
     let interval: undefined | number;
+
+    let loadingPasskeys = $state(true);
+    let passkeyError = $state<string>();
+    let loadingOtps = $state(true);
+    let otpError = $state<string>();
 
     let isOtpEnabled = $state(false);
     let otpSize = $state(6);
@@ -147,6 +151,8 @@
         let res = await fetchGet<PasskeyResponse[]>(
             `/auth/v1/users/${session.get()?.user_id}/webauthn`,
         );
+        loadingPasskeys = false;
+        passkeyError = res.body ? undefined : res.error?.message || 'Error';
         if (res.body) {
             passkeys = res.body;
         } else {
@@ -263,6 +269,8 @@
         err = false;
 
         let res = await fetchGet<OtpResponse[]>(`/auth/v1/users/${session.get()?.user_id}/otp`);
+        loadingOtps = false;
+        otpError = res.body ? undefined : res.error?.message || 'Error';
         if (res.body) {
             otps = res.body;
             res.body.forEach(otp => {
@@ -490,7 +498,7 @@
 <Template id={TPL_IS_OTP_ENABLED} bind:value={isOtpEnabled} />
 <Template id={TPL_OTP_LENGTH} bind:value={otpSize} />
 
-<div class="grid max-w-2xl gap-5">
+<div class="mx-auto grid w-full max-w-2xl gap-5">
     {#if mfaModSecs && mfaModSecs > 0}
         <div class="bg-muted/40 flex items-center justify-between gap-2 rounded-xl border px-4 py-2 text-sm">
             <div>
@@ -506,12 +514,42 @@
         </div>
     {/if}
 
-    {#if !isWebauthnSupported}
-        <p class="text-destructive font-semibold">{t.mfa.webauthn.unsupportedText}</p>
-    {:else}
-        <h3 class="text-lg font-semibold">{t.mfa.webauthn.title}</h3>
+    <MfaMethod
+        title={t.mfa.webauthn.title}
+        loading={loadingPasskeys}
+        error={passkeyError}
+        empty={passkeys.length === 0 && !showPasskeyInput ? t.mfa.webauthn.empty : undefined}
+    >
+        {#snippet actions()}
+            {#if isWebauthnSupported && !showPasskeyInput}
+                <div class="flex flex-wrap items-center gap-2">
+                    {#if passkeys.length > 0}
+                        <Button
+                            level={2}
+                            onclick={() => {
+                                mfaPurpose = 'Test';
+                                mfaKind = 'webauthn';
+                            }}
+                        >
+                            {t.mfa.testPasskey ?? t.mfa.test}
+                        </Button>
+                        {#if testSuccess}
+                            <IconCheck width="1.4rem" />
+                        {/if}
+                    {/if}
+                    <Button
+                        level={passkeys.length <= 1 ? 1 : 2}
+                        onclick={() => onRegisterPasskeyClick('passkey')}
+                    >
+                        {t.mfa.webauthn.registerNew}
+                    </Button>
+                </div>
+            {/if}
+        {/snippet}
 
-        {#if mfaPurpose && mfaKind == 'webauthn'}
+        {#if !isWebauthnSupported}
+            <p class="text-destructive font-semibold">{t.mfa.webauthn.unsupportedText}</p>
+        {:else if mfaPurpose && mfaKind == 'webauthn'}
             <WebauthnRequest purpose={mfaPurpose} onSuccess={onMfaSuccess} onError={onMfaError} />
         {/if}
 
@@ -528,84 +566,52 @@
                 </p>
             </div>
 
-            <div class="bg-card rounded-xl border p-4">
-                <Form action="" onSubmit={handleRegisterPasskey}>
-                    <PasskeyTypeSelect bind:residentKey />
-                    <Input
-                        bind:ref={refInput}
-                        bind:value={passkeyName}
-                        autocomplete="off"
-                        label={t.mfa.passkeyName}
-                        placeholder={t.mfa.passkeyName}
-                        maxLength={32}
-                        pattern={PATTERN_USER_NAME}
-                        bind:isError={isInputError}
-                        required
-                    />
-                    <div class="flex gap-2">
-                        <Button type="submit">
-                            {t.mfa.register}
-                        </Button>
-                        <Button level={3} onclick={() => (showPasskeyInput = false)}>{t.common.cancel}</Button>
-                    </div>
-                </Form>
-            </div>
-        {:else if passkeys.length > 0}
-            <div class="flex flex-wrap items-center gap-2">
-                <Button
-                    level={passkeys.length <= 1 ? 1 : 2}
-                    onclick={() => onRegisterPasskeyClick('passkey')}
-                >
-                    {t.mfa.webauthn.registerNew}
-                </Button>
-                {#if passkeys.length > 0}
-                    <Button
-                        level={2}
-                        onclick={() => {
-                            mfaPurpose = 'Test';
-                            mfaKind = 'webauthn';
-                        }}
-                    >
-                        {t.mfa.testPasskey ?? t.mfa.test}
+            <Form action="" onSubmit={handleRegisterPasskey}>
+                <PasskeyTypeSelect bind:residentKey />
+                <Input
+                    bind:ref={refInput}
+                    bind:value={passkeyName}
+                    autocomplete="off"
+                    label={t.mfa.passkeyName}
+                    placeholder={t.mfa.passkeyName}
+                    maxLength={32}
+                    pattern={PATTERN_USER_NAME}
+                    bind:isError={isInputError}
+                    required
+                />
+                <div class="flex gap-2">
+                    <Button type="submit">
+                        {t.mfa.register}
                     </Button>
-                    {#if testSuccess}
-                        <IconCheck width="1.4rem" />
-                    {/if}
-                {/if}
-            </div>
+                    <Button level={3} onclick={() => (showPasskeyInput = false)}>{t.common.cancel}</Button>
+                </div>
+            </Form>
         {/if}
-    {/if}
 
-    {#if passkeys.length === 0 && !showPasskeyInput}
-        <EmptyState icon={KeyRound} text={t.mfa.webauthn.empty}>
-            <Button level={1} onclick={() => onRegisterPasskeyClick('passkey')}>{t.mfa.webauthn.registerNew}</Button>
-        </EmptyState>
-    {/if}
+        {#if passkeys.length === 1}
+            <ErrorAlert>
+                <p class="font-semibold">{t.mfa.webauthn.onlyOneTitle}</p>
+                <p class="mt-1">{t.mfa.webauthn.onlyOneText}</p>
+            </ErrorAlert>
+        {/if}
 
-    {#if passkeys.length === 1}
-        <ErrorAlert>
-            <p class="font-semibold">{t.mfa.webauthn.onlyOneTitle}</p>
-            <p class="mt-1">{t.mfa.webauthn.onlyOneText}</p>
-        </ErrorAlert>
-    {/if}
-
-    {#if passkeys.length > 0}
-        <h4 class="font-semibold">{t.mfa.registeredKeys}</h4>
-    {/if}
-    <div class="grid gap-2">
         {#each passkeys as passkey (passkey.name)}
             <UserPasskey {passkey} {showDelete} onDelete={handleDeletePasskey} />
         {/each}
-    </div>
-    {#if isOtpEnabled}
-        <div class="grid gap-3 border-t pt-5">
-            <h3 class="text-lg font-semibold">{t.mfa.otp.title}</h3>
+    </MfaMethod>
 
-            {#if !hasOtp && !(mfaModToken && showOtpInput)}
-                <EmptyState icon={Smartphone} text={t.mfa.otp.empty}>
-                    <Button level={1} onclick={handleCreateOtp}>{t.mfa.otp.registerNew}</Button>
-                </EmptyState>
-            {/if}
+    {#if isOtpEnabled}
+        <MfaMethod
+            title={t.mfa.otp.title}
+            loading={loadingOtps}
+            error={otpError}
+            empty={!hasOtp && !(mfaModToken && showOtpInput) ? t.mfa.otp.empty : undefined}
+        >
+            {#snippet actions()}
+                {#if !hasOtp && !(mfaModToken && showOtpInput)}
+                    <Button level={2} onclick={handleCreateOtp}>{t.mfa.otp.registerNew}</Button>
+                {/if}
+            {/snippet}
 
             {#if mfaPurpose && mfaKind == 'otp'}
                 <OtpRequest
@@ -636,13 +642,11 @@
             {#if hasOtp}
                 <h4 class="font-semibold">{t.mfa.registeredOtps}</h4>
             {/if}
-            <div class="grid gap-2">
-                {#each otps as otp (otp.id)}
-                    <!-- Todo: inactive otp could be shown when having other kind of otp? -->
-                    <UserOtp {otp} showInactive={false} onDelete={handleDeleteOtp} />
-                {/each}
-            </div>
-        </div>
+            {#each otps as otp (otp.id)}
+                <!-- Todo: inactive otp could be shown when having other kind of otp? -->
+                <UserOtp {otp} showInactive={false} onDelete={handleDeleteOtp} />
+            {/each}
+        </MfaMethod>
     {/if}
 
     {#if msg}

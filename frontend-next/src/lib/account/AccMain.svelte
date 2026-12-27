@@ -194,16 +194,14 @@
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-2 p-1 sm:gap-3 sm:p-2">
     <header class="flex flex-wrap items-center gap-2">
         {#if redirectUriValidated}
-            <Button onclick={() => (window.location.href = redirectUriValidated)} invisible ariaLabel="Back">
+            <Button onclick={() => (window.location.href = redirectUriValidated)} invisible ariaLabel={t.account.account}>
                 <span class="flex items-center gap-1">
                     <IconArrowLeft width="1.25rem" />
                     <IconHome width="1.25rem" />
                 </span>
             </Button>
         {/if}
-        <h1 class="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight">
-            {`${user.given_name || ''} ${user.family_name || ''}`}
-        </h1>
+        <h1 class="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight">{t.account.account}</h1>
 
         <div class="flex flex-wrap items-center gap-0.5">
             <DateFormatSelect />
@@ -228,20 +226,22 @@
 
     <MissingFields {user} />
 
-    <div class="grid gap-3 {viewModeWideCompact ? '' : 'lg:grid-cols-[minmax(20rem,26rem)_1fr]'}">
+    <!-- `minmax(0, 1fr)`: a grid column never shrinks below its content, so the wide tab row would stretch the page past a phone's width -->
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-3 {viewModeWideCompact ? '' : 'lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]'}">
         {#if !viewModeWideCompact}
             <Card.Root class="gap-2 self-start py-3">
-                <Card.Content>
+                <Card.Content class="px-3 sm:px-6">
                     <AccInfo bind:user {pamUser} {webIdData} {providers} {authProvider} />
                 </Card.Content>
             </Card.Root>
         {/if}
 
         <Card.Root class="min-w-0 gap-2 py-3">
-            <Card.Content class="grid gap-3">
-                <Tabs tabs={viewModeWideCompact ? tabsCompact : tabsWide} bind:selected center />
-                <!-- the tab's content scrolls on its own, the page with the header and tabs stays; on a phone the page scrolls -->
-                <div class="min-w-0 {viewModePhone ? '' : 'overflow-y-auto pr-1'}" {@attach viewModePhone ? undefined : fitWindow('max-height', 56)}>
+            <Card.Content class="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 sm:px-6">
+                <Tabs tabs={viewModeWideCompact ? tabsCompact : tabsWide} bind:selected center wrap />
+                <!-- the tab's content scrolls on its own and the card never grows past the screen: the header and the tabs
+                     stay put at every width, a phone included (below ~360px of height the page scrolls instead) -->
+                <div class="scroll-quiet min-w-0 overflow-y-auto px-1" {@attach fitWindow('max-height', 56)}>
                     {@render content(!!viewModePhone)}
                 </div>
             </Card.Content>

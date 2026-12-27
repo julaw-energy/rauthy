@@ -33,6 +33,7 @@
 
 <DeleteAction
     title={ta.providers.delete.areYouSure}
+    name={provider.name}
     confirmDisabled={linkedUsers.length > 0 && !forceDelete}
     run={async () => {
         let res = await fetchDelete(`/auth/v1/providers/${provider.id}`);

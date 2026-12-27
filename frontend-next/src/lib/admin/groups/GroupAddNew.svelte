@@ -70,6 +70,7 @@
         />
         <InputArea
             label={ta.common.jsonMeta}
+            formatBadge={t.account.stringOrJson}
             placeholder={ta.common.jsonMeta}
             bind:value={jsonMeta}
             rows={12}

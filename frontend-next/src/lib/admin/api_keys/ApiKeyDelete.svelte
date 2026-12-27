@@ -17,6 +17,7 @@
 
 <DeleteAction
     title={ta.api_key.delete1}
+    name={key.name}
     disabledReason={undefined}
     run={async () => {
         let res = await fetchDelete(`/auth/v1/api_keys/${key.name}`);

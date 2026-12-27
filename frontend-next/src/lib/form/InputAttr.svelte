@@ -9,6 +9,7 @@
     import Switch from '$lib5/Switch.svelte';
     import ContactVerify from '$lib5/form/ContactVerify.svelte';
     import { validateAttr, attrToText, type AttrDef } from '$lib5/attrTypes';
+    import { useI18n } from '$state/i18n.svelte';
 
     // One custom user attribute. The widget follows `def.typ`; `value` is always the text form
     // (see `attrFromText` for the way back). Untyped attributes keep the plain JSON text input.
@@ -33,6 +34,7 @@
         refresh?: number;
     } = $props();
 
+    let t = useI18n();
     let touched = $state(false);
     let msg = $derived(touched ? validateAttr(def, value) : null);
     let lbl = $derived(label ?? def.name);
@@ -63,6 +65,7 @@
             bind:value={() => value, v => (value = v === null || v === undefined ? '' : String(v))}
             autocomplete="off"
             label={lbl}
+            formatBadge={def.typ ? undefined : t.account.stringOrJson}
             {placeholder}
             typ={def.typ === 'email' || def.typ === 'verified_email'
                 ? 'email'

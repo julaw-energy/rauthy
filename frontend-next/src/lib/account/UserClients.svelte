@@ -40,8 +40,9 @@
     let loaded = $state(false);
     let err = $state('');
     let revoking = $state(false);
-    // `client_id` + resource of the consent that waits for the second click
-    let confirming = $state('');
+    // the consent the revoke dialog is open for
+    let target = $state<UserConsentResponse>();
+    let showRevoke = $state(false);
     let showRevokeAll = $state(false);
 
     $effect(() => {
@@ -77,12 +78,14 @@
         consents.filter(c => !clients.some(cl => cl.client_id === c.client_id)),
     );
 
+    // a revoke removes the refresh tokens of the app and all sessions: the dialog asks first
+    function confirmRevoke(c: UserConsentResponse) {
+        err = '';
+        target = c;
+        showRevoke = true;
+    }
+
     async function revoke(c: UserConsentResponse) {
-        if (confirming !== consentKey(c)) {
-            // a revoke removes the refresh tokens of the app: ask once more
-            confirming = consentKey(c);
-            return;
-        }
         revoking = true;
         err = '';
         let params = new URLSearchParams({ client_id: c.client_id });
@@ -99,7 +102,7 @@
             redirectToLogin(loginState);
             return;
         } else {
-            confirming = '';
+            showRevoke = false;
             await loadConsents(userId);
         }
         revoking = false;
@@ -129,6 +132,10 @@
     }
 </script>
 
+{#snippet timestamp(ts: number)}
+    <time datetime={new Date(ts * 1000).toISOString()} title={`${new Date(ts * 1000).toISOString()} (UTC)`}>{fmt(ts)}</time>
+{/snippet}
+
 {#snippet consentBlock(list: UserConsentResponse[])}
     {#each list as c (consentKey(c))}
         <div class="bg-muted/40 grid gap-1.5 rounded-lg border px-3 py-2 text-sm">
@@ -140,33 +147,22 @@
                 <span>{t.account.privacy.scopes}</span>
                 <span class="text-foreground font-mono break-all">{c.scopes.join(' ')}</span>
                 <span>{t.account.privacy.granted}</span>
-                <span class="text-foreground">{fmt(c.created)}</span>
-                {#if c.updated !== c.created}
-                    <span>{t.account.privacy.updated}</span>
-                    <span class="text-foreground">{fmt(c.updated)}</span>
-                {/if}
+                <span class="text-foreground">{@render timestamp(c.created)}</span>
+                <span>{t.account.privacy.updated}</span>
+                <span class="text-foreground">{@render timestamp(c.updated)}</span>
                 {#if c.user_agent}
                     <span>{t.account.privacy.userAgent}</span>
                     <span class="text-foreground break-all">{c.user_agent}</span>
                 {/if}
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <Button level={-2} isLoading={revoking} onclick={() => revoke(c)}>
-                    {confirming === consentKey(c) ? '✓ ' : ''}{t.account.privacy.revoke}
-                </Button>
-                {#if confirming === consentKey(c)}
-                    <Button level={3} onclick={() => (confirming = '')}>{t.common.cancel}</Button>
-                {/if}
+                <Button level={-2} onclick={() => confirmRevoke(c)}>{t.account.privacy.revoke}</Button>
             </div>
-            {#if confirming === consentKey(c)}
-                <p class="text-muted-foreground text-xs">{t.account.privacy.revokeDesc}</p>
-                <p class="text-destructive text-xs">{sessionsWarning}</p>
-            {/if}
         </div>
     {/each}
 {/snippet}
 
-<div class="grid max-w-3xl gap-3">
+<div class="mx-auto grid w-full max-w-3xl gap-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-muted-foreground text-sm">{t.account.connectedAppsDesc}</p>
         {#if consents.length > 0}
@@ -213,6 +209,22 @@
 
     <ErrorAlert {err} />
 </div>
+
+<Modal bind:showModal={showRevoke} ariaLabel={t.account.privacy.revoke} strict>
+    {#if target}
+        <h3 class="text-lg font-semibold">{t.account.privacy.revoke}</h3>
+        <p class="text-sm font-semibold break-all">{target.client_name || target.client_id}</p>
+        <p class="text-muted-foreground text-sm">{t.account.privacy.revokeDesc}</p>
+        <p class="text-destructive text-sm font-semibold">{sessionsWarning}</p>
+        <ErrorAlert {err} />
+        <div class="flex flex-wrap justify-end gap-2">
+            <Button level={3} isDisabled={revoking} onclick={() => (showRevoke = false)}>{t.common.cancel}</Button>
+            <Button level={-1} isLoading={revoking} onclick={() => target && revoke(target)}>
+                {t.account.privacy.revoke}
+            </Button>
+        </div>
+    {/if}
+</Modal>
 
 <Modal bind:showModal={showRevokeAll} ariaLabel={t.account.privacy.revokeAll}>
     <h3 class="text-lg font-semibold">{t.account.privacy.revokeAll}?</h3>

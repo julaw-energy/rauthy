@@ -23,6 +23,23 @@ device flow.
   `/auth/v1/*` pages); rebuild the wasm modules (`just build-wasm` steps) after a `spow` change, or the proof of work
   fails with an empty `pow`.
 
+## Candidate: UI parity with upstream v0.38.5, in progress (2026-12-27)
+
+Account page done (layout, phone widths, MFA boxes, privacy dialog, delete-account, attributes in two columns).
+Not seen yet: the Privacy revoke dialog (needs a consent of a client without an MFA requirement) and the unlink
+provider dialog (needs a real external login). Next: the admin Users page, then the other admin pages
+(plan: providers sections, clients tabs or long page, entity headers, list headings, config pages, public pages).
+Rules for every change: `.claude/skills/frontend-responsive/SKILL.md` (local, not tracked).
+
+Small follow-ups found on the way:
+- Replace the JS helper `fitWindow` (inline pixel max-heights) with a CSS layout (`h-dvh`, flex, `min-h-0`) in
+  `ListDetails`, the data tables and the account page together. Only worth it if the box jumps on load or the
+  mobile address bar misbehaves.
+- After a delete in a list, the details sheet closes but `?pid=` / `?uid=` stays in the address bar.
+- The unlink-provider dialog and a few tooltips ("View picture") are hard-coded English: needs i18n keys in all languages.
+- Tabs with a single entry (Scopes, Attributes "Config"): drop the tab bar, show an entity header instead.
+- Masonry for read-only card lists (not for forms: field order matters there).
+
 ## Candidate: version check for our own releases
 
 Not decided. Today the "new version" notice (`src/data/src/entity/app_version.rs`, scheduler in

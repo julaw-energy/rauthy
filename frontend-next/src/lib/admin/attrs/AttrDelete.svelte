@@ -17,6 +17,7 @@
 
 <DeleteAction
     title={ta.attrs.delete1}
+    name={attr.name}
     disabledReason={undefined}
     run={async () => {
         let res = await fetchDelete(`/auth/v1/users/attr/${attr.name}`);

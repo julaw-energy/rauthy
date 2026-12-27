@@ -92,6 +92,7 @@
         {:else}
             <InputArea
                 label={ta.common.jsonMeta}
+                formatBadge={t.account.stringOrJson}
                 placeholder={ta.common.jsonMeta}
                 rows={12}
                 fontMono

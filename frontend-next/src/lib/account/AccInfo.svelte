@@ -151,13 +151,19 @@
 {/snippet}
 
 <div class="grid gap-2">
-    <div class="flex justify-center py-1">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-1">
         <UserPicture
             {fallbackCharacters}
             userId={user.id}
             bind:pictureId={user.picture_id}
-            size="large"
+            size="header"
         />
+        <div class="min-w-0 flex-1 basis-44">
+            <h2 class="text-xl leading-tight font-bold break-words">
+                {`${user.given_name || ''} ${user.family_name || ''}`.trim()}
+            </h2>
+            <p class="text-muted-foreground text-sm break-all">{user.email}</p>
+        </div>
     </div>
 
     <dl class="grid">
@@ -292,11 +298,13 @@
         {/if}
 
         {#if webIdData}
+            {@const uri = buildWebIdUri(user.id)}
+            {@const cut = uri.indexOf('/auth/') + 6}
             <div class="grid grid-cols-[minmax(7rem,35%)_1fr] items-start gap-x-3 py-1">
                 <dt class="text-muted-foreground text-sm">WebID:</dt>
-                <dd class="min-w-0 text-sm break-all">
-                    <a class="text-primary hover:underline" href={buildWebIdUri(user.id)} target="_blank">
-                        {buildWebIdUri(user.id)}
+                <dd class="min-w-0 text-sm break-words">
+                    <a class="text-primary hover:underline" href={uri} target="_blank">
+                        {#if cut > 5}{uri.slice(0, cut)}<wbr />{uri.slice(cut)}{:else}{uri}{/if}
                     </a>
                 </dd>
             </div>

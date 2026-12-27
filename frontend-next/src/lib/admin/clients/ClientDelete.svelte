@@ -17,6 +17,7 @@
 
 <DeleteAction
     title={ta.clients.delete1}
+    name={client.name || client.id}
     disabledReason={undefined}
     run={async () => {
         let res = await fetchDelete(`/auth/v1/clients/${client.id}`);

@@ -116,7 +116,7 @@
     }
 </script>
 
-<div class="grid max-w-3xl gap-4">
+<div class="mx-auto grid w-full max-w-3xl gap-4">
     <div class="grid gap-4 sm:grid-cols-2">
         <LabeledValue label={t.account.pam.username}>
             {pamUser.name}

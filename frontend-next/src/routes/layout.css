@@ -265,6 +265,53 @@
 	}
 }
 
+/*
+ * The scrollbar of a tab's content (`scroll-quiet`, and the admin `ld-body`): 4px, invisible until the box is hovered or has
+ * the focus, and gone on touch screens (they scroll by swiping and show their own overlay while doing so).
+ */
+.scroll-quiet {
+	/* the gutter of the scrollbar on both sides: a tab that scrolls and one that does not keep the same spacing */
+	scrollbar-gutter: stable both-edges;
+}
+.scroll-quiet::-webkit-scrollbar,
+[data-ld-scroll] .ld-body::-webkit-scrollbar {
+	width: 4px;
+	height: 4px;
+}
+.scroll-quiet::-webkit-scrollbar-thumb,
+[data-ld-scroll] .ld-body::-webkit-scrollbar-thumb {
+	background: transparent;
+}
+.scroll-quiet:hover::-webkit-scrollbar-thumb,
+.scroll-quiet:focus-within::-webkit-scrollbar-thumb,
+[data-ld-scroll] .ld-body:hover::-webkit-scrollbar-thumb,
+[data-ld-scroll] .ld-body:focus-within::-webkit-scrollbar-thumb {
+	background: rgb(148 163 184);
+}
+@media (hover: none) and (pointer: coarse) {
+	.scroll-quiet,
+	[data-ld-scroll] .ld-body {
+		scrollbar-width: none;
+	}
+	.scroll-quiet::-webkit-scrollbar,
+	[data-ld-scroll] .ld-body::-webkit-scrollbar {
+		display: none;
+	}
+}
+@supports not selector(::-webkit-scrollbar) {
+	.scroll-quiet,
+	[data-ld-scroll] .ld-body {
+		scrollbar-width: thin;
+		scrollbar-color: transparent transparent;
+	}
+	.scroll-quiet:hover,
+	.scroll-quiet:focus-within,
+	[data-ld-scroll] .ld-body:hover,
+	[data-ld-scroll] .ld-body:focus-within {
+		scrollbar-color: rgb(148 163 184) transparent;
+	}
+}
+
 /* the scrollbar of a tab bar: very thin, and only visible while the bar is hovered or focused by keyboard */
 .tabs-scroll::-webkit-scrollbar {
 	height: 3px;

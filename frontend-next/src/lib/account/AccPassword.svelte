@@ -30,7 +30,8 @@
 
     let t = useI18n();
 
-    let inputWidth = $derived(viewModePhone ? 'calc(100vw - 1.5rem)' : '300px');
+    // never wider than its box, never a fixed size: a phone narrower than the old 300px cut it off
+    let inputWidth = $derived('min(100%, 22rem)');
 
     let accType = $state(user.account_type);
     let passkeys: PasskeyResponse[] = $state([]);

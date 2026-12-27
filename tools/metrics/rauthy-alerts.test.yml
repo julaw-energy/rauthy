@@ -1,0 +1,218 @@
+# Run: docker run --rm -v "$PWD":/r --entrypoint promtool prom/prometheus test rules /r/rauthy-alerts.test.yml
+rule_files:
+- rauthy-alerts.yml
+evaluation_interval: 1m
+tests:
+- name: api key attacks fire
+  interval: 1m
+  input_series:
+  - series: rauthy_auth_failures_total{kind="api_key_bad_secret"}
+    values: 0+1x10
+  - series: rauthy_auth_failures_total{kind="api_key_unknown"}
+    values: 0+3x10
+  - series: rauthy_auth_failures_total{kind="api_key_expired"}
+    values: 0 0 1 1 1 1 1 1 1 1 1
+  - series: rauthy_auth_failures_total{kind="client_secret_invalid"}
+    values: 0+2x10
+  - series: rauthy_auth_failures_total{kind="pam_host_secret_invalid"}
+    values: 0+1x10
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: RauthyApiKeyBruteForce
+    exp_alerts:
+    - exp_labels:
+        kind: api_key_bad_secret
+        severity: critical
+      exp_annotations:
+        summary: Wrong secret for an existing API key (10 in 10m)
+  - eval_time: 10m
+    alertname: RauthyApiKeyNameScan
+    exp_alerts:
+    - exp_labels:
+        kind: api_key_unknown
+        severity: warning
+      exp_annotations:
+        summary: Someone is guessing API key names
+  - eval_time: 10m
+    alertname: RauthyApiKeyExpiredInUse
+    exp_alerts:
+    - exp_labels:
+        kind: api_key_expired
+        severity: info
+      exp_annotations:
+        summary: An expired API key is still used by an integration
+  - eval_time: 10m
+    alertname: RauthyClientSecretGuessing
+    exp_alerts:
+    - exp_labels:
+        kind: client_secret_invalid
+        severity: warning
+      exp_annotations:
+        summary: Many wrong client secrets at the token endpoints
+- name: quiet traffic does not fire
+  interval: 1m
+  input_series:
+  - series: rauthy_auth_failures_total{kind="api_key_bad_secret"}
+    values: 0+0x10 3 3 3
+  - series: rauthy_auth_failures_total{kind="api_key_unknown"}
+    values: 0+1x10
+  - series: rauthy_login_attempts_total{result="failure"}
+    values: 0+1x20
+  alert_rule_test:
+  - eval_time: 13m
+    alertname: RauthyApiKeyBruteForce
+    exp_alerts: []
+  - eval_time: 10m
+    alertname: RauthyApiKeyNameScan
+    exp_alerts: []
+  - eval_time: 20m
+    alertname: RauthyLoginFailureSpike
+    exp_alerts: []
+- name: login failure spike needs 5 minutes of sustained rate
+  interval: 1m
+  input_series:
+  - series: rauthy_login_attempts_total{result="failure"}
+    values: 0+60x20
+  alert_rule_test:
+  - eval_time: 3m
+    alertname: RauthyLoginFailureSpike
+    exp_alerts: []
+  - eval_time: 12m
+    alertname: RauthyLoginFailureSpike
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: 'Failed logins: 1.00/s'
+- name: event based alerts
+  interval: 1m
+  input_series:
+  - series: rauthy_events_total{type="CredentialStuffing",level="Critical"}
+    values: 0 0 1 1 1 1
+  - series: rauthy_events_total{type="IpBlacklisted",level="Warning"}
+    values: 0+2x10
+  - series: rauthy_events_total{type="SuspiciousApiScan",level="Warning"}
+    values: 0+1x10
+  - series: rauthy_events_total{type="RauthyUnhealthy",level="Critical"}
+    values: 0 1 1 1
+  - series: rauthy_events_total{type="EmailSendError",level="Critical"}
+    values: 0 1 1 1
+  - series: rauthy_events_total{type="ScimTaskFailed",level="Warning"}
+    values: 0 1 1 1
+  - series: rauthy_ldap_binds_total{result="failure"}
+    values: 0+2x10
+  - series: rauthy_auth_failures_total{kind="session_invalid"}
+    values: 0+10x10
+  - series: rauthy_auth_failures_total{kind="kv_secret_invalid"}
+    values: 0+1x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RauthyCredentialStuffing
+    exp_alerts:
+    - exp_labels:
+        level: Critical
+        severity: critical
+        type: CredentialStuffing
+      exp_annotations:
+        summary: Rauthy reports possible credential stuffing
+  - eval_time: 10m
+    alertname: RauthyManyIpsBlacklisted
+    exp_alerts:
+    - exp_labels:
+        level: Warning
+        severity: warning
+        type: IpBlacklisted
+      exp_annotations:
+        summary: More than 5 IPs were blacklisted in 15 minutes (distributed attack?)
+  - eval_time: 10m
+    alertname: RauthySuspiciousScan
+    exp_alerts:
+    - exp_labels:
+        level: Warning
+        severity: info
+        type: SuspiciousApiScan
+      exp_annotations:
+        summary: Scanners probe for paths Rauthy does not have
+  - eval_time: 3m
+    alertname: RauthyUnhealthy
+    exp_alerts:
+    - exp_labels:
+        level: Critical
+        severity: critical
+        type: RauthyUnhealthy
+      exp_annotations: {}
+  - eval_time: 3m
+    alertname: RauthyMailFailing
+    exp_alerts:
+    - exp_labels:
+        level: Critical
+        severity: warning
+        type: EmailSendError
+      exp_annotations:
+        summary: Rauthy could not send e-mail (password resets, verification)
+  - eval_time: 3m
+    alertname: RauthyBackchannelOrScimFailing
+    exp_alerts:
+    - exp_labels:
+        level: Warning
+        severity: warning
+        type: ScimTaskFailed
+      exp_annotations: {}
+  - eval_time: 10m
+    alertname: RauthyLdapBindFailures
+    exp_alerts:
+    - exp_labels:
+        result: failure
+        severity: warning
+      exp_annotations:
+        summary: Failed LDAP binds
+  - eval_time: 10m
+    alertname: RauthySessionAnomalies
+    exp_alerts:
+    - exp_labels:
+        kind: session_invalid
+        severity: info
+      exp_annotations:
+        summary: Many invalid session cookies
+  - eval_time: 10m
+    alertname: RauthyHostSecretGuessing
+    exp_alerts:
+    - exp_labels:
+        kind: kv_secret_invalid
+        severity: warning
+      exp_annotations:
+        summary: Wrong PAM host or KV secrets
+- name: down and server errors
+  interval: 1m
+  input_series:
+  - series: up{job="rauthy"}
+    values: 1 1 0 0 0 0 0 0
+  - series: rauthy_http_requests_total{status="500"}
+    values: 0+30x10
+  - series: rauthy_auth_failures_total{kind="ip_blacklisted"}
+    values: 0+600x15
+  alert_rule_test:
+  - eval_time: 3m
+    alertname: RauthyDown
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: RauthyDown
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: rauthy
+      exp_annotations: {}
+  - eval_time: 9m
+    alertname: RauthyServerErrors
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+      exp_annotations:
+        summary: 'HTTP 5xx: 0.50/s'
+  - eval_time: 14m
+    alertname: RauthyBlockedRequestsSurge
+    exp_alerts:
+    - exp_labels:
+        severity: info
+      exp_annotations:
+        summary: 'Blocked requests: 10.0/s'

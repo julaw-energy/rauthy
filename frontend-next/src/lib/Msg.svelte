@@ -15,7 +15,7 @@
 </script>
 
 {#if success}
-    <span class="text-primary inline-flex items-center gap-1 text-sm" role="status">
+    <span class="inline-flex items-center gap-1 text-sm text-emerald-600 dark:text-emerald-400" role="status">
         <Check class="size-5" />
         {text}
     </span>

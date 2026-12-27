@@ -36,7 +36,7 @@
 <svelte:head>
     <script src={themeInit}></script>
 </svelte:head>
-<Toaster />
+<Toaster richColors closeButton />
 <TitleTooltips />
 
 <noscript>

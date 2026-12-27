@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import InputGender from '$lib5/form/InputGender.svelte';
     import { tzAfterCountryChange, resolveCountry, countryFromBrowser, browserTimezone } from '$lib5/countries';
     import type { CountryCode } from 'libphonenumber-js/min';
@@ -77,6 +78,8 @@
         canSelfDelete = res.status === 202;
     }
 
+    const edits = editGuard(() => user, { dom: true });
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         if (!config) {
             return;
@@ -116,6 +119,7 @@
 
         let res = await fetchPut<UserResponse>(`/auth/v1/users/${user.id}/self`, payload);
         if (res.body) {
+            edits.reset();
             success = true;
             if (!res.body.user_values?.birthdate) {
                 res.body.user_values.birthdate = '';
@@ -184,7 +188,7 @@
     }
 </script>
 
-<div class="grid max-w-3xl gap-6">
+<div class="grid max-w-3xl gap-6" {@attach edits.watch}>
     {#if config}
         <Form action={`/auth/v1/users/${user.id}/self`} {onSubmit}>
             <div class="grid gap-4 md:grid-cols-2">
@@ -327,9 +331,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <Button type="submit">
-                    {t.common.save}
-                </Button>
+                {#if edits.dirty}
+                    <Button type="submit">
+                        {t.common.save}
+                    </Button>
+                {/if}
                 {#if canSelfDelete}
                     <Button level={-3} onclick={() => (showDeleteConfirm = !showDeleteConfirm)}>
                         {t.account.deleteAccount.deleteAccount}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import { Tags } from '@lucide/svelte';
     import EmptyState from '$lib/EmptyState.svelte';
     import Msg from '$lib5/Msg.svelte';
@@ -58,6 +59,8 @@
         loaded = true;
     }
 
+    const edits = editGuard(() => attrs, { dom: true });
+
     async function onSubmit() {
         err = '';
 
@@ -87,6 +90,7 @@
         if (res.error) {
             err = res.error.message;
         } else {
+            edits.reset();
             success = true;
             saved++;
             setTimeout(() => {
@@ -98,16 +102,18 @@
     }
 </script>
 
-<div class="grid max-w-xl gap-4">
+<div class="grid max-w-xl gap-4" {@attach edits.watch}>
     {#each attrs as a (a.name)}
         <InputAttr def={a} bind:value={a.value} onEnter={onSubmit} userId={user.id} refresh={saved} />
     {/each}
 
     {#if attrs.length > 0}
         <div class="flex items-center gap-3">
-            <Button onclick={onSubmit}>
-                {t.common.save}
-            </Button>
+            {#if edits.dirty}
+                <Button onclick={onSubmit}>
+                    {t.common.save}
+                </Button>
+            {/if}
             <Msg {success} {err} />
         </div>
     {:else if err}

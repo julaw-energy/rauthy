@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { trackUnsaved } from '$lib/unsaved.svelte';
     import { brand } from '$lib5/appName.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
@@ -51,6 +52,7 @@
     const dirty = $derived(
         !!detail && Object.keys(values).some(k => (values[k] ?? '') !== (detail!.values[k] ?? '')),
     );
+    trackUnsaved(() => dirty);
     const differsFromBuiltin = $derived(
         !!detail && Object.keys(values).some(k => (values[k] ?? '') !== (detail!.defaults[k] ?? '')),
     );
@@ -272,9 +274,11 @@
             {/if}
 
             <div class="flex flex-wrap items-center gap-2">
-                <Button onclick={save} isLoading={busy === 'save'} isDisabled={busy !== '' || !dirty}>
-                    Save
-                </Button>
+                {#if dirty}
+                    <Button onclick={save} isLoading={busy === 'save'} isDisabled={busy !== ''}>
+                        Save
+                    </Button>
+                {/if}
                 <Button level={2} onclick={doPreview} isLoading={busy === 'preview'} isDisabled={busy !== ''}>
                     Preview
                 </Button>

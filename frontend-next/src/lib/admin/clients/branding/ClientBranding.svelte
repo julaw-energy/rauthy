@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import type { ClientResponse } from '$api/types/clients.ts';
     import { fetchDelete, fetchPost, fetchPut } from '$api/fetch';
@@ -51,6 +52,8 @@
         }
     }
 
+    const edits = editGuard(() => theme, { dom: true });
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         if (!theme) {
             console.error('theme is undefined');
@@ -65,6 +68,7 @@
         if (res.error) {
             err = res.error.message;
         } else {
+            edits.reset();
             success = true;
             setTimeout(() => {
                 success = false;
@@ -81,6 +85,7 @@
             await fetchDelete(`/auth/v1/clients/${client.id}/favicon`);
 
             await fetchTheme();
+            edits.reset();
             logoKey = genKey();
             faviconLoaded = false;
             faviconKey = genKey();
@@ -120,6 +125,7 @@
     }
 </script>
 
+<div class="contents" {@attach edits.watch}>
 <Form action={url} {onSubmit}>
     {#if theme}
         <div class="grid gap-6 xl:grid-cols-[1fr_22rem]">
@@ -190,9 +196,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <Button type="submit">
-                        {t.common.save}
-                    </Button>
+                    {#if edits.dirty}
+                        <Button type="submit">
+                            {t.common.save}
+                        </Button>
+                    {/if}
                     <Button level={-2} onclick={reset}>
                         {ta.common.reset}
                     </Button>
@@ -202,3 +210,4 @@
         </div>
     {/if}
 </Form>
+</div>

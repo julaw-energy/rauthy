@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte'
     ;import * as Table from '$lib/components/ui/table';
     import type {
@@ -119,6 +120,8 @@
         groupsUser = user;
     }
 
+    const edits = editGuard(() => [user.shell, user.home_dir, groupsGeneric, groupsHost, groupsLocal, groupsUser]);
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         let links: PamGroupUserLink[] = [];
 
@@ -166,6 +169,7 @@
         };
         let res = await fetchPut(url, payload);
         if (res.status === 200) {
+            edits.reset();
             success = true;
             setTimeout(() => {
                 success = false;
@@ -229,7 +233,7 @@
     {/if}
 {/snippet}
 
-<div class="max-w-2xl">
+<div class="max-w-2xl" {@attach edits.watch}>
     <Form action={url} {onSubmit}>
         <div class="grid gap-4 sm:grid-cols-2">
             <LabeledValue label="UID">
@@ -283,9 +287,11 @@
             </div>
         {:else}
             <div class="flex flex-wrap items-center gap-2">
-                <Button type="submit">
-                    {t.common.save}
-                </Button>
+                {#if edits.dirty}
+                    <Button type="submit">
+                        {t.common.save}
+                    </Button>
+                {/if}
                 <Button level={-1} onclick={() => (deleteConfirm = true)}>
                     {t.common.delete}
                 </Button>

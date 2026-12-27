@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import { valueRules } from '$lib/valueRules';
     import Msg from '$lib5/Msg.svelte';
     import type {
@@ -76,6 +77,8 @@
         }
     }
 
+    const edits = editGuard(() => [host, groupName]);
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         err = '';
 
@@ -106,6 +109,7 @@
             } else if (res.status === 422) {
                 err = 'Invalid IP Address';
             } else {
+                edits.reset();
                 success = true;
                 setTimeout(() => {
                     success = false;
@@ -117,7 +121,7 @@
     }
 </script>
 
-<div class="grid max-w-2xl gap-4">
+<div class="grid max-w-2xl gap-4" {@attach edits.watch}>
     {#if host}
         <LabeledValue label="Host ID" copyToClip={host.id} mono>
             {host.id}
@@ -160,9 +164,11 @@
             <InputArea label={ta.pam.notes} bind:value={host.notes} />
 
             <div class="flex flex-wrap items-center gap-2">
-                <Button type="submit">
-                    {t.common.save}
-                </Button>
+                {#if edits.dirty}
+                    <Button type="submit">
+                        {t.common.save}
+                    </Button>
+                {/if}
                 <Button level={-3} onclick={() => (showDeleteConfirm = !showDeleteConfirm)}>
                     {t.common.delete}
                 </Button>

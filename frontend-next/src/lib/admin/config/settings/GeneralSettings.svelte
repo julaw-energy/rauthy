@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import { onMount } from 'svelte';
     import { toast } from 'svelte-sonner';
     import { fetchGet, fetchPost, fetchPut } from '$api/fetch';
@@ -25,6 +26,8 @@
         }
     }
 
+    const edits = editGuard(() => [appName]);
+
     async function save() {
         err = '';
         busy = true;
@@ -35,6 +38,7 @@
             err = res.error.message;
             return;
         }
+        edits.reset();
         toast.success('Saved. Open pages pick the new name up on their next load.');
         // remember it for this browser so the next page load is branded at once
         try {
@@ -59,7 +63,7 @@
     }
 </script>
 
-<div class="grid max-w-2xl gap-4">
+<div class="grid max-w-2xl gap-4" {@attach edits.watch}>
     <div class="flex flex-wrap items-center gap-3">
         <h3 class="text-xl font-semibold">General</h3>
         {#if settings}
@@ -81,7 +85,9 @@
     <Input bind:value={appName} label="Name" placeholder="Rauthy" maxLength={48} autocomplete="off" required />
 
     <div class="flex flex-wrap items-center gap-2">
-        <Button onclick={save} isLoading={busy} isDisabled={!appName.trim()}>Save</Button>
+        {#if edits.dirty}
+            <Button onclick={save} isLoading={busy} isDisabled={!appName.trim()}>Save</Button>
+        {/if}
         <Button level={3} onclick={importFromFile} isDisabled={busy}>Import from config file</Button>
     </div>
     <Msg {err} />

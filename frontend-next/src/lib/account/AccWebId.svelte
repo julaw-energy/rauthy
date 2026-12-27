@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import FormSection from '$lib/FormSection.svelte';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -27,6 +28,8 @@
     let expertMode = $state(!!webIdData.custom_triples);
     let webIdLink = buildWebIdUri(webIdData.user_id);
 
+    const edits = editGuard(() => [webIdData, expertMode], { dom: true });
+
     async function onSubmit() {
         err = '';
 
@@ -34,6 +37,7 @@
         if (res.error) {
             err = res.error.message;
         } else {
+            edits.reset();
             success = true;
             setTimeout(() => {
                 success = false;
@@ -42,7 +46,7 @@
     }
 </script>
 
-<div class="grid max-w-2xl gap-4">
+<div class="grid max-w-2xl gap-4" {@attach edits.watch}>
     <FormSection title="WebID">
     <p class="text-muted-foreground text-sm">{t.account.webIdDesc}</p>
 
@@ -71,9 +75,11 @@
     </FormSection>
 
     <div class="flex items-center gap-3">
-        <Button onclick={onSubmit}>
-            {t.common.save}
-        </Button>
+        {#if edits.dirty}
+            <Button onclick={onSubmit}>
+                {t.common.save}
+            </Button>
+        {/if}
         <Msg {success} {err} />
     </div>
 </div>

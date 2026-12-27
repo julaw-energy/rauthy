@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
     import Input from '$lib5/form/Input.svelte';
@@ -70,6 +71,8 @@
         refSubmit?.click();
     }
 
+    const edits = editGuard(() => [name, desc, typ, regex, errorMsg, options, defaultValue, userEditable]);
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         err = '';
 
@@ -116,6 +119,7 @@
         if (res.error) {
             err = res.error.message;
         } else {
+            edits.reset();
             success = true;
             onSave();
             setTimeout(() => {
@@ -125,7 +129,7 @@
     }
 </script>
 
-<div class="max-w-xl">
+<div class="max-w-xl" {@attach edits.watch}>
     <Form action={`/auth/v1/users/attr/${attr.name}`} {onSubmit}>
         <Input
             bind:value={name}
@@ -221,9 +225,11 @@
         {/if}
 
         <div class="flex items-center gap-3">
-            <Button type="submit" level={showMakeEditable ? 2 : 1} bind:ref={refSubmit}>
-                {t.common.save}
-            </Button>
+            {#if edits.dirty}
+                <Button type="submit" level={showMakeEditable ? 2 : 1} bind:ref={refSubmit}>
+                    {t.common.save}
+                </Button>
+            {/if}
             <Msg {success} {err} />
         </div>
     </Form>

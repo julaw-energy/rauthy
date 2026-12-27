@@ -82,10 +82,11 @@
     });
 
     const touch = touchGuard();
-    trackUnsaved(() =>
+    const edited = $derived(
         touch.touched &&
-        attrsCombined.some(a => a.value !== attrToText(a.typ, attrsUser.find(au => au.key === a.name)?.value)),
+            attrsCombined.some(a => a.value !== attrToText(a.typ, attrsUser.find(au => au.key === a.name)?.value)),
     );
+    trackUnsaved(() => edited);
 
     async function fetchAllAttrs() {
         let res = await fetchGet<UserAttrConfigResponse>('/auth/v1/users/attr');
@@ -161,9 +162,11 @@
         {/each}
 
         <div class="flex items-center gap-3">
-            <Button onclick={onSubmit}>
-                {t.common.save}
-            </Button>
+            {#if edited}
+                <Button onclick={onSubmit}>
+                    {t.common.save}
+                </Button>
+            {/if}
             <Msg {success} />
         </div>
     {/if}

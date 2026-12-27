@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import { brand } from '$lib5/appName.svelte';
     import { onMount } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -56,6 +57,8 @@
         }
     }
 
+    const edits = editGuard(() => [url, port, username, password, clearPassword, from, tlsMode]);
+
     async function save() {
         err = '';
         ok = '';
@@ -76,6 +79,7 @@
             err = res.error.message;
             return;
         }
+        edits.reset();
         toast.success('Email settings saved');
         await load();
     }
@@ -104,7 +108,7 @@
     }
 </script>
 
-<div class="grid max-w-2xl gap-4">
+<div class="grid max-w-2xl gap-4" {@attach edits.watch}>
     <div class="flex flex-wrap items-center gap-3">
         <h3 class="text-xl font-semibold">Email (SMTP)</h3>
         {#if settings}
@@ -160,7 +164,9 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-        <Button onclick={save} isLoading={busy}>Save</Button>
+        {#if edits.dirty}
+            <Button onclick={save} isLoading={busy}>Save</Button>
+        {/if}
         <Button level={2} onclick={test} isDisabled={busy || !settings?.smtp_configured}>
             Send test email to me
         </Button>

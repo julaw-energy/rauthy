@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import type { IParam } from '$state/param.svelte';
     import Form from '$lib/form/Form.svelte';
@@ -41,6 +42,8 @@
         };
     });
 
+    const edits = editGuard(() => [namespace]);
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         if (!namespace || !ns) {
             return;
@@ -55,6 +58,7 @@
             console.error(res.error);
         } else {
             onSave(payload.name);
+            edits.reset();
             success = true;
             setTimeout(() => {
                 success = false;
@@ -63,7 +67,7 @@
     }
 </script>
 
-<div class="max-w-xl">
+<div class="max-w-xl" {@attach edits.watch}>
     {#if namespace}
         <Form action={url} {onSubmit}>
             <Input pattern={PATTERN_GROUP} bind:value={namespace.name} label="Name" />
@@ -72,9 +76,11 @@
             </InputCheckbox>
 
             <div class="flex items-center gap-3">
-                <Button type="submit">
-                    {t.common.save}
-                </Button>
+                {#if edits.dirty}
+                    <Button type="submit">
+                        {t.common.save}
+                    </Button>
+                {/if}
                 <Msg {success} />
             </div>
         </Form>

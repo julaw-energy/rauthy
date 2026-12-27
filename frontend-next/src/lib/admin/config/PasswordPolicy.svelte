@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import { onMount } from 'svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -50,6 +51,8 @@
         }
     });
 
+    const edits = editGuard(() => policy, { dom: true });
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         err = '';
 
@@ -85,6 +88,7 @@
         if (res.error) {
             err = res.error.message;
         } else {
+            edits.reset();
             success = true;
             setTimeout(() => {
                 success = false;
@@ -93,7 +97,7 @@
     }
 </script>
 
-<div class="grid max-w-3xl gap-4">
+<div class="grid max-w-3xl gap-4" {@attach edits.watch}>
     <h2 class="text-xl font-semibold">{t.passwordPolicy.passwordPolicy}</h2>
     <p class="text-muted-foreground text-sm">
         {ta.passwordPolicy.configDesc}
@@ -187,9 +191,11 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <Button type="submit">
-                    {t.common.save}
-                </Button>
+                {#if edits.dirty}
+                    <Button type="submit">
+                        {t.common.save}
+                    </Button>
+                {/if}
                 <Msg {success} {err} />
             </div>
         {/if}

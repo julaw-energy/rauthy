@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import { brand } from '$lib5/appName.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
@@ -87,6 +88,7 @@
     let confirming = $state(false);
 
     const isNew = $derived(!channel);
+    const edits = editGuard(() => d);
     const builtin = $derived(channel?.builtin ?? false);
     const isEmail = $derived(channel?.channel === 'email');
 
@@ -170,6 +172,7 @@
             err = res.error.message;
             return;
         }
+        edits.reset();
         toast.success(isNew ? `Channel ${name} created` : `${d.label || name} saved`);
         if (isNew) onCancel?.();
         onChange();
@@ -282,7 +285,7 @@
     </div>
 {/snippet}
 
-<div class="bg-card grid gap-4 rounded-xl border p-4">
+<div class="bg-card grid gap-4 rounded-xl border p-4" {@attach edits.watch}>
     <div class="flex flex-wrap items-center gap-3">
         <h4 class="font-semibold">{channel ? channel.label : 'New channel'}</h4>
         {#if channel}
@@ -453,9 +456,11 @@
     {/if}
 
     <div class="flex flex-wrap items-center gap-2">
-        <Button onclick={() => save()} isLoading={busy === 'save'} isDisabled={busy !== ''}>
-            {isNew ? 'Create' : 'Save'}
-        </Button>
+        {#if isNew || edits.dirty}
+            <Button onclick={() => save()} isLoading={busy === 'save'} isDisabled={busy !== ''}>
+                {isNew ? 'Create' : 'Save'}
+            </Button>
+        {/if}
         {#if channel}
             <Button
                 level={2}

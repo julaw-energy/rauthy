@@ -222,9 +222,11 @@
         </FormSection>
 
         <div class="flex flex-wrap items-center gap-3">
-            <Button type="submit" {isLoading}>
-                {t.common.save}
-            </Button>
+            {#if edits.dirty}
+                <Button type="submit" {isLoading}>
+                    {t.common.save}
+                </Button>
+            {/if}
             <Msg {success} {err} />
         </div>
     </Form>

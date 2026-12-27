@@ -36,19 +36,38 @@ export function discard() {
  * so what loads late is not taken for an edit. Put `{@attach edits.watch}` around the form and call
  * `edits.reset()` after a successful save.
  */
-export function editGuard(snapshot: () => unknown) {
+export function editGuard(snapshot: () => unknown, opts?: { dom?: boolean }) {
     let base: string | undefined = $state();
-    const now = () => JSON.stringify(snapshot());
+    // `dom`: for a form with inputs that are not bound to state (the values are only in the fields)
+    let tick = $state(0);
+    let root: HTMLElement | undefined;
+    const fields = () => {
+        tick;
+        if (!opts?.dom || !root) return [];
+        return Array.from(root.querySelectorAll<HTMLInputElement>('input, textarea, select')).map(el =>
+            el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.type === 'file' ? '' : el.value,
+        );
+    };
+    const now = () => JSON.stringify([snapshot(), fields()]);
     let dirty = $derived(base !== undefined && now() !== base);
     trackUnsaved(() => dirty);
 
     const touch = () => (base ??= untrack(now));
+    const bump = () => tick++;
 
     return {
         watch(node: HTMLElement) {
+            root = node;
             const events = ['pointerdown', 'keydown', 'paste'];
             events.forEach(e => node.addEventListener(e, touch, true));
-            return () => events.forEach(e => node.removeEventListener(e, touch, true));
+            node.addEventListener('input', bump, true);
+            node.addEventListener('change', bump, true);
+            return () => {
+                events.forEach(e => node.removeEventListener(e, touch, true));
+                node.removeEventListener('input', bump, true);
+                node.removeEventListener('change', bump, true);
+                root = undefined;
+            };
         },
         reset: () => (base = undefined),
         get dirty() {

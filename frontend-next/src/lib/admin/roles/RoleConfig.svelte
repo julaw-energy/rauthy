@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
     import Input from '$lib5/form/Input.svelte';
@@ -41,6 +42,8 @@
         }
     });
 
+    const edits = editGuard(() => [name, jsonMeta]);
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         err = '';
 
@@ -58,6 +61,7 @@
         if (res.error) {
             err = res.error.message;
         } else {
+            edits.reset();
             success = true;
             onSave();
             setTimeout(() => {
@@ -67,7 +71,7 @@
     }
 </script>
 
-<div class="max-w-xl">
+<div class="max-w-xl" {@attach edits.watch}>
     <Form action={`/auth/v1/roles/${role.id}`} {onSubmit}>
         <LabeledValue label="ID" mono>
             {role.id}
@@ -95,9 +99,11 @@
             />
 
             <div class="flex items-center gap-3">
-                <Button type="submit">
-                    {t.common.save}
-                </Button>
+                {#if edits.dirty}
+                    <Button type="submit">
+                        {t.common.save}
+                    </Button>
+                {/if}
                 <Msg {success} />
             </div>
         {/if}

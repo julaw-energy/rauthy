@@ -689,9 +689,11 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <Button type="submit">
-                    {t.common.save}
-                </Button>
+                {#if edited}
+                    <Button type="submit">
+                        {t.common.save}
+                    </Button>
+                {/if}
                 <Msg {success} {err} />
             </div>
         </Form>

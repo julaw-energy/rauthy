@@ -124,9 +124,11 @@
     <ApiKeyMatrix {key} bind:finalize={finalizeMatrix} />
 
     <div class="flex items-center gap-3">
-        <Button onclick={onSubmit}>
-            {t.common.save}
-        </Button>
+        {#if edits.dirty}
+            <Button onclick={onSubmit}>
+                {t.common.save}
+            </Button>
+        {/if}
         <Msg {success} {err} />
     </div>
 </div>

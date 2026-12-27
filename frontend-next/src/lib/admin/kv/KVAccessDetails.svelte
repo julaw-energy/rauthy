@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import type { KVAccessRequest, KVAccessResponse } from '$api/types/kv';
     import Form from '$lib/form/Form.svelte';
@@ -61,6 +62,8 @@
         }
     }
 
+    const edits = editGuard(() => [name, key.enabled]);
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         let payload: KVAccessRequest = {
             name,
@@ -71,6 +74,7 @@
             console.error(res.error);
         } else {
             key.name = name;
+            edits.reset();
             success = true;
             setTimeout(() => {
                 success = false;
@@ -79,7 +83,7 @@
     }
 </script>
 
-<div class="grid gap-4">
+<div class="grid gap-4" {@attach edits.watch}>
     <LabeledValue label="ID" mono>
         {key.id}
     </LabeledValue>
@@ -96,7 +100,9 @@
             pattern={PATTERN_GROUP}
         />
         <div class="flex items-center gap-3" transition:slide={{ duration: 150 }}>
-            <Button type="submit">{t.common.save}</Button>
+            {#if edits.dirty}
+                <Button type="submit">{t.common.save}</Button>
+            {/if}
             <Msg {success} />
         </div>
     </Form>

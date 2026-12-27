@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import { isDefaultScope } from '$utils/helpers';
     import Button from '$lib5/button/Button.svelte';
@@ -74,6 +75,8 @@
         }
     });
 
+    const edits = editGuard(() => [name, claimsAtRoot, itemsAccess, itemsId]);
+
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         err = '';
 
@@ -103,6 +106,7 @@
         if (res.error) {
             err = res.error.message;
         } else {
+            edits.reset();
             success = true;
             onSave();
             setTimeout(() => {
@@ -112,7 +116,7 @@
     }
 </script>
 
-<div class="max-w-xl">
+<div class="max-w-xl" {@attach edits.watch}>
     <Form action={`/auth/v1/scopes/${scope.id}`} {onSubmit}>
         <LabeledValue label="ID" mono>
             {scope.id}
@@ -164,9 +168,11 @@
 
         {#if !isDefault}
             <div class="flex items-center gap-3">
-                <Button type="submit">
-                    {t.common.save}
-                </Button>
+                {#if edits.dirty}
+                    <Button type="submit">
+                        {t.common.save}
+                    </Button>
+                {/if}
                 <Msg {success} {err} />
             </div>
         {/if}

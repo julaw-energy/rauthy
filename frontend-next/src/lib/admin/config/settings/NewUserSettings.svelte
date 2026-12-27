@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import { onMount } from 'svelte';
     import { fetchGet, fetchPost, fetchPut } from '$api/fetch';
     import type {
@@ -63,6 +64,9 @@
         return on ? [...new Set([...list, name])] : list.filter(x => x !== name);
     }
 
+    const editsDefaults = editGuard(() => [roles, groups]);
+    const editsReminder = editGuard(() => [afterDays, maxReminders, reminder]);
+
     async function saveDefaults() {
         busyDefaults = true;
         errDefaults = '';
@@ -72,6 +76,7 @@
             groups,
         });
         if (res.body) {
+            editsDefaults.reset();
             applyDefaults(res.body);
             okDefaults = true;
             setTimeout(() => (okDefaults = false), 2500);
@@ -102,6 +107,7 @@
         okReminder = '';
         let res = await fetchPut<ReminderSettingsResponse>('/auth/v1/settings/reminders', p);
         if (res.body) {
+            editsReminder.reset();
             applyReminder(res.body);
             okReminder = 'Saved';
         } else {
@@ -123,7 +129,10 @@
                 busyReminder = false;
                 return;
             }
-            if (saved.body) applyReminder(saved.body);
+            if (saved.body) {
+                editsReminder.reset();
+                applyReminder(saved.body);
+            }
         }
         let res = await fetchPost<SettingsTestResponse>('/auth/v1/settings/reminders/test');
         if (res.body) okReminder = res.body.message;
@@ -132,7 +141,7 @@
     }
 </script>
 
-<div class="grid max-w-3xl gap-4">
+<div class="grid max-w-3xl gap-4" {@attach editsDefaults.watch} {@attach editsReminder.watch}>
     <div>
         <h2 class="text-xl font-semibold tracking-tight">New users</h2>
         <p class="text-muted-foreground text-sm">
@@ -183,7 +192,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <Button onclick={saveDefaults} isLoading={busyDefaults}>Save</Button>
+            {#if editsDefaults.dirty}
+                <Button onclick={saveDefaults} isLoading={busyDefaults}>Save</Button>
+            {/if}
             {#if okDefaults}<span class="text-sm">Saved</span>{/if}
         </div>
         <Msg err={errDefaults} />
@@ -238,7 +249,9 @@
             </p>
 
             <div class="flex flex-wrap items-center gap-2">
-                <Button onclick={saveReminder} isLoading={busyReminder}>Save</Button>
+                {#if editsReminder.dirty}
+                    <Button onclick={saveReminder} isLoading={busyReminder}>Save</Button>
+                {/if}
                 <Button level={2} onclick={testReminder} isDisabled={busyReminder}>
                     Save and send a test to me
                 </Button>

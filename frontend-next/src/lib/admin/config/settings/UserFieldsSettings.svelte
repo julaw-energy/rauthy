@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import { onMount } from 'svelte';
     import { toast } from 'svelte-sonner';
     import { fetchGet, fetchPost, fetchPut } from '$api/fetch';
@@ -52,6 +53,8 @@
         }
     }
 
+    const edits = editGuard(() => [values]);
+
     async function save() {
         if (!values) return;
         err = '';
@@ -62,6 +65,7 @@
             err = res.error.message;
             return;
         }
+        edits.reset();
         toast.success('Saved. Open pages pick it up on their next load.');
         await load();
     }
@@ -80,7 +84,7 @@
     }
 </script>
 
-<div class="grid max-w-2xl gap-4">
+<div class="grid max-w-2xl gap-4" {@attach edits.watch}>
     <div class="flex flex-wrap items-center gap-3">
         <h3 class="text-xl font-semibold">User fields</h3>
         {#if values}
@@ -125,7 +129,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <Button onclick={save} isLoading={busy}>Save</Button>
+            {#if edits.dirty}
+                <Button onclick={save} isLoading={busy}>Save</Button>
+            {/if}
             <Button level={3} onclick={importFromFile} isDisabled={busy}>Import from config file</Button>
         </div>
     {/if}

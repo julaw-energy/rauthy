@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { editGuard } from '$lib/unsaved.svelte';
     import { onMount } from 'svelte';
     import { toast } from 'svelte-sonner';
     import { fetchGet, fetchPost, fetchPut } from '$api/fetch';
@@ -87,6 +88,8 @@
         return Math.round(Number(amounts[key]) * units[unitIdx[key]].secs);
     }
 
+    const edits = editGuard(() => [amounts, unitIdx, renewMfa]);
+
     async function save() {
         err = '';
         const payload = { session_renew_mfa: renewMfa } as LifetimesSettings;
@@ -105,6 +108,7 @@
             err = res.error.message;
             return;
         }
+        edits.reset();
         toast.success('Saved. It applies to new sessions, tokens and links.');
         await load();
     }
@@ -123,7 +127,7 @@
     }
 </script>
 
-<div class="grid max-w-2xl gap-4">
+<div class="grid max-w-2xl gap-4" {@attach edits.watch}>
     <div class="flex flex-wrap items-center gap-3">
         <h3 class="text-xl font-semibold">Sessions &amp; tokens</h3>
         {#if loaded}
@@ -182,7 +186,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <Button onclick={save} isLoading={busy}>Save</Button>
+            {#if edits.dirty}
+                <Button onclick={save} isLoading={busy}>Save</Button>
+            {/if}
             <Button level={3} onclick={importFromFile} isDisabled={busy}>Import from config file</Button>
         </div>
     {/if}

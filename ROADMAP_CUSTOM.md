@@ -34,8 +34,8 @@ about upstream releases only, never about ours.
 - **Tag format:** ours are `v0.38.5-custom.1`. `semver` reads that as a pre-release, and the scheduler skips every
   version with a pre-release part, so our tags would never notify. Compare the upstream part first, then the
   `custom.N` counter, and do not treat `-custom.N` as a pre-release.
-- **Access:** `releases/latest` is only public if the repository is. A private repository needs a read-only token in
-  the config (never in the image). Without one, the check must fail quietly and say so in the log.
+- **Access:** our repository is public, so `releases/latest` needs no token. Keep the existing 10 second timeout, and
+  when GitHub is unreachable or rate limits (60 requests an hour per IP without a token), fail quietly and log it.
 - The admin UI shows the notice, the event and the link to the release page; point the link at our release notes.
 - Tests: the tag parsing and the "newer than running" rule, with `0.38.4-custom.1`, `0.38.5-custom.1`,
   `0.38.5` upstream, and a real pre-release like `0.39.0-rc.1`.

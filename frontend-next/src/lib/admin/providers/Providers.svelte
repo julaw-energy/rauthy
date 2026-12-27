@@ -67,7 +67,7 @@
 </script>
 
     {#snippet addEntry()}
-                    <ButtonAddModal bind:ref={refAddNew} level={providers.length === 0 ? 1 : 2} bind:closeModal>
+                    <ButtonAddModal bind:ref={refAddNew} level={providers.length === 0 ? 1 : 2} bind:closeModal fullHeight>
                         <ProviderAddNew {onSave} />
                     </ButtonAddModal>
     {/snippet}

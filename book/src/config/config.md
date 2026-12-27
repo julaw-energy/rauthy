@@ -23,6 +23,16 @@ order matches their location in the reference config below.
 > Kubernetes secrets, or simply provide the whole config as one secret (my preferred approach).
 
 ````toml
+# If set at the root level, this overwrites the location of the
+# secrets file given via CLI args (`--secrets-file`).
+#
+# Any secret value set to `'$SECRETS'` triggers a lookup in this
+# secrets file instead, e.g. `smtp_password = '$SECRETS'`.
+#
+# default: not set
+# overwritten by: SECRETS_FILE
+#secrets_file = 'secrets.toml'
+
 [access]
 # If set to true, the `/userinfo` endpoint will do additional
 # validations. The non-strict mode will fetch the user by id from
@@ -54,6 +64,16 @@ order matches their location in the reference config below.
 # default: false
 # overwritten by: DANGER_DISABLE_INTROSPECT_AUTH
 #danger_disable_introspect_auth = false
+
+# If set to `true`, loopback redirect URIs (to `localhost`, `127.0.0.1`
+# or `[::1]`) will match on any port, as required by RFC 8252 section 7.3
+# for native / CLI apps that bind an ephemeral loopback port at runtime.
+# Without a port, any will be valid, with a port, only the configured one
+# is accepted.
+#
+# default: false
+# overwritten by: RFC_8252_ENABLE
+#rfc_8252_enable = false
 
 # By default, `refresh_token`s will have an `nbf` claim, making them
 # valid at the earlier of both `access_token.exp -
@@ -469,6 +489,23 @@ order matches their location in the reference config below.
 # overwritten by: LOGOUT_TOKEN_ALLOWED_LIFETIME
 #allowed_token_lifetime = '120s'
 
+# CAUTION: Only enable this if you know what you are doing.
+# Allow the backchannel logout endpoint of clients to use plain
+# `http://` instead of only `https://`.
+#
+# default: false
+# overwritten by: BACKCHANNEL_DANGER_ALLOW_HTTP
+#danger_allow_http = false
+
+# CAUTION: Only enable this if you know what you are doing.
+# Disable TLS certificate validation for the backchannel logout
+# endpoint of clients, e.g. for self-signed certificates in
+# internal setups.
+#
+# default: false
+# overwritten by: BACKCHANNEL_DANGER_ALLOW_INSECURE
+#danger_allow_insecure = false
+
 [bootstrap]
 # If set, the email of the default admin will be changed during
 # the initialization of an empty production database.
@@ -582,9 +619,10 @@ order matches their location in the reference config below.
 # `roles.json` and `scopes.json` inside `bootstrap_dir` are
 # re-applied on every start, and not only against an empty
 # database. Missing entries are created, changed entries are
-# updated, and nothing is ever deleted. Only the primary node
-# does this. Changes to the files need a restart to be applied.
-# Check the book for the details.
+# updated. Nothing is deleted, unless a `managed.json` in
+# `bootstrap_dir` lists it and it is gone from its file. Only
+# the primary node does this. Changes to the files need a
+# restart to be applied. Check the book for the details.
 #
 # default: false
 # overwritten by: BOOTSTRAP_RECONCILE
@@ -2132,16 +2170,6 @@ smtp_url = 'localhost'
 #-----END CERTIFICATE-----
 #"""
 
-# Configure the number of days when to send a reminder E-Mail
-# before a password expiration for a user password.
-#
-# NOTE: When you change this value for an already running
-# instance, users might receive duplicate emails.
-#
-# default: '10d'
-# overwritten by: EMAIL_PWD_EXP
-#password_exp = '10d'
-
 [email.jobs]
 
 # This section cares about email sending to users, which can
@@ -2183,6 +2211,14 @@ smtp_url = 'localhost'
 # default will handle ~5000 users in 1 hour. Even if it can
 # take a higher load, be careful with sending too quickly to not
 # trigger spam filters. Only increase throughput if needed.
+#
+# Note: If any error comes up during a batch, some users from this
+# very batch may get duplicate emails when it is retried after
+# being marked as orphaned.
+#
+# default: 3
+# overwritten by: EMAIL_JOBS_BATCH_SIZE
+#batch_size = 3
 #
 # Delay between email batches. If you set this to 0, Rauthy will
 # send out emails as fast as possible. This should be avoided,
@@ -2242,6 +2278,9 @@ smtp_url = 'localhost'
 # default: '%d.%m.%Y %T (%Z)'
 # overwritten by: TZ_FMT_NO
 #no = '%d.%m.%Y %T (%Z)'
+# default: '%d.%m.%Y %T (%Z)'
+# overwritten by: TZ_FMT_PL
+#pl = '%d.%m.%Y %T (%Z)'
 # default: '%d/%m/%Y %T (%Z)'
 # overwritten by: TZ_FMT_PT
 #pt = '%d/%m/%Y %T (%Z)'
@@ -2655,6 +2694,12 @@ level_consent_revoked = 'notice'
 # default: critical
 # overwritten by: EVENT_LEVEL_SCIM_TASK_FAILED
 level_scim_task_failed = 'critical'
+# The level for the generated Event after sending an
+# E-Mail failed.
+#
+# default: critical
+# overwritten by: EVENT_LEVEL_EMAIL_SEND_ERROR
+level_email_send_error = 'critical'
 # The level for the generated Event after Rauthy
 # detected a suspicious API scanning request.
 #
@@ -3777,6 +3822,16 @@ metrics_enable = false
 #validity = 'This link is only valid for a short period of time for security reasons.'
 #expires = 'Link expires:'
 #footer = ''
+
+# The text shown on the button of the E-Mail, e.g. to set a new
+# password. Exists only for: password_new, password_reset
+# default: language specific, e.g. 'Set Password'
+#button = 'Set Password'
+
+# A second button to request a new password or registration link.
+# Exists only for password reset E-Mails for initialized accounts
+# or `email_registered_already`
+#button_text_request_new = 'Request New Link'
 
 [tls]
 ## UI + API TLS

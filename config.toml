@@ -80,17 +80,8 @@ danger_disable_introspect_auth = false
 # If set to `true`, loopback redirect URIs (to `localhost`, `127.0.0.1`
 # or `[::1]`) will match on any port, as required by RFC 8252 section 7.3
 # for native / CLI apps that bind an ephemeral loopback port at runtime.
-# Both the port-less form and an explicit `*` wildcard are accepted for
-# `localhost` when this is enabled.
-#
-# This only applies to dynamic and ephemeral clients. Static clients
-# always require an exact match or an explicit `*` wildcard, even with
-# this option set, because an admin has full control over their config.
-#
-# Only enable this if you need it, e.g. an MCP client whose loopback
-# redirect port is not known in advance and cannot be pre-registered.
-# It is `false` by default to keep redirect matching as strict as
-# possible out of the box.
+# Without a port, any will be valid, with a port, only the configured one
+# is accepted.
 #
 # default: false
 # overwritten by: RFC_8252_ENABLE
@@ -622,9 +613,10 @@ api_key_secret = 'twUA2M7RZ8H3FyJHbti2AcMADPDCxDqUKbvi8FDnm3nYidwQx57Wfv6iaVTQyn
 # `roles.json` and `scopes.json` inside `bootstrap_dir` are
 # re-applied on every start, and not only against an empty
 # database. Missing entries are created, changed entries are
-# updated, and nothing is ever deleted. Only the primary node
-# does this. Changes to the files need a restart to be applied.
-# Check the book for the details.
+# updated. Nothing is deleted, unless a `managed.json` in
+# `bootstrap_dir` lists it and it is gone from its file. Only
+# the primary node does this. Changes to the files need a
+# restart to be applied. Check the book for the details.
 #
 # default: false
 # overwritten by: BOOTSTRAP_RECONCILE

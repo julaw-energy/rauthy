@@ -957,6 +957,7 @@ pub async fn post_device_auth(
         payload.client_secret,
         payload.nonce,
         payload.resource,
+        payload.device_name,
     )
     .await
     {
@@ -1064,9 +1065,18 @@ pub async fn post_device_verify(
             device_code.delete().await?;
             Ok(HttpResponse::NoContent().finish())
         }
-        DeviceAcceptedRequest::Pending => Ok(HttpResponse::Ok().json(DeviceVerifyResponse {
-            scopes: device_code.scopes,
-        })),
+        DeviceAcceptedRequest::Pending => {
+            // Show the user which client the device logs in to, and as whom, before they accept.
+            let client = Client::find(device_code.client_id).await?;
+            let user = User::find(principal.user_id()?.to_string()).await?;
+            Ok(HttpResponse::Ok().json(DeviceVerifyResponse {
+                scopes: device_code.scopes,
+                client_id: client.id,
+                client_name: client.name,
+                user_email: user.email,
+                device_name: device_code.device_name,
+            }))
+        }
     }
 }
 

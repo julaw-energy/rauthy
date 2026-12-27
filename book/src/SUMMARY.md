@@ -35,6 +35,7 @@
   - [GitHub](./auth_providers/github.md)
 
 - [Working with Rauthy](work/index.md)
+  - [OIDC Basics](work/oidc_basics.md)
   - [API Keys](work/api_keys.md)
   - [Custom Scopes and Attributes](work/custom_scopes_attributes.md)
   - [Required User Data per Client](work/required_client_data.md)

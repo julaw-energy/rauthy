@@ -27,6 +27,7 @@
     let userCodeLength = $state(8);
 
     let scopes: undefined | string[] = $state();
+    let verify: undefined | DeviceVerifyResponse = $state();
     let isAccepted = $state(false);
     let isDeclined = $state(false);
 
@@ -79,6 +80,7 @@
         let res = await fetchPost<DeviceVerifyResponse>('/auth/v1/oidc/device/verify', payload);
         if (res.status === 200) {
             scopes = res.body?.scopes?.split(' ') || ['openid'];
+            verify = res.body;
         } else if (res.status === 202) {
             isAccepted = true;
             setTimeout(() => {
@@ -143,6 +145,25 @@
                             <p class="text-muted-foreground">{t.device.closeWindow}</p>
                         </div>
                     {:else}
+                        {#if verify}
+                            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                                <dt class="text-muted-foreground">{t.device.client}</dt>
+                                <dd class="break-words">
+                                    {#if verify.client_name && verify.client_name !== verify.client_id}
+                                        <strong>{verify.client_name}</strong> ({verify.client_id})
+                                    {:else}
+                                        <strong>{verify.client_id}</strong>
+                                    {/if}
+                                </dd>
+                                {#if verify.device_name}
+                                    <dt class="text-muted-foreground">{t.device.deviceName}</dt>
+                                    <dd class="break-words"><strong>{verify.device_name}</strong></dd>
+                                {/if}
+                                <dt class="text-muted-foreground">{t.device.signedInAs}</dt>
+                                <dd class="break-words"><strong>{verify.user_email}</strong></dd>
+                            </dl>
+                        {/if}
+
                         <div class="grid gap-2 text-sm">
                             <p>{t.device.descScopes}</p>
                             <ul class="list-disc pl-5">

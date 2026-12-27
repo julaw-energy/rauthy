@@ -41,7 +41,7 @@ use rauthy_common::constants::{
 };
 use rauthy_common::is_hiqlite;
 use rauthy_common::language::Language;
-use rauthy_common::password_hasher::{ComparePasswords, HashPassword};
+use rauthy_common::password_hasher::{compare_passwords, hash_password};
 use rauthy_common::utils::{csv_remove, csv_rename, new_store_id, real_ip_from_req};
 use rauthy_derive::FromPgRow;
 use rauthy_error::{ErrorResponse, ErrorResponseType};
@@ -454,7 +454,7 @@ impl User {
             let rules = PasswordPolicy::find().await?;
             Self::validate_password_policy(&pwd, &rules)?;
 
-            let hash = HashPassword::hash_password(pwd).await?;
+            let hash = hash_password(pwd).await?;
             let password_expires = rules.valid_days.map(|d| {
                 OffsetDateTime::now_utc()
                     .add(::time::Duration::days(i64::from(d)))
@@ -1349,6 +1349,58 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $
         Ok(SaveOutcome::Saved)
     }
 
+    /// Writes only the columns a user may change without an admin: the names, the language, and
+    /// the password with its expiry, from this copy. A concurrent admin change of `enabled`,
+    /// roles, groups, or of anything else this does not write, survives this save.
+    pub async fn save_self_service(&self) -> Result<(), ErrorResponse> {
+        let sql = sql!(
+            r"
+UPDATE users
+SET given_name = $1, family_name = $2, language = $3, password = $4, password_expires = $5
+WHERE id = $6
+RETURNING email"
+        );
+
+        let lang = self.language.as_str();
+        let stored_email: Option<String> = if is_hiqlite() {
+            DB::hql()
+                .execute_returning(
+                    sql,
+                    params!(
+                        &self.given_name,
+                        &self.family_name,
+                        lang,
+                        &self.password,
+                        &self.password_expires,
+                        &self.id
+                    ),
+                )
+                .await?
+                .into_iter()
+                .next()
+                .transpose()?
+                .map(|mut row| row.get("email"))
+        } else {
+            DB::pg_query_rows(
+                sql,
+                &[
+                    &self.given_name,
+                    &self.family_name,
+                    &lang,
+                    &self.password,
+                    &self.password_expires,
+                    &self.id,
+                ],
+                1,
+            )
+            .await?
+            .first()
+            .map(|row| row.get("email"))
+        };
+
+        self.invalidate_cache_also(stored_email.as_deref()).await
+    }
+
     /// Sets the `picture_id` of this user alone, in the database and in this copy, then drops
     /// the cached user, under the email of this copy and under the stored one, if a concurrent
     /// update changed it. A full-row [`Self::save`] never writes `picture_id`: it works on a copy
@@ -2007,7 +2059,7 @@ LIMIT $2"
         id: String,
         upd_user: UpdateUserSelfRequest,
     ) -> Result<(User, Option<UserValues>, bool), ErrorResponse> {
-        let user = User::find(id.clone()).await?;
+        let mut user = User::find(id.clone()).await?;
 
         let email_updated = if let Some(email) = upd_user.email.map(|email| email.to_lowercase()) {
             // if the email should be updated, we do not do it directly -> send out confirmation
@@ -2096,32 +2148,37 @@ LIMIT $2"
             UserValues::keep_hidden(values, current.as_ref(), &crate::settings::user_values());
         }
 
-        let groups = if user.groups.is_some() {
-            Some(user.get_groups())
-        } else {
-            None
-        };
-        let req = UpdateUserRequest {
-            // never update the email directly here, only via email confirmation action from the
-            // user
-            email: user.email.clone(),
-            given_name: upd_user.given_name,
-            family_name: upd_user.family_name,
-            language: upd_user.language,
-            password,
-            roles: user.get_roles(),
-            groups,
-            enabled: user.enabled,
-            email_verified: user.email_verified,
-            user_expires: user.user_expires,
-            user_values,
-        };
+        // only the columns a user may set without an admin are written below, so a concurrent
+        // admin change of `enabled`, roles or groups survives this update
+        user.given_name = upd_user.given_name.unwrap_or_default();
+        user.family_name = upd_user.family_name;
+        if let Some(lang) = upd_user.language {
+            user.language = lang;
+        }
+        if let Some(pwd) = &password {
+            user.apply_password_rules(pwd).await?;
+        }
+        user.save_self_service().await?;
 
         let preferred_username = UserValues::find_preferred_username(&id).await?;
+        let user_values = if let Some(values) = user_values {
+            UserValues::upsert(user.id.clone(), values).await?
+        } else if let Some(preferred_username) = preferred_username {
+            UserValues::upsert(user.id.clone(), UserValuesRequest::default()).await?;
+            Some(UserValues {
+                id: user.id.clone(),
+                preferred_username: Some(preferred_username),
+                ..Default::default()
+            })
+        } else {
+            UserValues::delete(user.id.clone()).await?;
+            None
+        };
 
-        // a user cannot become a new admin from a self-req
-        let (user, user_values, _is_new_admin) =
-            User::update(id, req, Some(user), preferred_username, true, None).await?;
+        // make sure to clean up exp email reminders after a password update
+        if password.is_some() {
+            PasswordExpMail::delete(user.id.clone()).await?;
+        }
 
         Ok((user, user_values, email_updated))
     }
@@ -2210,17 +2267,17 @@ impl User {
         let rules = PasswordPolicy::find().await?;
         Self::validate_password_policy(plain_pwd, &rules)?;
 
-        let new_hash = HashPassword::hash_password(plain_pwd.to_string()).await?;
+        let new_hash = hash_password(plain_pwd.to_string()).await?;
         let mut new_recent = Vec::new();
 
         if let Some(recent_req) = rules.not_recently_used {
             match RecentPasswordsEntity::find(&self.id).await {
                 Ok(mut most_recent) => {
-                    let mut iteration = 1;
+                    // keep only `recent_req - 1` old passwords, the new hash makes `recent_req`
+                    // stored in total
+                    let mut compared = 0;
                     for old_hash in most_recent.passwords.split('\n') {
-                        if ComparePasswords::is_match(plain_pwd.to_string(), old_hash.to_string())
-                            .await?
-                        {
+                        if compare_passwords(plain_pwd.to_string(), old_hash.to_string()).await? {
                             return Err(ErrorResponse::new(
                                 ErrorResponseType::BadRequest,
                                 format!(
@@ -2230,13 +2287,12 @@ impl User {
                             ));
                         }
 
-                        new_recent.push(old_hash);
-
-                        // check if we have more recent passwords than needed
-                        iteration += 1;
-                        if iteration == recent_req {
+                        compared += 1;
+                        if compared == recent_req {
                             break;
                         }
+
+                        new_recent.push(old_hash);
                     }
 
                     most_recent.passwords = format!("{new_hash}\n{}", new_recent.join("\n"));
@@ -2751,7 +2807,7 @@ impl User {
             ));
         }
         let hash = self.password.as_ref().unwrap().to_owned();
-        ComparePasswords::is_match(plain, hash).await
+        compare_passwords(plain, hash).await
     }
 
     /// Checks if this user needs to accept a updated ToS
@@ -3002,7 +3058,7 @@ mod tests {
         assert_eq!(session.groups_as_vec(), Ok(vec!["admin", "user"]));
         assert_eq!(
             session.roles_as_vec(),
-            Ok(vec!["rauthy_admin".to_string(), "admin".to_string()])
+            Ok(vec![RAUTHY_ADMIN_ROLE.to_string(), "admin".to_string()])
         );
     }
 
@@ -3090,14 +3146,14 @@ mod tests {
         // roles
         assert_eq!(
             user.get_roles(),
-            vec!["rauthy_admin".to_string(), "admin".to_string()]
+            vec![RAUTHY_ADMIN_ROLE.to_string(), "admin".to_string()]
         );
         user.push_role("super_admin");
         user.push_role("end");
         assert_eq!(
             user.get_roles(),
             vec![
-                "rauthy_admin".to_string(),
+                RAUTHY_ADMIN_ROLE.to_string(),
                 "admin".to_string(),
                 "super_admin".to_string(),
                 "end".to_string(),
@@ -3107,7 +3163,7 @@ mod tests {
         assert_eq!(
             user.get_roles(),
             vec![
-                "rauthy_admin".to_string(),
+                RAUTHY_ADMIN_ROLE.to_string(),
                 "super_admin".to_string(),
                 "end".to_string(),
             ]
@@ -3115,7 +3171,7 @@ mod tests {
         assert_eq!(user.roles, "rauthy_admin,super_admin,end");
         user.delete_role("end");
         assert_eq!(user.roles, "rauthy_admin,super_admin");
-        user.delete_role("rauthy_admin");
+        user.delete_role(RAUTHY_ADMIN_ROLE);
         assert_eq!(user.roles, "super_admin");
 
         // argon2 params

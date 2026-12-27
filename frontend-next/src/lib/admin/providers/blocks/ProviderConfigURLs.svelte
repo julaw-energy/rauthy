@@ -13,7 +13,7 @@
         issuer: string;
         authorizationEndpoint: string;
         tokenEndpoint: string;
-        userinfoEndpoint: string;
+        userinfoEndpoint?: string;
         inputWidth: string;
         disabled?: boolean;
     } = $props();
@@ -58,7 +58,6 @@
         autocomplete="off"
         label="Userinfo Endpoint"
         placeholder="Userinfo Endpoint"
-        required
         pattern={PATTERN_URI}
         width={inputWidth}
         {disabled}

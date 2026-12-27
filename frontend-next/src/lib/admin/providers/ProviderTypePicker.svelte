@@ -1,5 +1,5 @@
 <script module lang="ts">
-    export type ProviderMode = 'OIDC' | 'Auto' | 'Custom' | 'GitHub' | 'Google';
+    export type { ProviderMode } from './providerModes.ts';
 </script>
 
 <script lang="ts">
@@ -8,6 +8,7 @@
     import Button from '$lib5/button/Button.svelte';
     import Tabs from '$lib5/tabs/Tabs.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
+    import { isPreset as isPresetMode, modeAfterTab, selectedTabLabel, type ProviderMode } from './providerModes.ts';
 
     let { value = $bindable('OIDC') }: { value: ProviderMode } = $props();
 
@@ -26,20 +27,15 @@
         { mode: 'Google', desc: t.googleDesc, Icon: IconBrandGoogle },
     ] as const);
 
-    let isPreset = $derived(presets.some((p) => p.mode === value));
+    let isPreset = $derived(isPresetMode(value));
     let desc = $derived([...generic, ...presets].find((m) => m.mode === value)?.desc);
 
     function selectedTab() {
-        return generic.find((g) => g.mode === value)?.label ?? t.presets;
+        return selectedTabLabel(generic, value, t.presets);
     }
 
     function selectTab(label: string) {
-        let mode = generic.find((g) => g.label === label)?.mode;
-        if (mode) {
-            value = mode;
-        } else if (!isPreset) {
-            value = presets[0].mode;
-        }
+        value = modeAfterTab(generic, value, label);
     }
 </script>
 

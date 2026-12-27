@@ -3,28 +3,42 @@
 What is planned for the next releases of `julaw-energy/rauthy` (branch `custom`). Released changes are in
 `CHANGELOG_CUSTOM.md`. A pushed tag is never moved: every fix goes out as the next `-custom.N`.
 
-## Next: merge upstream v0.38.3 as `v0.38.3-custom.1` (planned 2026-12-14)
+## Next: merge upstream v0.38.5 as `v0.38.5-custom.1` (merged 2026-12-27, not released)
 
-Upstream release: <https://github.com/sebadob/rauthy/releases/tag/v0.38.3>. No new database migrations.
+Upstream release: <https://github.com/sebadob/rauthy/releases/tag/v0.38.5>. Only released versions: nothing from
+upstream `main` after the tag (acr, the metrics rework, Apple login, remote JWKS) is taken.
 
-- **Why soon:** a `serde_json` DoS fix reachable without login (we ship 1.0.154, upstream 1.0.157), and ATProto moved
-  to upstream's own code after reachable `todo!()`s in the old crates.
-- **Trial merge (2026-12-14):** conflicts in `Cargo.lock`, `.idea/rauthy.iml`, `api/{events,fed_cm,oidc}.rs`,
-  `data/entity/{atproto,auth_providers,email_jobs,groups,user_attr,users,users_values}.rs`.
-- **Main risk:** upstream now checks SQL at compile time against `HQL_MIGRATIONS=../../migrations/hiqlite/`. Our
-  columns are in `migrations_fork/`. Find out first how the macros can see both.
-- **Also:** `just clippy` now needs `cargo +nightly`; port the register page change (several allowed e-mail domains)
-  to `frontend-next`.
-- **Before release:** unit tests, clippy, fmt, nextest on Hiqlite and Postgres, upgrade from `0.38.2-custom.1` and
-  a rollback to it.
+**Status 2026-12-27:** merged on branch `upstream-0.38.5` (pushed to `fork`, not merged into `custom`). Unit and
+integration tests 686/686 on Hiqlite, `pnpm check` clean, `pnpm test` 19/19, `pnpm build` ok. UI ported: provider
+type picker (OIDC, Metadata, Custom, Presets with GitHub and Google), optional userinfo endpoint, device page with
+client, device name and user, passkey type select, fixed-height modals. Checked in the browser: provider dialog and
+device flow.
 
-**Status 2026-12-14:** merged and committed on branch `upgrade-0.38.3`, not pushed. Unit and integration tests
-651/651 on Hiqlite and Postgres, clippy and fmt clean, SQL checked against our schema too, upgrade
-`0.38.2-custom.1` -> new -> rollback -> new on both databases. Rolling back needs a config without keys that are
-new in 0.38.3: the old image refuses unknown keys. Account page updated. Open: admin pages one at a time, then
-rebuild the image, rerun the upgrade test and release.
+- **Check in your apps:** with a granted `resource`, the access token `aud` no longer holds the client id (new
+  `client_id` claim). The julaw backend does not send `resource`, so it is not affected.
+- **Open:** provider dialog in the light theme and at phone width. Not tested on Postgres.
+- **Before release:** rebuild the image, `upgrade_guard_test.py` and `big_data_test.py`, rollback check, then merge
+  into `custom`, tag and release.
+- **Dev note:** `pnpm build:dropin` and a backend restart refresh the pre-built UI the backend serves (device page,
+  `/auth/v1/*` pages); rebuild the wasm modules (`just build-wasm` steps) after a `spow` change, or the proof of work
+  fails with an empty `pow`.
 
-One Hiqlite run had 3 sign-in/logout tests fail with "No valid session"; the full rerun passed. Cause not found.
+## Candidate: version check for our own releases
+
+Not decided. Today the "new version" notice (`src/data/src/entity/app_version.rs`, scheduler in
+`src/schedulers/src/app_version.rs`) asks `api.github.com/repos/sebadob/rauthy/releases/latest`, so it tells admins
+about upstream releases only, never about ours.
+
+- Ask `julaw-energy/rauthy` instead, or both, and show which one is newer. A config key picks the repository (default:
+  ours), so the check can also be switched off or pointed elsewhere.
+- **Tag format:** ours are `v0.38.5-custom.1`. `semver` reads that as a pre-release, and the scheduler skips every
+  version with a pre-release part, so our tags would never notify. Compare the upstream part first, then the
+  `custom.N` counter, and do not treat `-custom.N` as a pre-release.
+- **Access:** `releases/latest` is only public if the repository is. A private repository needs a read-only token in
+  the config (never in the image). Without one, the check must fail quietly and say so in the log.
+- The admin UI shows the notice, the event and the link to the release page; point the link at our release notes.
+- Tests: the tag parsing and the "newer than running" rule, with `0.38.4-custom.1`, `0.38.5-custom.1`,
+  `0.38.5` upstream, and a real pre-release like `0.39.0-rc.1`.
 
 ## Candidate: recovering from a lost passkey
 

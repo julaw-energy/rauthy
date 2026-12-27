@@ -317,3 +317,19 @@ with our additions on top and shadcn markup:
   settle.
 - **Clean up dev leftovers:** `signin-lab`, the Traefik routes `accounts-dev-lab-authorize` and `accounts-dev-fedcm-apex`,
   the `signin_lab` and `pkce_test_app` clients.
+
+## Security hardening and metrics (from the 2026-12 research on Keycloak, Authelia, Okta, authentik)
+
+Ranked. Build on the upstream metrics registry once we have merged it (see the upstream merge notes).
+
+1. **Alerts on events we already count:** NewRauthyAdmin, UserPasswordReset bursts, JwksRotated, ForcedLogout, SecretsMigrated.
+2. **Failure reason on failed logins:** unknown user, bad password, MFA failed, account disabled.
+3. **MFA failure counter by type** (TOTP, passkey).
+4. **Per-IP throttle for wrong API keys** (today nothing blocks it; the failed-login counter can be reused).
+5. **Password spraying detection:** many users from one IP, or one user from many IPs.
+6. **Refresh token reuse detection** with a metric (check first whether upstream has it).
+7. **Token issuance counters** by grant type and client (upstream has `tokens_issued` by grant type).
+8. **Gauges:** sessions per user, days until the signing keys or backups are stale.
+9. **Bind `/metrics` to localhost by default** (obsolete with the upstream bearer-token endpoint).
+10. **Password breach check** (HIBP-style, k-anonymity).
+11. **Grafana dashboard** shipped next to `tools/metrics/rauthy-alerts.yml`.

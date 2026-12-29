@@ -21,6 +21,7 @@
     import Button from '$lib5/button/Button.svelte';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
     import Options from '$lib5/Options.svelte';
+    import SessionCards from './SessionCards.svelte';
 
     let t = useI18n();
     let ta = useI18nAdmin();
@@ -128,7 +129,39 @@
         <ErrorAlert {err} />
     {/if}
 
-    <div id="sessions" class="min-h-0">
+    <!-- phones: cards instead of a table that needs sideways scrolling -->
+    <div class="grid gap-3 md:hidden">
+        <div class="flex items-center gap-2">
+            <div class="relative min-w-0 flex-1">
+                <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+                <Input class="pl-8" placeholder={t.common.search} aria-label={t.common.search} bind:value={searchValue} />
+            </div>
+            <div class="w-28 shrink-0">
+                <Options ariaLabel={t.common.search} options={searchOptions} bind:value={searchOption} />
+            </div>
+            {#if isAdmin}
+                <Button level={-1} ariaLabel={ta.sessions.invalidateAll} onclick={invalidateSessions}>
+                    <ShieldOff class="size-4" />
+                </Button>
+            {/if}
+        </div>
+        <SessionCards
+            sessions={sessionsShown}
+            canDelete={isAdmin}
+            paging={ssp.active
+                ? {
+                      page: ssp.page,
+                      pageSize: ssp.pageSize,
+                      total: ssp.total,
+                      fetching: ssp.fetching,
+                      go: i => ssp.handleFetch({ pageIndex: i, pageSize: ssp.pageSize }),
+                  }
+                : undefined}
+            onDeleted={() => ssp.load(ssp.active ? `page_size=${ssp.pageSize}` : undefined)}
+        />
+    </div>
+
+    <div id="sessions" class="min-h-0 max-md:hidden">
         <DataTable
             data={sessionsShown}
             {columns}

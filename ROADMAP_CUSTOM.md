@@ -36,8 +36,10 @@ Small follow-ups found on the way:
   `ListDetails`, the data tables and the account page together. Only worth it if the box jumps on load or the
   mobile address bar misbehaves.
 - After a delete in a list, the details sheet closes but `?pid=` / `?uid=` stays in the address bar.
-- The unlink-provider dialog and a few tooltips ("View picture") are hard-coded English: needs i18n keys in all languages.
-- Tabs with a single entry (Scopes, Attributes "Config"): drop the tab bar, show an entity header instead.
+- Hard-coded English that needs i18n keys in all languages: the unlink-provider dialog, a few tooltips ("View picture"),
+  the "Token mappings" section title and "Access/Id Token Mappings" labels on Scopes, the "Hosts" count label of PAM
+  groups, the remove-user-from-role/group confirmation dialog, the attribute type fields ("Type", "Options", "Extra
+  pattern", "Message when the value is invalid"), the shared-lists "Total"/"Entries per page" strings and SendMail labels.
 - Masonry for read-only card lists (not for forms: field order matters there).
 
 ## Candidate: version check for our own releases

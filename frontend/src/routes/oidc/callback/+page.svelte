@@ -1,9 +1,10 @@
 <script lang="ts">
+    import { saveCsrfToken } from '#utils/helpers.js';
     import {
-        deleteVerifierFromStorage,
-        getVerifierFromStorage,
-        saveCsrfToken,
-    } from '#utils/helpers.js';
+        deleteVerifierForAttempt,
+        getVerifierForAttempt,
+        splitLoginState,
+    } from '#utils/loginAttempt.ts';
     import { onMount } from 'svelte';
     import { CLIENT_ID, REDIRECT_URI_SUCCESS, REDIRECT_URI_SUCCESS_ACC } from '#utils/constants.js';
     import { useParam } from '#state/param.svelte.ts';
@@ -14,6 +15,8 @@
     let pState = useParam('state');
 
     onMount(async () => {
+        // FORK: `state` carries the id of the login attempt (see `redirectToLogin`)
+        const login = splitLoginState(pState.get());
         let code = pCode.get();
         if (!code) {
             console.error('no `code` given');
@@ -25,7 +28,7 @@
         data.append('code', code);
         data.append('redirect_uri', `${window.location.origin}/auth/v1/oidc/callback`);
         data.append('client_id', CLIENT_ID);
-        data.append('code_verifier', getVerifierFromStorage());
+        data.append('code_verifier', getVerifierForAttempt(login.attempt));
 
         // get and save the tokens
         let resToken = await fetch('/auth/v1/oidc/token', {
@@ -63,10 +66,10 @@
                 return;
             }
 
-            deleteVerifierFromStorage();
+            deleteVerifierForAttempt(login.attempt);
 
             let redirectTo = window.location.origin + REDIRECT_URI_SUCCESS;
-            let state = pState.get();
+            let state = login.state;
             if (state) {
                 if (state === 'account') {
                     redirectTo = window.location.origin + REDIRECT_URI_SUCCESS_ACC;

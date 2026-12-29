@@ -15,6 +15,7 @@ import { encode } from 'base64-arraybuffer';
 import type { PasswordPolicyResponse } from '#api/types/password_policy.ts';
 import type { EventLevel } from '#api/types/events.ts';
 import { generateNonce, generatePKCE } from '#utils/pkce.ts';
+import { savePkceAttempt, withAttempt } from '#utils/loginAttempt.ts';
 import { fetchGet } from '#api/fetch.ts';
 
 export function buildWebIdUri(userId: string) {
@@ -65,10 +66,11 @@ export const redirectToLogin = (state?: string) => {
     generatePKCE().then(pkce => {
         if (pkce) {
             localStorage.setItem(PKCE_VERIFIER, pkce.verifier);
+            const attempt = savePkceAttempt(pkce.verifier);
             // If we were able to generate PKCE, nonce generation will always succeed as well.
             // `genKey()` is just a fallback to make TS happy.
             let nonce = generateNonce() || genKey(64);
-            const s = state || 'admin';
+            const s = withAttempt(state || 'admin', attempt);
             const redirect_uri = `${window.location.origin}${REDIRECT_URI}`
                 .replaceAll(':', '%3A')
                 .replaceAll('/', '%2F');

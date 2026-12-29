@@ -2,7 +2,7 @@
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { formatUtcTsFromDateInput } from '$utils/helpers.js';
     import DataTable from '$lib/components/data-table/data-table.svelte';
-    import { dateCol, textCol } from '$lib/components/data-table/columns';
+    import { componentCol, dateCol } from '$lib/components/data-table/columns';
     import type { FeaturedColumnDef } from '$lib/components/data-table/data-table-features';
     import type { RowDeletion } from '$lib/components/data-table/row-deletion';
     import Msg from '$lib5/Msg.svelte';
@@ -22,6 +22,7 @@
         IpBlacklistRequest,
     } from '$api/types/blacklist.ts';
     import { Ban } from '@lucide/svelte';
+    import IpCell from './IpCell.svelte';
     import ButtonAddModal from '$lib5/button/ButtonAddModal.svelte';
     import Form from '$lib5/form/Form.svelte';
     import { useTrigger } from '$lib/state/callback.svelte';
@@ -116,8 +117,13 @@
     }
 
     const columns: FeaturedColumnDef<BlacklistedIp>[] = [
-        textCol<BlacklistedIp>('ip', 'IP', { size: 260 }),
-        dateCol<BlacklistedIp>('exp', 'Expires'),
+        componentCol<BlacklistedIp, {}>('ip', 'IP', IpCell, undefined, {
+            accessorKey: 'ip',
+            size: 260,
+            enableColumnFilter: true,
+            meta: { dataType: 'text', filter: { type: 'text' } },
+        }),
+        dateCol<BlacklistedIp>('exp', ta.options.expires),
     ];
 
     const remove: RowDeletion<BlacklistedIp> = {
@@ -135,6 +141,7 @@
 {#snippet addIp()}
                         <ButtonAddModal level={1} bind:closeModal>
                             <div class="grid gap-4">
+                                <h3 class="pr-8 text-lg font-semibold">{ta.common.addNew}</h3>
                                 {#key formNonce}
                                 <Form action="/auth/v1/blacklist" {onSubmit}>
                                     <Input
@@ -147,7 +154,8 @@
                                         maxLength={40}
                                     />
                                     <InputDateTimeCombo
-                                        label="Expiry"
+                                        label={ta.options.expires}
+                                        labelTime={ta.common.time}
                                         bind:value={expDate}
                                         bind:timeValue={expTime}
                                         min={fmtDateInput()}

@@ -8,6 +8,8 @@
     import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import InputPassword from '$lib5/form/InputPassword.svelte';
+    import FormSection from '$lib5/FormSection.svelte';
+    import { TriangleAlert } from '@lucide/svelte';
 
     let {
         key,
@@ -19,6 +21,7 @@
     let ta = useI18nAdmin();
 
     let err = $state('');
+    let generating = $state(false);
     let secret = $state('');
     let curl = $state('');
     let curlPretty = $state('');
@@ -30,7 +33,11 @@
     });
 
     async function generateSecret() {
+        if (generating) return;
+        generating = true;
+        err = '';
         let res = await fetchPut<string>(`/auth/v1/api_keys/${key.name}/secret`);
+        generating = false;
 
         if (res.text) {
             secret = res.text;
@@ -43,50 +50,61 @@
 </script>
 
 <div class="grid max-w-2xl gap-4">
-    <div class="text-muted-foreground grid gap-2 text-sm">
-        <p>{ta.api_key.generate1}</p>
-        <p>{ta.api_key.generate2}</p>
-    </div>
+    <FormSection title={ta.api_key.secret}>
+        {#snippet actions()}
+            <Button level={!secret ? 1 : 3} onclick={generateSecret} isLoading={generating}>
+                {t.passwordReset.generate}
+            </Button>
+        {/snippet}
 
-    <div>
-        <Button level={!secret ? 1 : 3} onclick={generateSecret}>
-            {t.passwordReset.generate}
-        </Button>
-    </div>
+        <p class="text-muted-foreground text-sm">{ta.api_key.generate1}</p>
+        <div
+            class="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+            role="note"
+        >
+            <TriangleAlert class="mt-0.5 size-4 shrink-0 text-amber-500" />
+            <p>{ta.api_key.generate2}</p>
+        </div>
+
+        {#if secret}
+            <div transition:slide={{ duration: 150 }}>
+                <InputPassword
+                    autocomplete="off"
+                    value={secret}
+                    label="API Key"
+                    placeholder="API Key"
+                    disabled
+                    showCopy
+                />
+            </div>
+        {/if}
+        <Msg {err} />
+    </FormSection>
 
     {#if secret}
         <div transition:slide={{ duration: 150 }}>
-            <InputPassword
-                autocomplete="off"
-                value={secret}
-                label="API Key"
-                placeholder="API Key"
-                disabled
-                showCopy
-            />
-        </div>
+            <FormSection title={ta.api_key.examples}>
+                <div class="grid gap-2 text-sm">
+                    <p class="text-muted-foreground">{@html ta.api_key.generate3}</p>
+                    <p>
+                        <code class="bg-muted rounded px-2 py-1 font-semibold">{'API-Key <api_key>'}</code>
+                    </p>
+                </div>
 
-        <div class="grid gap-2 text-sm" transition:slide={{ duration: 150 }}>
-            <p class="text-muted-foreground">{@html ta.api_key.generate3}</p>
-            <p>
-                <code class="bg-muted rounded px-2 py-1 font-semibold">{'API-Key <api_key>'}</code>
-            </p>
-        </div>
+                <div class="grid gap-2 text-sm">
+                    <p class="text-muted-foreground">{@html ta.api_key.generate4}</p>
+                    {#key curlPretty}
+                        <HiddenValueArea ariaLabel="curl text command with jq" rows={5} value={curlPretty} />
+                    {/key}
+                </div>
 
-        <div class="grid gap-2 text-sm" transition:slide={{ duration: 150 }}>
-            <p class="text-muted-foreground">{@html ta.api_key.generate4}</p>
-            {#key curlPretty}
-                <HiddenValueArea ariaLabel="curl text command with jq" rows={5} value={curlPretty} />
-            {/key}
-        </div>
-
-        <div class="grid gap-2 text-sm" transition:slide={{ duration: 150 }}>
-            <p class="text-muted-foreground">{@html ta.api_key.generate5}</p>
-            {#key curlPretty}
-                <HiddenValueArea ariaLabel="curl text command simple" rows={5} value={curl} />
-            {/key}
+                <div class="grid gap-2 text-sm">
+                    <p class="text-muted-foreground">{@html ta.api_key.generate5}</p>
+                    {#key curl}
+                        <HiddenValueArea ariaLabel="curl text command simple" rows={5} value={curl} />
+                    {/key}
+                </div>
+            </FormSection>
         </div>
     {/if}
-
-    <Msg {err} />
 </div>

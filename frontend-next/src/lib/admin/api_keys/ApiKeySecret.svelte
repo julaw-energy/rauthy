@@ -9,7 +9,7 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import InputPassword from '$lib5/form/InputPassword.svelte';
     import FormSection from '$lib5/FormSection.svelte';
-    import { TriangleAlert } from '@lucide/svelte';
+    import { Cog, TriangleAlert } from '@lucide/svelte';
     import Modal from '$lib5/Modal.svelte';
     import EntityName from '$lib5/EntityName.svelte';
 
@@ -57,6 +57,7 @@
     <FormSection title={ta.api_key.secret}>
         {#snippet actions()}
             <Button level={!secret ? 1 : 3} onclick={() => (showConfirm = true)} isLoading={generating}>
+                <Cog class="size-4" />
                 {t.passwordReset.generate}
             </Button>
         {/snippet}
@@ -128,6 +129,6 @@
     </p>
     <div class="flex flex-wrap justify-end gap-2">
         <Button level={3} onclick={() => (showConfirm = false)}>{t.common.cancel}</Button>
-        <Button level={-1} onclick={generateSecret}>{t.passwordReset.generate}</Button>
+        <Button level={-1} onclick={generateSecret}><Cog class="size-4" />{t.passwordReset.generate}</Button>
     </div>
 </Modal>

@@ -21,10 +21,19 @@
 
     let {
         userId,
+        description,
+        empty,
+        revokeDesc,
+        revokeAllDesc,
         sessionsWarning = 'You are logged out everywhere as well, this page included.',
         loginState,
     }: {
         userId: string;
+        // texts of the context: the account page speaks to the user, the admin page about the user
+        description?: string;
+        empty?: string;
+        revokeDesc?: string;
+        revokeAllDesc?: string;
         // since 0.38 a revoke deletes all sessions of the user, the confirmation says so
         sessionsWarning?: string;
         // set when the revoke ends the session of the viewer itself: the next request would fail
@@ -164,7 +173,7 @@
 
 <div class="mx-auto grid w-full max-w-3xl gap-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-muted-foreground text-sm">{t.account.connectedAppsDesc}</p>
+        <p class="text-muted-foreground text-sm">{description ?? t.account.connectedAppsDesc}</p>
         {#if consents.length > 0}
             <Button level={-2} onclick={() => ((err = ''), (showRevokeAll = true))}>
                 {t.account.privacy.revokeAll}
@@ -196,7 +205,7 @@
         </div>
     {:else}
         {#if loaded && orphanConsents.length === 0}
-            <EmptyState icon={ShieldCheck} text={t.account.privacy.noConnectedApps} />
+            <EmptyState icon={ShieldCheck} text={empty ?? t.account.privacy.noConnectedApps} />
         {/if}
     {/each}
 
@@ -214,7 +223,7 @@
     {#if target}
         <h3 class="text-lg font-semibold">{t.account.privacy.revoke}</h3>
         <p class="text-sm font-semibold break-all">{target.client_name || target.client_id}</p>
-        <p class="text-muted-foreground text-sm">{t.account.privacy.revokeDesc}</p>
+        <p class="text-muted-foreground text-sm">{revokeDesc ?? t.account.privacy.revokeDesc}</p>
         <p class="text-destructive text-sm font-semibold">{sessionsWarning}</p>
         <ErrorAlert {err} />
         <div class="flex flex-wrap justify-end gap-2">
@@ -228,7 +237,7 @@
 
 <Modal bind:showModal={showRevokeAll} ariaLabel={t.account.privacy.revokeAll}>
     <h3 class="text-lg font-semibold">{t.account.privacy.revokeAll}?</h3>
-    <p class="text-muted-foreground text-sm">{t.account.privacy.revokeAllDesc}</p>
+    <p class="text-muted-foreground text-sm">{revokeAllDesc ?? t.account.privacy.revokeAllDesc}</p>
     <p class="text-destructive text-sm">{sessionsWarning}</p>
     <ErrorAlert {err} />
     <div class="flex flex-wrap justify-end gap-2">

@@ -49,9 +49,11 @@
     }
 </script>
 
-<Button onclick={() => (showModal = true)} invisible ariaLabel={ta.email.jobs}>
-    <MailClock class="size-5" />
-</Button>
+<span title={ta.email.jobs}>
+    <Button onclick={() => (showModal = true)} invisible ariaLabel={ta.email.jobs}>
+        <MailClock class="size-5" />
+    </Button>
+</span>
 
 <Modal bind:showModal bind:closeModal class="sm:max-w-3xl">
     <h3 class="text-lg font-semibold">{ta.email.jobs}</h3>

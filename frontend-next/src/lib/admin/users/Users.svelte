@@ -363,9 +363,11 @@
             header={false}
             items={usersSorted.map(u => ({
                 id: u.id,
-                title: u.email,
-                subtitle: [u.given_name, u.family_name].filter(Boolean).join(' '),
+                // like upstream: the name is the title, the e-mail sits under it (the e-mail alone if there is no name)
+                title: [u.given_name, u.family_name].filter(Boolean).join(' ') || u.email,
+                subtitle: [u.given_name, u.family_name].some(Boolean) ? u.email : '',
             }))}
+            heading={ta.nav.users}
             selected={userValuesConfig ? userId : undefined}
             onSelect={id => uid.set(id)}
             title={users.find(u => u.id === userId)?.email ?? ta.nav.users}

@@ -27,7 +27,10 @@
         disableUpload
     />
     <div class="flex min-w-0 flex-col leading-tight">
-        <span class="truncate">{row.email}</span>
-        <span class="text-muted-foreground truncate text-xs">{row.given_name ?? ''} {row.family_name ?? ''}</span>
+        <!-- the name first, the e-mail under it (the e-mail alone if there is no name), like the list -->
+        <span class="truncate">{[row.given_name, row.family_name].filter(Boolean).join(' ') || row.email}</span>
+        {#if row.given_name || row.family_name}
+            <span class="text-muted-foreground truncate text-xs">{row.email}</span>
+        {/if}
     </div>
 </div>

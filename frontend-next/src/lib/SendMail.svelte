@@ -19,7 +19,9 @@
     import InputArea from '$lib/form/InputArea.svelte';
     import InputDateTimeCombo from '$lib/form/InputDateTimeCombo.svelte';
     import { fmtDateInput, fmtTimeInput, unixTsFromLocalDateTime } from '$utils/form';
-    import InputCheckbox from '$lib/form/InputCheckbox.svelte';
+    import LabeledOptions from '$lib/LabeledOptions.svelte';
+    import { UsersRound } from '@lucide/svelte';
+    import { useI18n } from '$state/i18n.svelte';
     import { fetchGet, fetchPost } from '$api/fetch';
     import IconCheck from '$icons/IconCheck.svelte';
     import { useSession } from '$state/session.svelte';
@@ -52,6 +54,7 @@
     } = $props();
 
     let ta = useI18nAdmin();
+    let t = useI18n();
     let session = useSession('admin');
 
     // A delegated group admin may only email members of groups it manages. The backend enforces
@@ -91,9 +94,13 @@
     let notGroupItems: SelectItem[] = $state([]);
     let users: { id: string; label: string }[] = $state([]);
 
-    let scheduled = $state(false);
-    let schedDate = $state(fmtDateInput());
-    let schedTime = $state(fmtTimeInput());
+    // like upstream: "Immediate" or "Scheduled", a schedule starts five minutes from now
+    let delivery = $state(ta.email.immediate);
+    let scheduled = $derived(delivery === ta.email.scheduledDelivery);
+    const inFiveMinutes = () => new Date(Date.now() + 5 * 60_000);
+    let schedDate = $state(fmtDateInput(inFiveMinutes()));
+    let schedTime = $state(fmtTimeInput(inFiveMinutes()));
+    let scheduledAt = $derived(unixTsFromLocalDateTime(schedDate, schedTime));
 
     let subject = $state('');
     let body = $state('');
@@ -112,6 +119,10 @@
     async function onOpen() {
         error = '';
         success = false;
+        if (!scheduled) {
+            schedDate = fmtDateInput(inFiveMinutes());
+            schedTime = fmtTimeInput(inFiveMinutes());
+        }
         users = [...(initial?.users ?? [])];
         rebuildItems();
 
@@ -181,6 +192,10 @@
     });
 
     async function submit() {
+        if (scheduled && (!scheduledAt || scheduledAt <= Date.now() / 1000)) {
+            error = t.common.invalidInput;
+            return;
+        }
         error = '';
         sending = true;
 
@@ -196,7 +211,7 @@
             payload.targets = targets;
         }
         if (scheduled) {
-            payload.scheduled = unixTsFromLocalDateTime(schedDate, schedTime);
+            payload.scheduled = scheduledAt;
         }
 
         let res = await fetchPost('/auth/v1/email', payload);
@@ -213,7 +228,7 @@
     }
 
     function reset() {
-        scheduled = false;
+        delivery = ta.email.immediate;
         subject = '';
         bodyRaw = '';
         body = '';
@@ -237,17 +252,21 @@
     <h3 class="text-lg font-semibold">{isEmail ? ta.email.sendMail : `Send ${channelLabels[channel]}`}</h3>
 
     <div class="grid gap-4">
-        <div class="grid gap-2">
-            <InputCheckbox ariaLabel={ta.email.scheduled} bind:checked={scheduled}>
-                {ta.email.scheduled}
-            </InputCheckbox>
-
+        <div class="grid gap-3 sm:grid-cols-2">
+            <LabeledOptions
+                label={ta.email.delivery}
+                options={[ta.email.immediate, ta.email.scheduledDelivery]}
+                bind:value={delivery}
+            />
             {#if scheduled}
                 <InputDateTimeCombo
+                    label={ta.common.date}
+                    labelTime={ta.common.time}
                     bind:value={schedDate}
                     bind:timeValue={schedTime}
                     min={fmtDateInput()}
                     withTime
+                    required
                 />
             {/if}
         </div>
@@ -335,16 +354,19 @@
         {/if}
 
         <div class="grid gap-2">
-            <p class="text-muted-foreground text-sm">
-                {isEmail ? ta.email.sendAllUsersFiltered : `This ${channelLabels[channel]} message will be sent to:`}
-                <b class="text-foreground">{summary}</b>
-            </p>
+            <div class="text-muted-foreground flex items-start gap-2 text-sm" role="status" aria-atomic="true">
+                <UsersRound class="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span>{isEmail ? ta.email.recipients : `${channelLabels[channel]}: ${ta.email.recipients}`}</span>
+                    <span class="bg-muted text-foreground max-w-full rounded-md px-2 py-0.5 break-words">{summary}</span>
+                </div>
+            </div>
 
             <div class="flex items-center gap-3">
                 <Button
                     onclick={submit}
                     isLoading={sending}
-                    isDisabled={!(body || bodyRaw) || (isEmail && !subject) || recipientsInvalid}
+                    isDisabled={!(body || bodyRaw).trim() || (isEmail && !subject.trim()) || recipientsInvalid}
                 >
                     Send
                 </Button>

@@ -623,17 +623,17 @@
                 </FormSection>
             </div>
 
-            <div class="grid gap-2">
-                <SelectList bind:items={rolesItems} disabledItems={rolesDisabled}>
-                    {t.account.roles.replaceAll(',', ' ')}
-                </SelectList>
-                <SelectList bind:items={groupsItems} disabledItems={groupsDisabled}>
-                    {t.account.groups.replaceAll(',', ' ')}
-                </SelectList>
-            </div>
+            <FormSection title={ta.common.access}>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <SelectList bind:items={rolesItems} disabledItems={rolesDisabled} maxWidth="100%">
+                        {t.account.roles.replaceAll(',', ' ')}
+                    </SelectList>
+                    <SelectList bind:items={groupsItems} disabledItems={groupsDisabled} maxWidth="100%">
+                        {t.account.groups.replaceAll(',', ' ')}
+                    </SelectList>
+                </div>
 
-            <div class="grid gap-4 md:grid-cols-2">
-                <div class="flex items-center">
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
                     {#if !expires && isSelf}
                         <Tooltip text={`${ta.users.antiLockout.rule}: ${ta.users.antiLockout.disable}`}>
                             <InputCheckbox ariaLabel={t.account.accessExp} bind:checked={expires} disabled>
@@ -645,48 +645,50 @@
                             {t.account.accessExp}
                         </InputCheckbox>
                     {/if}
+                    {#if expires}
+                        <div class="min-w-0" transition:slide={{ duration: 150 }}>
+                            <InputDateTimeCombo
+                                label={t.account.accessExp}
+                                bind:value={expDate}
+                                bind:timeValue={expTime}
+                                withTime
+                                min={fmtDateInput()}
+                                required
+                                openTop
+                            />
+                        </div>
+                    {/if}
                 </div>
-                {#if expires}
-                    <div transition:slide={{ duration: 150 }}>
-                        <InputDateTimeCombo
-                            label={t.account.accessExp}
-                            bind:value={expDate}
-                            bind:timeValue={expTime}
-                            withTime
-                            min={fmtDateInput()}
-                            required
-                            openTop
-                        />
-                    </div>
-                {/if}
-            </div>
+            </FormSection>
 
-            <div class="grid gap-4 md:grid-cols-2">
-                <div class="grid content-start gap-4">
-                    <LabeledValue label={t.account.userCreated}>
-                        {formatDateFromTs(user.created_at)}
-                    </LabeledValue>
-                    <LabeledValue label={ta.users.lastLogin}>
-                        {#if user.last_login}
-                            {formatDateFromTs(user.last_login)}
-                        {:else}
-                            {t.common.never}
-                        {/if}
-                    </LabeledValue>
+            <FormSection title={ta.common.activity}>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <div class="grid content-start gap-4">
+                        <LabeledValue label={t.account.userCreated}>
+                            {formatDateFromTs(user.created_at)}
+                        </LabeledValue>
+                        <LabeledValue label={ta.users.lastLogin}>
+                            {#if user.last_login}
+                                {formatDateFromTs(user.last_login)}
+                            {:else}
+                                {t.common.never}
+                            {/if}
+                        </LabeledValue>
+                    </div>
+                    <div class="grid content-start gap-4">
+                        <LabeledValue label={t.account.passwordExpiry}>
+                            {#if user.password_expires}
+                                {formatDateFromTs(user.password_expires)}
+                            {:else}
+                                {t.common.never}
+                            {/if}
+                        </LabeledValue>
+                        <LabeledValue label={t.account.mfaActivated}>
+                            <CheckIcon checked={!!user.webauthn_user_id || hasOtp} />
+                        </LabeledValue>
+                    </div>
                 </div>
-                <div class="grid content-start gap-4">
-                    <LabeledValue label={t.account.passwordExpiry}>
-                        {#if user.password_expires}
-                            {formatDateFromTs(user.password_expires)}
-                        {:else}
-                            {t.common.never}
-                        {/if}
-                    </LabeledValue>
-                    <LabeledValue label={t.account.mfaActivated}>
-                        <CheckIcon checked={!!user.webauthn_user_id || hasOtp} />
-                    </LabeledValue>
-                </div>
-            </div>
+            </FormSection>
 
             <div class="flex items-center gap-3">
                 {#if edited}

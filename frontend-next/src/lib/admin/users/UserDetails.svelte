@@ -206,11 +206,17 @@
         {:else if selected === TAB_DEVICES}
             <Devices {userId} />
         {:else if selected === TAB_APPS}
+            {#key userId}
             <UserClients
                 {userId}
+                description={ta.users.consents.desc}
+                empty={ta.users.consents.none}
+                revokeDesc={ta.users.consents.revokeDesc}
+                revokeAllDesc={ta.users.consents.revokeAllDesc}
                 sessionsWarning={ta.users.consents.sessionsWarning}
                 loginState={session.get()?.user_id === userId ? 'admin' : undefined}
             />
+            {/key}
         {:else if selected === TAB_LOGOUT}
             <UserForceLogout {userId} />
         {/if}

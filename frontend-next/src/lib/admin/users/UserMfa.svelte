@@ -1,10 +1,8 @@
 <script lang="ts">
-    import EmptyState from '$lib/EmptyState.svelte';
+    import MfaMethod from '$lib/MfaMethod.svelte';
     import Modal from '$lib5/Modal.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { useI18n } from '$state/i18n.svelte';
-    import { KeyRound, Smartphone } from '@lucide/svelte';
-    import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import type { UserResponse } from '$api/types/user.ts';
     import { fetchDelete, fetchGet } from '$api/fetch';
     import type { PasskeyResponse } from '$api/types/webauthn.ts';
@@ -33,15 +31,25 @@
     async function confirmDelete() {
         if (!target) return;
         const { kind, id } = target;
-        target = undefined;
+        err = '';
+        deleting = true;
         if (kind === 'passkey') await onDelete(id);
         else await onDeleteOtp(id);
+        deleting = false;
+        // an error stays in the dialog, the entry is still there
+        if (!err) target = undefined;
     }
 
+    // a failed delete; load errors belong to their own section
     let err = $state('');
+    let deleting = $state(false);
     let passkeys: PasskeyResponse[] = $state([]);
+    let loadingPasskeys = $state(true);
+    let passkeyError = $state<string>();
 
     let otps: OtpResponse[] = $state([]);
+    let loadingOtps = $state(false);
+    let otpError = $state<string>();
     let isOtpEnabled = $state(false);
 
     $effect(() => {
@@ -55,12 +63,13 @@
     });
 
     async function fetchPasskeys() {
+        loadingPasskeys = true;
         let res = await fetchGet<PasskeyResponse[]>(`/auth/v1/users/${user.id}/webauthn`);
+        passkeyError = res.body ? undefined : res.error?.message || 'Error';
         if (res.body) {
             passkeys = res.body;
-        } else {
-            err = res.error?.message || 'Error';
         }
+        loadingPasskeys = false;
     }
 
     async function onDelete(name: string) {
@@ -84,12 +93,13 @@
     }
 
     async function fetchOtps() {
+        loadingOtps = true;
         let res = await fetchGet<OtpResponse[]>(`/auth/v1/users/${user.id}/otp`);
+        otpError = res.body ? undefined : res.error?.message || 'Error';
         if (res.body) {
             otps = res.body;
-        } else {
-            err = res.error?.message || 'Error';
         }
+        loadingOtps = false;
     }
 
     async function onDeleteOtp(id: string) {
@@ -104,43 +114,33 @@
 
 <Template id={TPL_IS_OTP_ENABLED} bind:value={isOtpEnabled} />
 
-<div class="grid max-w-2xl gap-4">
+<div class="mx-auto grid w-full max-w-2xl gap-4">
+    <MfaMethod
+        title={ta.users.mfa.webauthn.title}
+        loading={loadingPasskeys}
+        error={passkeyError}
+        empty={passkeys.length === 0 ? ta.users.mfa.webauthn.noMfaKeys : undefined}
+    >
+        {#each passkeys as passkey (passkey.name)}
+            <UserPasskey {passkey} showDelete onDelete={name => ((err = ''), (target = { kind: 'passkey', id: name, name }))} />
+        {/each}
+    </MfaMethod>
+
     {#if isOtpEnabled}
-        <h3 class="font-semibold">{ta.users.mfa.webauthn.title}</h3>
-    {/if}
-    {#if passkeys.length === 0}
-        <EmptyState icon={KeyRound} text={ta.users.mfa.webauthn.noMfaKeys} />
-    {:else}
-        <div class="text-muted-foreground grid gap-1 text-sm">
-            <p>{ta.users.mfa.webauthn.mfaDelete1}</p>
-            <p>{@html ta.users.mfa.webauthn.mfaDelete2}</p>
-        </div>
-
-        <div class="grid gap-2">
-            {#each passkeys as passkey (passkey.name)}
-                <UserPasskey {passkey} showDelete onDelete={name => (target = { kind: 'passkey', id: name, name })} />
-            {/each}
-        </div>
-    {/if}
-
-    <h3 class="font-semibold">{ta.users.mfa.otp.title}</h3>
-    {#if otps.length === 0}
-        <EmptyState icon={Smartphone} text={ta.users.mfa.otp.noMfaOtps} />
-    {:else}
-        <div class="text-muted-foreground grid gap-1 text-sm">
-            <p>{ta.users.mfa.otp.mfaDelete1}</p>
-            <p>{@html ta.users.mfa.otp.mfaDelete2}</p>
-        </div>
-
-        <div class="grid gap-2">
+        <MfaMethod
+            title={ta.users.mfa.otp.title}
+            loading={loadingOtps}
+            error={otpError}
+            empty={otps.length === 0 ? ta.users.mfa.otp.noMfaOtps : undefined}
+        >
             {#each otps as otp (otp.id)}
-                <UserOtp {otp} showInactive={true} onDelete={id => (target = { kind: 'otp', id, name: otp.name ?? '' })} />
+                <UserOtp
+                    {otp}
+                    showInactive
+                    onDelete={id => ((err = ''), (target = { kind: 'otp', id, name: otp.name ?? '' }))}
+                />
             {/each}
-        </div>
-    {/if}
-
-    {#if err}
-        <ErrorAlert {err} />
+        </MfaMethod>
     {/if}
 </div>
 
@@ -152,8 +152,11 @@
             {@html (target.kind === 'passkey' ? ta.users.mfa.webauthn : ta.users.mfa.otp).mfaDelete2}
         </p>
     {/if}
+    {#if err}
+        <p class="text-destructive text-sm" role="alert">{err}</p>
+    {/if}
     <div class="flex flex-wrap justify-end gap-2">
-        <Button level={3} onclick={() => (target = undefined)}>{t.common.cancel}</Button>
-        <Button level={-1} onclick={confirmDelete}>{t.common.delete}</Button>
+        <Button level={3} onclick={() => (target = undefined)} isDisabled={deleting}>{t.common.cancel}</Button>
+        <Button level={-1} onclick={confirmDelete} isLoading={deleting}>{t.common.delete}</Button>
     </div>
 </Modal>

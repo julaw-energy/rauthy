@@ -93,6 +93,7 @@
             selected={provider?.id}
             onSelect={id => pid.set(id)}
             title={provider?.name ?? ''}
+            header={false}
             actions={addEntry}
         >
             {#snippet table(viewSwitch)}

@@ -1,6 +1,8 @@
 <script lang="ts">
     import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
+    import EntityHeader from '$lib5/EntityHeader.svelte';
+    import { UsersRound } from '@lucide/svelte';
     import Tabs from '$lib5/tabs/Tabs.svelte';
     import type { GroupResponse } from '$api/types/groups.ts';
     import GroupConfig from '$lib5/admin/groups/GroupConfig.svelte';
@@ -34,11 +36,13 @@
     });
 </script>
 
-<div class="ld-top flex flex-wrap items-start gap-2">
-    <div class="min-w-[16rem] flex-1">
-        <Tabs {tabs} bind:selected bind:focusFirst />
-    </div>
-    <GroupDelete {group} {onSave} />
+<div class="ld-top">
+    <EntityHeader title={group.name} icon={UsersRound}>
+        {#snippet actions()}
+            <GroupDelete {group} {onSave} />
+        {/snippet}
+    </EntityHeader>
+    <Tabs {tabs} bind:selected bind:focusFirst />
 </div>
 
 <div class="ld-body">

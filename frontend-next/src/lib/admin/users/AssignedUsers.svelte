@@ -6,8 +6,10 @@
     import type { PatchOp } from '$api/types/generic.ts';
     import type { UserResponse, UserResponseSimple } from '$api/types/user.ts';
     import Button from '$lib5/button/Button.svelte';
-    import IconTrash from '$icons/IconTrash.svelte';
-    import { ChevronLeft, ChevronRight, ExternalLink } from '@lucide/svelte';
+    import { ChevronLeft, ChevronRight, ExternalLink, UserMinus } from '@lucide/svelte';
+    import Modal from '$lib5/Modal.svelte';
+    import EntityName from '$lib5/EntityName.svelte';
+    import { Info } from '@lucide/svelte';
     import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import * as Select from '$lib/components/ui/select';
     import { Button as UiButton } from '$lib/components/ui/button';
@@ -17,6 +19,10 @@
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { useSession } from '$state/session.svelte';
+
+    // Groups / roles for which the removal was already confirmed once in this page session. UI only: a reload
+    // or a new login asks again.
+    const confirmed = new Set<string>();
 
     let {
         name,
@@ -41,6 +47,8 @@
     let session = useSession('admin');
 
     let err = $state('');
+    let pending: undefined | UserResponseSimple = $state();
+    let showConfirm = $state(false);
     let users: UserResponseSimple[] = $state([]);
     let loaded = $state(false);
     let searchValue = $state('');
@@ -154,6 +162,24 @@
         return chars;
     }
 
+    // the first removal for this group / role asks, the following ones for the same group / role do not
+    function askRemove(user: UserResponseSimple) {
+        if (confirmed.has(`${patchKey}:${name}`)) {
+            void onRemove(user.id);
+            return;
+        }
+        pending = user;
+        showConfirm = true;
+    }
+
+    async function confirmRemove() {
+        if (!pending) return;
+        confirmed.add(`${patchKey}:${name}`);
+        showConfirm = false;
+        await onRemove(pending.id);
+        pending = undefined;
+    }
+
     async function onRemove(userId: string) {
         const assignment = name;
         const url = usersUrl;
@@ -262,13 +288,15 @@
                         <ExternalLink class="size-4" />
                     </UiButton>
                     {#if canDelete}
-                        <Button
-                            level={-3}
-                            ariaLabel={`${msgRemove}: ${user.email}`}
-                            onclick={() => onRemove(user.id)}
+                        <UiButton
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={`${msgRemove}: ${user.email}`}
+                            title={`${msgRemove}: ${user.email}`}
+                            onclick={() => askRemove(user)}
                         >
-                            <IconTrash width="1rem" />
-                        </Button>
+                            <UserMinus class="size-4" />
+                        </UiButton>
                     {/if}
                 </div>
                 {#if openId === user.id}
@@ -315,3 +343,25 @@
         </div>
     {/if}
 </div>
+
+<Modal bind:showModal={showConfirm} ariaLabel={msgRemove} class="max-w-[calc(100vw-3rem)] sm:max-w-md">
+    <h3 class="pr-6 text-base leading-snug font-semibold sm:text-lg">{msgRemove}</h3>
+    <p class="text-sm">
+        {patchKey === 'groups' ? `This user will no longer be a member of the group "${name}".` : `This user will lose the role "${name}".`}
+        The {patchKey === 'groups' ? 'group' : 'role'} itself and the user account are not deleted.
+    </p>
+    {#if pending}
+        <EntityName name={pending.email} mono />
+    {/if}
+    <p class="text-muted-foreground flex items-start gap-2 text-sm">
+        <Info class="mt-0.5 size-4 shrink-0" />
+        <span>
+            You will not be asked again when you remove other users from this {patchKey === 'groups' ? 'group' : 'role'}, until you reload the
+            page or sign in again.
+        </span>
+    </p>
+    <div class="flex flex-wrap justify-end gap-2">
+        <Button level={3} onclick={() => (showConfirm = false)}>Cancel</Button>
+        <Button level={-1} onclick={confirmRemove}>{msgRemove}</Button>
+    </div>
+</Modal>

@@ -2,6 +2,8 @@
     import { guard } from '$lib/unsaved.svelte';
     import ApiKeyConfig from './ApiKeyConfig.svelte';
     import ApiKeySecret from './ApiKeySecret.svelte';
+    import EntityHeader from '$lib5/EntityHeader.svelte';
+    import { KeyRound } from '@lucide/svelte';
     import Tabs from '$lib5/tabs/Tabs.svelte';
     import type { ApiKeyResponse } from '$api/types/api_keys.ts';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
@@ -31,11 +33,13 @@
 </script>
 
 <div class="ld-root flex flex-col gap-4">
-    <div class="ld-top flex flex-wrap items-start gap-2">
-        <div class="min-w-[16rem] flex-1">
-            <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
-        </div>
-        <ApiKeyDelete {key} {onSave} />
+    <div class="ld-top">
+        <EntityHeader title={key.name} icon={KeyRound}>
+            {#snippet actions()}
+                <ApiKeyDelete {key} {onSave} />
+            {/snippet}
+        </EntityHeader>
+        <Tabs {tabs} bind:selected={() => selected, tab => guard(() => (selected = tab))} bind:focusFirst />
     </div>
 
     <div class="ld-body">

@@ -3,6 +3,7 @@
     // former "Delete" tabs. `run` returns an error message, or nothing when it worked.
     import type { Snippet } from 'svelte';
     import { Trash2 } from '@lucide/svelte';
+    import EntityName from '$lib5/EntityName.svelte';
     import Modal from '$lib5/Modal.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -69,7 +70,7 @@
     <h3 class="pr-6 text-base leading-snug font-semibold sm:text-lg">{t.common.delete}</h3>
     <p class="text-sm">{title}</p>
     {#if name}
-        <p class="text-sm font-semibold break-all">{name}</p>
+        <EntityName {name} />
     {/if}
     {#if message}
         <p class="text-muted-foreground text-sm">{message}</p>

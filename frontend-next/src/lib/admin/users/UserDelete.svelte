@@ -1,4 +1,5 @@
 <script lang="ts">
+    import EntityName from '$lib5/EntityName.svelte';
     import Modal from '$lib5/Modal.svelte';
     import { Trash2 } from '@lucide/svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
@@ -56,7 +57,7 @@
 
 <Modal bind:showModal ariaLabel={ta.users.deleteUser}>
     <h3 class="text-lg font-semibold">{ta.users.deleteUser}</h3>
-    <p class="font-mono text-sm break-all">{email}</p>
+    <EntityName name={email} mono />
     <ErrorAlert {err} />
     <div class="flex flex-wrap justify-end gap-2">
         <Button level={3} onclick={() => (showModal = false)}>{t.common.cancel}</Button>

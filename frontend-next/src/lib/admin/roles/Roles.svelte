@@ -161,6 +161,7 @@
             selected={role?.id}
             onSelect={id => rid.set(id)}
             title={role?.name ?? ''}
+            header={false}
             actions={addEntry}
         >
             {#snippet table(viewSwitch)}

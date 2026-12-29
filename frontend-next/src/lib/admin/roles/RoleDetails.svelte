@@ -1,7 +1,9 @@
 <script lang="ts">
     import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
+    import EntityHeader from '$lib5/EntityHeader.svelte';
     import Tabs from '$lib5/tabs/Tabs.svelte';
+    import { BadgeCheck } from '@lucide/svelte';
     import type { RoleResponse } from '$api/types/roles.ts';
     import RoleConfig from '$lib5/admin/roles/RoleConfig.svelte';
     import RoleDelete from '$lib5/admin/roles/RoleDelete.svelte';
@@ -34,11 +36,13 @@
     });
 </script>
 
-<div class="ld-top flex flex-wrap items-start gap-2">
-    <div class="min-w-[16rem] flex-1">
-        <Tabs {tabs} bind:selected bind:focusFirst />
-    </div>
-    <RoleDelete {role} {onSave} />
+<div class="ld-top">
+    <EntityHeader title={role.name} icon={BadgeCheck}>
+        {#snippet actions()}
+            <RoleDelete {role} {onSave} />
+        {/snippet}
+    </EntityHeader>
+    <Tabs {tabs} bind:selected bind:focusFirst />
 </div>
 
 <div class="ld-body">

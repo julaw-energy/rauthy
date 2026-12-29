@@ -1,5 +1,6 @@
 <script lang="ts">
     import MfaMethod from '$lib/MfaMethod.svelte';
+    import EntityName from '$lib5/EntityName.svelte';
     import Modal from '$lib5/Modal.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { useI18n } from '$state/i18n.svelte';
@@ -147,7 +148,7 @@
 <Modal bind:showModal={() => !!target, v => !v && (target = undefined)} ariaLabel={t.common.delete}>
     <h3 class="text-lg font-semibold">{t.common.delete}?</h3>
     {#if target}
-        <p class="font-mono text-sm">{target.name}</p>
+        <EntityName name={target.name} mono />
         <p class="text-muted-foreground text-sm">
             {@html (target.kind === 'passkey' ? ta.users.mfa.webauthn : ta.users.mfa.otp).mfaDelete2}
         </p>

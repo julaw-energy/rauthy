@@ -10,7 +10,7 @@
     import { useTrigger } from '$lib/state/callback.svelte';
     import AuditHistory from '$lib5/admin/audit/AuditHistory.svelte';
     import { HISTORY_TAB } from '$lib5/admin/audit/system';
-    import EntryAvatar from '$lib/EntryAvatar.svelte';
+    import EntityHeader from '$lib5/EntityHeader.svelte';
 
     let {
         client,
@@ -63,21 +63,17 @@
 </script>
 
 <div class="ld-top">
-    <div class="mb-4 flex flex-wrap items-center gap-4">
-        <EntryAvatar
-            name={client.name || client.id}
-            image={`/auth/v1/clients/${encodeURIComponent(client.id)}/logo?fallback=false`}
-        />
-        <div class="min-w-0 flex-1">
-            <h2 class="truncate text-xl font-semibold">{client.name || client.id}</h2>
-            <p class="text-muted-foreground truncate text-sm">
-                {[client.name ? client.id : '', client.confidential ? ta.clients.confidential : 'Public']
-                    .filter(Boolean)
-                    .join(' · ')}
-            </p>
-        </div>
-        <ClientDelete {client} {onSave} />
-    </div>
+    <EntityHeader
+        title={client.name || client.id}
+        subtitle={[client.name ? client.id : '', client.confidential ? ta.clients.confidential : 'Public']
+            .filter(Boolean)
+            .join(' · ')}
+        image={`/auth/v1/clients/${encodeURIComponent(client.id)}/logo?fallback=false`}
+    >
+        {#snippet actions()}
+            <ClientDelete {client} {onSave} />
+        {/snippet}
+    </EntityHeader>
     <Tabs {tabs} wrap bind:selected={() => selected, pick} bind:focusFirst />
 </div>
 

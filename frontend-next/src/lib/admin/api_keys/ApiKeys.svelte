@@ -113,6 +113,7 @@
             selected={key?.name}
             onSelect={id => kid.set(id)}
             title={key?.name ?? ''}
+            header={false}
             actions={addEntry}
         >
             {#snippet table(viewSwitch)}

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { ShieldCheck } from '@lucide/svelte';
+    import EntityName from '$lib5/EntityName.svelte';
     import Modal from '$lib5/Modal.svelte';
     import EmptyState from '$lib/EmptyState.svelte';
     import { useI18n } from '$state/i18n.svelte.js';
@@ -222,7 +223,7 @@
 <Modal bind:showModal={showRevoke} ariaLabel={t.account.privacy.revoke} strict>
     {#if target}
         <h3 class="text-lg font-semibold">{t.account.privacy.revoke}</h3>
-        <p class="text-sm font-semibold break-all">{target.client_name || target.client_id}</p>
+        <EntityName name={target.client_name || target.client_id} />
         <p class="text-muted-foreground text-sm">{revokeDesc ?? t.account.privacy.revokeDesc}</p>
         <p class="text-destructive text-sm font-semibold">{sessionsWarning}</p>
         <ErrorAlert {err} />

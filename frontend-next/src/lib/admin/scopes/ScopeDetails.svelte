@@ -5,7 +5,8 @@
     import type { ScopeResponse } from '$api/types/scopes.ts';
     import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
-    import Tabs from '$lib5/tabs/Tabs.svelte';
+    import EntityHeader from '$lib5/EntityHeader.svelte';
+    import { Tag } from '@lucide/svelte';
 
     let {
         attrs,
@@ -21,30 +22,16 @@
 
     let t = useI18n();
     let ta = useI18nAdmin();
-
-    const tabs = [ta.nav.config];
-    let selected = $state(tabs[0]);
-
-    let focusFirst: undefined | (() => void) = $state();
-
-    $effect(() => {
-        if (scope.id) {
-            requestAnimationFrame(() => {
-                focusFirst?.();
-            });
-        }
-    });
 </script>
 
-<div class="ld-top flex flex-wrap items-start gap-2">
-    <div class="min-w-[16rem] flex-1">
-        <Tabs {tabs} bind:selected bind:focusFirst />
-    </div>
-    <ScopeDelete {scope} {onSave} />
+<div class="ld-top">
+    <EntityHeader title={scope.name} icon={Tag}>
+        {#snippet actions()}
+            <ScopeDelete {scope} {onSave} />
+        {/snippet}
+    </EntityHeader>
 </div>
 
 <div class="ld-body">
-    {#if selected === ta.nav.config}
-        <ScopeConfig {attrs} {scope} {scopes} {onSave} />
-    {/if}
+    <ScopeConfig {attrs} {scope} {scopes} {onSave} />
 </div>

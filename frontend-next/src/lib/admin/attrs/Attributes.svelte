@@ -172,6 +172,7 @@
             selected={attr?.name}
             onSelect={id => an.set(id)}
             title={attr?.name ?? ''}
+            header={false}
             actions={addEntry}
         >
             {#snippet table(viewSwitch)}

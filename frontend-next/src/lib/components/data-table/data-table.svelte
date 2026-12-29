@@ -865,8 +865,9 @@
     <AlertDialog.Root open={toDelete !== undefined} onOpenChange={(open) => { if (!open && !deleting) toDelete = undefined; }}>
         <AlertDialog.Content>
             <AlertDialog.Header>
-                <AlertDialog.Title>{remove.verb ?? "Delete"} {toDelete !== undefined ? (remove.label?.(toDelete) ?? "this record") : ""}?</AlertDialog.Title>
+                <AlertDialog.Title>{remove.verb ?? "Delete"}?</AlertDialog.Title>
                 <AlertDialog.Description>{remove.description ?? "This cannot be undone."}</AlertDialog.Description>
+                <p class="bg-muted/60 border-primary/40 rounded-md border-l-4 px-3 py-2 text-sm font-semibold break-all">{toDelete !== undefined ? (remove.label?.(toDelete) ?? "this record") : ""}</p>
             </AlertDialog.Header>
             {#if deleteError.length > 0}
                 <div class="rounded-md border border-destructive/50 bg-destructive/10 p-2 text-sm text-destructive" role="alert">

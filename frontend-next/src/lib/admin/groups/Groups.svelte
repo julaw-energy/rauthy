@@ -161,6 +161,7 @@
             selected={group?.id}
             onSelect={id => gid.set(id)}
             title={group?.name ?? ''}
+            header={false}
             actions={addEntry}
         >
             {#snippet table(viewSwitch)}

@@ -164,6 +164,7 @@
             selected={scope?.id}
             onSelect={id => sid.set(id)}
             title={scope?.name ?? ''}
+            header={false}
             actions={addEntry}
         >
             {#snippet table(viewSwitch)}

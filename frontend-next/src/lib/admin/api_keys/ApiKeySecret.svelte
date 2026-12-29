@@ -10,6 +10,8 @@
     import InputPassword from '$lib5/form/InputPassword.svelte';
     import FormSection from '$lib5/FormSection.svelte';
     import { TriangleAlert } from '@lucide/svelte';
+    import Modal from '$lib5/Modal.svelte';
+    import EntityName from '$lib5/EntityName.svelte';
 
     let {
         key,
@@ -22,6 +24,7 @@
 
     let err = $state('');
     let generating = $state(false);
+    let showConfirm = $state(false);
     let secret = $state('');
     let curl = $state('');
     let curlPretty = $state('');
@@ -33,6 +36,7 @@
     });
 
     async function generateSecret() {
+        showConfirm = false;
         if (generating) return;
         generating = true;
         err = '';
@@ -52,7 +56,7 @@
 <div class="grid max-w-2xl gap-4">
     <FormSection title={ta.api_key.secret}>
         {#snippet actions()}
-            <Button level={!secret ? 1 : 3} onclick={generateSecret} isLoading={generating}>
+            <Button level={!secret ? 1 : 3} onclick={() => (showConfirm = true)} isLoading={generating}>
                 {t.passwordReset.generate}
             </Button>
         {/snippet}
@@ -68,14 +72,17 @@
 
         {#if secret}
             <div transition:slide={{ duration: 150 }}>
-                <InputPassword
-                    autocomplete="off"
-                    value={secret}
-                    label="API Key"
-                    placeholder="API Key"
-                    disabled
-                    showCopy
-                />
+                <!-- keyed: every newly generated secret starts hidden again, like upstream -->
+                {#key secret}
+                    <InputPassword
+                        autocomplete="off"
+                        value={secret}
+                        label="API Key"
+                        placeholder="API Key"
+                        disabled
+                        showCopy
+                    />
+                {/key}
             </div>
         {/if}
         <Msg {err} />
@@ -108,3 +115,19 @@
         </div>
     {/if}
 </div>
+
+<Modal bind:showModal={showConfirm} ariaLabel="Generate a new secret" class="max-w-[calc(100vw-3rem)] sm:max-w-md">
+    <h3 class="pr-6 text-base leading-snug font-semibold sm:text-lg">Generate a new secret?</h3>
+    <EntityName name={key.name} mono />
+    <p class="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+        <TriangleAlert class="mt-0.5 size-4 shrink-0 text-amber-500" />
+        <span>
+            The current secret stops working immediately. Every request that still uses it will fail until it is updated
+            with the new secret. This cannot be undone.
+        </span>
+    </p>
+    <div class="flex flex-wrap justify-end gap-2">
+        <Button level={3} onclick={() => (showConfirm = false)}>{t.common.cancel}</Button>
+        <Button level={-1} onclick={generateSecret}>{t.passwordReset.generate}</Button>
+    </div>
+</Modal>

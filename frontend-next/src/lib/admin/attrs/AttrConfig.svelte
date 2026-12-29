@@ -188,6 +188,7 @@
         {/if}
         <Input
             bind:value={defaultValue}
+            formatBadge={t.account.stringOrJson}
             autocomplete="off"
             label={ta.attrs.defaultValue}
             placeholder={ta.attrs.defaultValue}

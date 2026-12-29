@@ -13,6 +13,7 @@
     import Form from '$lib5/form/Form.svelte';
     import LabeledValue from '$lib5/LabeledValue.svelte';
     import type { SelectItem } from '$lib5/select_list/props.ts';
+    import FormSection from '$lib5/FormSection.svelte';
     import SelectList from '$lib5/select_list/SelectList.svelte';
     import { PATTERN_ROLE_SCOPE } from '$utils/patterns';
     import { untrack } from 'svelte';
@@ -118,52 +119,57 @@
 
 <div class="max-w-xl" {@attach edits.watch}>
     <Form action={`/auth/v1/scopes/${scope.id}`} {onSubmit}>
-        <LabeledValue label="ID" mono copyToClip={scope.id}>
-            {scope.id}
-        </LabeledValue>
+        <FormSection title={ta.common.information}>
+            <LabeledValue label="ID" mono copyToClip={scope.id}>
+                {scope.id}
+            </LabeledValue>
 
-        <Input
-            bind:value={name}
-            autocomplete="off"
-            label={ta.scopes.name}
-            placeholder={ta.scopes.name}
-            disabled={isDefault}
-            required
-            pattern={PATTERN_ROLE_SCOPE}
-        />
-
-        {#if isDefault}
-            <p class="text-muted-foreground text-sm">{ta.scopes.defaultNoMod}</p>
-        {:else}
-            <div class="text-muted-foreground grid gap-1 text-sm">
-                <p>{ta.scopes.mapping1}</p>
-                <p>{ta.scopes.mapping2}</p>
-            </div>
-
-            {#if itemsAccess}
-                <SelectList bind:items={itemsAccess}>Access Token Mappings</SelectList>
+            <Input
+                bind:value={name}
+                autocomplete="off"
+                label={ta.scopes.name}
+                placeholder={ta.scopes.name}
+                disabled={isDefault}
+                required
+                pattern={PATTERN_ROLE_SCOPE}
+            />
+            {#if isDefault}
+                <p class="text-muted-foreground text-sm">{ta.scopes.defaultNoMod}</p>
             {/if}
+        </FormSection>
 
-            {#if itemsId}
-                <SelectList bind:items={itemsId}>Id Token Mappings</SelectList>
-            {/if}
+        {#if !isDefault}
+            <FormSection title="Token mappings">
+                <div class="text-muted-foreground grid gap-1 text-sm">
+                    <p>{ta.scopes.mapping1}</p>
+                    <p>{ta.scopes.mapping2}</p>
+                </div>
 
-            <InputCheckbox bind:checked={claimsAtRoot} ariaLabel={ta.scopes.claimsAtRoot}>
-                {ta.scopes.claimsAtRoot}
-            </InputCheckbox>
-            {#if claimsAtRoot}
-                <p class="text-sm text-amber-600 dark:text-amber-400">
-                    {ta.scopes.claimsAtRootWarning}
-                    <a
-                        class="underline"
-                        href="https://www.iana.org/assignments/jwt/jwt.xhtml"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        IANA JWT Claims Registry
-                    </a>
-                </p>
-            {/if}
+                {#if itemsAccess}
+                    <SelectList stacked maxWidth="100%" bind:items={itemsAccess}>Access Token Mappings</SelectList>
+                {/if}
+
+                {#if itemsId}
+                    <SelectList stacked maxWidth="100%" bind:items={itemsId}>Id Token Mappings</SelectList>
+                {/if}
+
+                <InputCheckbox bind:checked={claimsAtRoot} ariaLabel={ta.scopes.claimsAtRoot}>
+                    {ta.scopes.claimsAtRoot}
+                </InputCheckbox>
+                {#if claimsAtRoot}
+                    <p class="text-sm text-amber-600 dark:text-amber-400">
+                        {ta.scopes.claimsAtRootWarning}
+                        <a
+                            class="underline"
+                            href="https://www.iana.org/assignments/jwt/jwt.xhtml"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            IANA JWT Claims Registry
+                        </a>
+                    </p>
+                {/if}
+            </FormSection>
         {/if}
 
         {#if !isDefault}

@@ -7,6 +7,7 @@
     import { useI18n } from '$state/i18n.svelte';
     import { fetchDelete } from '$api/fetch';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
+    import { isSystemUserId } from '$lib5/admin/audit/system';
     import { useSession } from '$state/session.svelte';
 
     let {
@@ -43,13 +44,7 @@
     let showModal = $state(false);
 </script>
 
-{#if session.get()?.user_id === userId}
-    <span title={`${ta.users.antiLockout.rule}: ${ta.users.antiLockout.delete}`}>
-        <Button level={-3} isDisabled onclick={() => {}}>
-            <span class="flex items-center gap-1.5"><Trash2 class="size-4" />{t.common.delete}</span>
-        </Button>
-    </span>
-{:else}
+{#if session.get()?.user_id !== userId && !isSystemUserId(userId)}
     <Button level={-3} onclick={() => ((err = ''), (showModal = true))}>
         <span class="flex items-center gap-1.5"><Trash2 class="size-4" />{t.common.delete}</span>
     </Button>

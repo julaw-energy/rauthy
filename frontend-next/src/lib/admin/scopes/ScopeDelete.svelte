@@ -19,7 +19,7 @@
 <DeleteAction
     title={ta.scopes.delete1}
     name={scope.name}
-    disabledReason={isDefaultScope(scope.name) ? ta.scopes.deleteDefault : undefined}
+    deletable={!isDefaultScope(scope.name)}
     run={async () => {
         let res = await fetchDelete(`/auth/v1/scopes/${scope.id}`);
         return res.error?.message;

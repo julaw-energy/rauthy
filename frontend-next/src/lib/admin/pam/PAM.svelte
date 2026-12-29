@@ -356,6 +356,7 @@
                 selected={selectedUser && String(selectedUser.id)}
                 onSelect={id => (selectedUser = users.find(u => String(u.id) === id))}
                 title={selectedUser?.name ?? ''}
+                header={false}
                 actions={addButton}
             >
                 {#snippet table(viewSwitch)}
@@ -406,6 +407,7 @@
                 selected={selectedGroup && String(selectedGroup.id)}
                 onSelect={id => (selectedGroup = groups.find(g => String(g.id) === id))}
                 title={selectedGroup?.name ?? ''}
+                header={false}
                 actions={addButton}
             >
                 {#snippet table(viewSwitch)}
@@ -449,6 +451,7 @@
                 selected={selectedHost?.id}
                 onSelect={id => (selectedHost = hosts.find(x => x.id === id))}
                 title={selectedHost?.name ?? ''}
+                header={false}
                 actions={addButton}
             >
                 {#snippet table(viewSwitch)}

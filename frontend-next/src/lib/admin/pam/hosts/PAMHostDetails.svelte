@@ -9,6 +9,9 @@
         PamHostUpdateRequest,
     } from '$api/types/pam';
     import { fetchDelete, fetchGet, fetchPut } from '$api/fetch';
+    import { Server } from '@lucide/svelte';
+    import EntityHeader from '$lib5/EntityHeader.svelte';
+    import DeleteAction from '$lib5/admin/DeleteAction.svelte';
     import LabeledValue from '$lib/LabeledValue.svelte';
     import { PATTERN_LINUX_HOSTNAME } from '$utils/patterns';
     import Input from '$lib/form/Input.svelte';
@@ -43,7 +46,6 @@
 
     let success = $state(false);
     let err = $state('');
-    let showDeleteConfirm = $state(false);
     let url = $derived(`/auth/v1/pam/hosts/${hostSimple.id}`);
 
     let host: undefined | PamHostDetailsResponse = $state();
@@ -53,14 +55,6 @@
         fetchDetails();
     });
 
-    async function deleteHost() {
-        let res = await fetchDelete(url);
-        if (res.error) {
-            err = res.error.message;
-        } else {
-            onDelete();
-        }
-    }
 
     async function fetchDetails() {
         let res = await fetchGet<PamHostDetailsResponse>(url);
@@ -121,6 +115,22 @@
     }
 </script>
 
+<div class="ld-top">
+    <EntityHeader title={hostSimple.name} icon={Server}>
+        {#snippet actions()}
+            <DeleteAction
+                title={ta.pam.deleteHost}
+                name={hostSimple.name}
+                run={async () => {
+                    let res = await fetchDelete(url);
+                    return res.error?.message;
+                }}
+                onDone={onDelete}
+            />
+        {/snippet}
+    </EntityHeader>
+</div>
+
 <div class="grid max-w-2xl gap-4" {@attach edits.watch}>
     {#if host}
         <LabeledValue label="Host ID" copyToClip={host.id} mono>
@@ -169,26 +179,8 @@
                         {t.common.save}
                     </Button>
                 {/if}
-                <Button level={-3} onclick={() => (showDeleteConfirm = !showDeleteConfirm)}>
-                    {t.common.delete}
-                </Button>
                 <Msg {success} />
             </div>
-
-            {#if showDeleteConfirm}
-                <div class="grid gap-2 rounded-xl border p-3" transition:slide={{ duration: 150 }}>
-                    <p class="text-sm">{ta.pam.deleteHost}</p>
-
-                    <div class="flex gap-2">
-                        <Button level={-1} onclick={deleteHost}>
-                            {t.common.delete}
-                        </Button>
-                        <Button level={2} onclick={() => (showDeleteConfirm = false)}>
-                            {t.common.cancel}
-                        </Button>
-                    </div>
-                </div>
-            {/if}
         </Form>
     {/if}
 

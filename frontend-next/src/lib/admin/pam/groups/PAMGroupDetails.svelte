@@ -1,5 +1,7 @@
 <script lang="ts">
     import type { PamGroupHostsCountResponse, PamGroupResponse } from '$api/types/pam';
+    import EntityHeader from '$lib5/EntityHeader.svelte';
+    import DeleteAction from '$lib5/admin/DeleteAction.svelte';
     import LabeledValue from '$lib/LabeledValue.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import IconInfo from '$icons/IconInfo.svelte';
@@ -31,16 +33,6 @@
         fetchHostsCount();
     });
 
-    async function deleteGroup() {
-        let url = `/auth/v1/pam/groups/${group.id}`;
-        let res = await fetchDelete(url);
-        if (res.error) {
-            console.error(res.error);
-        } else {
-            onDelete();
-        }
-    }
-
     async function fetchHostsCount() {
         if (group.typ !== 'host') {
             hostsCount = 0;
@@ -56,6 +48,23 @@
         }
     }
 </script>
+
+<div class="ld-top">
+    <EntityHeader title={group.name} subtitle={group.typ} round>
+        {#snippet actions()}
+            <DeleteAction
+                title={ta.groups.delete1}
+                name={group.name}
+                deletable={canBeDeleted}
+                run={async () => {
+                    let res = await fetchDelete(`/auth/v1/pam/groups/${group.id}`);
+                    return res.error?.message;
+                }}
+                onDone={onDelete}
+            />
+        {/snippet}
+    </EntityHeader>
+</div>
 
 <div class="grid max-w-xl gap-4">
     <LabeledValue label="ID">
@@ -73,6 +82,10 @@
         {/snippet}
     </LabeledValue>
 
+    {#if group.typ === 'host'}
+        <LabeledValue label="Hosts">{hostsCount}</LabeledValue>
+    {/if}
+
     {#if showInfo}
         <p class="text-muted-foreground bg-muted/40 rounded-xl border p-3 text-sm" transition:slide={{ duration: 150 }}>
             {#if group.name === 'wheel-rauthy'}
@@ -89,11 +102,4 @@
         </p>
     {/if}
 
-    {#if canBeDeleted}
-        <div>
-            <Button ariaLabel={t.common.delete} level={-1} onclick={deleteGroup}>
-                {t.common.delete}
-            </Button>
-        </div>
-    {/if}
 </div>

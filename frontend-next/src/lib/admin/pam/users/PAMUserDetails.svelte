@@ -8,6 +8,8 @@
         PamUserResponse,
         PamUserUpdateRequest,
     } from '$api/types/pam';
+    import EntityHeader from '$lib5/EntityHeader.svelte';
+    import DeleteAction from '$lib5/admin/DeleteAction.svelte';
     import LabeledValue from '$lib/LabeledValue.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import Button from '$lib/button/Button.svelte';
@@ -35,7 +37,6 @@
 
     let err = $state('');
     let success = $state(false);
-    let deleteConfirm = $state(false);
     let details: undefined | PamUserDetailsResponse = $state();
 
     interface LinkedGroup {
@@ -57,7 +58,6 @@
     });
 
     async function fetchDetails() {
-        deleteConfirm = false;
 
         let res = await fetchGet<PamUserDetailsResponse>(url);
         if (res.body) {
@@ -178,15 +178,6 @@
             err = res.error?.message || 'Error';
         }
     }
-
-    async function deleteUser() {
-        let res = await fetchDelete(url);
-        if (res.status === 200) {
-            onDelete();
-        } else {
-            err = res.error?.message || 'Error';
-        }
-    }
 </script>
 
 {#snippet snipGroups(header: string, groups: LinkedGroup[], withWheel: boolean = false)}
@@ -233,6 +224,22 @@
     {/if}
 {/snippet}
 
+<div class="ld-top">
+    <EntityHeader title={user.name} subtitle={user.email} round>
+        {#snippet actions()}
+            <DeleteAction
+                title={ta.pam.deleteUser}
+                name={user.name}
+                run={async () => {
+                    let res = await fetchDelete(url);
+                    return res.status === 200 ? undefined : res.error?.message || 'Error';
+                }}
+                onDone={onDelete}
+            />
+        {/snippet}
+    </EntityHeader>
+</div>
+
 <div class="max-w-2xl" {@attach edits.watch}>
     <Form action={url} {onSubmit}>
         <div class="grid gap-4 sm:grid-cols-2">
@@ -273,30 +280,13 @@
             />
         {/if}
 
-        {#if deleteConfirm}
-            <div class="grid gap-2 rounded-xl border p-3">
-                <p class="text-sm">{ta.pam.deleteUser}</p>
-                <div class="flex gap-2">
-                    <Button level={-1} onclick={deleteUser}>
-                        {t.common.delete}
-                    </Button>
-                    <Button level={3} onclick={() => (deleteConfirm = false)}>
-                        {t.common.cancel}
-                    </Button>
-                </div>
-            </div>
-        {:else}
-            <div class="flex flex-wrap items-center gap-2">
-                {#if edits.dirty}
-                    <Button type="submit">
-                        {t.common.save}
-                    </Button>
-                {/if}
-                <Button level={-1} onclick={() => (deleteConfirm = true)}>
-                    {t.common.delete}
+        <div class="flex flex-wrap items-center gap-2">
+            {#if edits.dirty}
+                <Button type="submit">
+                    {t.common.save}
                 </Button>
-                <Msg {success} {err} />
-            </div>
-        {/if}
+            {/if}
+            <Msg {success} {err} />
+        </div>
     </Form>
 </div>

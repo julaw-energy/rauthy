@@ -18,7 +18,6 @@
 <DeleteAction
     title={ta.groups.delete1}
     name={group.name}
-    disabledReason={undefined}
     run={async () => {
         let res = await fetchDelete(`/auth/v1/groups/${group.id}`);
         return res.error?.message;

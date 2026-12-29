@@ -13,7 +13,7 @@
         title,
         name,
         message,
-        disabledReason,
+        deletable = true,
         confirmDisabled = false,
         run,
         onDone,
@@ -24,8 +24,8 @@
         /** what is being deleted, shown in bold below the text (a name or an id) */
         name?: string;
         message?: string;
-        /** set when this entry cannot be deleted: the button is shown disabled with this as its tooltip */
-        disabledReason?: string;
+        /** false for entries that can never be deleted (built-in ones, the own account): no button at all */
+        deletable?: boolean;
         /** keeps the confirm button disabled, e.g. until an extra checkbox is ticked */
         confirmDisabled?: boolean;
         run: () => Promise<string | undefined | void>;
@@ -54,13 +54,7 @@
     }
 </script>
 
-{#if disabledReason}
-    <span title={disabledReason}>
-        <Button level={-3} isDisabled onclick={() => {}}>
-            <span class="flex items-center gap-1.5"><Trash2 class="size-4" />{t.common.delete}</span>
-        </Button>
-    </span>
-{:else}
+{#if deletable}
     <Button level={-3} onclick={() => ((err = ''), (showModal = true))}>
         <span class="flex items-center gap-1.5"><Trash2 class="size-4" />{t.common.delete}</span>
     </Button>

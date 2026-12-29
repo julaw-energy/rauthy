@@ -13,12 +13,15 @@
         items = $bindable(),
         maxWidth = '467pt',
         disabledItems = [],
+        stacked = false,
         children,
     }: {
         items: SelectItem[];
         maxWidth?: string;
         // names of items that are rendered read-only and cannot be toggled
         disabledItems?: string[];
+        /** the label above the entries instead of beside them, for long labels */
+        stacked?: boolean;
         children: Snippet;
     } = $props();
 
@@ -32,9 +35,9 @@
     let readonly = $derived(items.length > 0 && items.every((i) => disabledItems.includes(i.name)));
 </script>
 
-<div class="flex w-full items-start gap-2" style:max-width={maxWidth}>
+<div class="flex w-full gap-2 {stacked ? 'flex-col' : 'items-start'}" style:max-width={maxWidth}>
     <!-- without a visible label the lone edit button gave no hint what it edits -->
-    <span class="w-20 shrink-0 pt-2 text-sm font-medium">{@render children()}</span>
+    <span class="text-sm font-medium {stacked ? '' : 'w-20 shrink-0 pt-2'}">{@render children()}</span>
     <div class="flex min-h-9 flex-1 flex-wrap items-center gap-1.5">
         {#if selected.length === 0}
             <span class="text-muted-foreground text-sm">—</span>

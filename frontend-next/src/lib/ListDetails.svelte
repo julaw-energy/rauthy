@@ -50,7 +50,6 @@ Both views render the same `detail` snippet. Small screens always use the table.
         leading,
         server,
         header = true,
-        heading,
     }: {
         /** remembers the chosen view */
         id: string;
@@ -71,8 +70,6 @@ Both views render the same `detail` snippet. Small screens always use the table.
         leading?: Snippet<[ListItem]>;
         /** the name of the selected entry above its details, unless the details bring their own */
         header?: boolean;
-        /** title above the list, with the number of entries (all of them when the server pages) */
-        heading?: string;
         /** set when the server pages: `items` is one page only, `go` fetches another one */
         server?: {
             page: number;
@@ -196,12 +193,6 @@ Both views render the same `detail` snippet. Small screens always use the table.
 
 {#snippet listColumn()}
     <div class="flex min-h-0 flex-col gap-2 rounded-xl border p-2">
-        {#if heading}
-            <div class="flex items-center gap-2 px-1 pt-1">
-                <h2 class="text-lg leading-tight font-semibold">{heading}</h2>
-                <span class="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-xs" aria-label="Total">{server?.total ?? items.length}</span>
-            </div>
-        {/if}
         <div class="flex items-center gap-2">
             {@render viewSwitch()}
             {@render actions?.()}

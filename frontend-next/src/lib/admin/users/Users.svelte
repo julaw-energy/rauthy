@@ -367,7 +367,6 @@
                 title: [u.given_name, u.family_name].filter(Boolean).join(' ') || u.email,
                 subtitle: [u.given_name, u.family_name].some(Boolean) ? u.email : '',
             }))}
-            heading={ta.nav.users}
             selected={userValuesConfig ? userId : undefined}
             onSelect={id => uid.set(id)}
             title={users.find(u => u.id === userId)?.email ?? ta.nav.users}

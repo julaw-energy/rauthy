@@ -178,11 +178,11 @@
                 </p>
                 <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                     <dt class="text-muted-foreground">Id</dt>
-                    <dd>{user.id}</dd>
+                    <dd class="font-medium">{user.id}</dd>
                     <dt class="text-muted-foreground">Email</dt>
-                    <dd>{user.email}</dd>
+                    <dd class="font-medium">{user.email}</dd>
                     <dt class="text-muted-foreground">Name</dt>
-                    <dd>{[user.given_name, user.family_name].filter(Boolean).join(' ')}</dd>
+                    <dd class="font-medium">{[user.given_name, user.family_name].filter(Boolean).join(' ')}</dd>
                 </dl>
             </div>
         {:else if selected === HISTORY_TAB}

@@ -306,7 +306,7 @@
                             <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                                 {#each detailRows(d.user) as [label, value] (label)}
                                     <dt class="text-muted-foreground">{label}</dt>
-                                    <dd class="min-w-0 break-words">{value}</dd>
+                                    <dd class="min-w-0 font-medium break-words">{value}</dd>
                                 {/each}
                             </dl>
                         {:else if d?.err}

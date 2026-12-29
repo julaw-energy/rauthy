@@ -52,7 +52,7 @@
 
     <Modal bind:showModal bind:closeModal>
         <h3 class="text-lg font-semibold">{@render children()}</h3>
-        <div class="grid max-h-[60dvh] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+        <div class="grid max-h-[60dvh] grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2 overflow-y-auto">
             {#each items as item (item.name)}
                 <InputCheckbox ariaLabel={item.name} bind:checked={item.selected} disabled={disabledItems.includes(item.name)}>
                     {item.name}

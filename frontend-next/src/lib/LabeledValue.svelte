@@ -39,13 +39,13 @@
 
 <div class="flex min-w-0 flex-col gap-1">
     {#if label}
-        <div class="text-sm font-medium">{label}</div>
+        <div class="text-muted-foreground text-xs font-medium tracking-wide">{label}</div>
     {/if}
     <!-- like upstream: the value is plain text under its label, not a disabled-looking input; the copy button sits next to it -->
     <div class="flex min-w-0 items-center gap-1">
         <div
             title={title || label || ''}
-            class="min-w-0 py-1 text-sm [overflow-wrap:anywhere] {mono ? 'font-mono' : ''}"
+            class="text-foreground min-w-0 py-0.5 text-sm font-medium [overflow-wrap:anywhere] {mono ? 'font-mono' : ''}"
         >
             {@render children()}
         </div>

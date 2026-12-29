@@ -99,7 +99,7 @@
             <span class="text-sm font-medium">
                 <code class="bg-muted rounded px-1.5 py-0.5 text-xs">{g.scope}</code>
             </span>
-            <div class="grid gap-2 sm:grid-cols-2">
+            <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
                 {#each g.fields as [key, label] (key)}
                     <Label class="inline-flex items-center gap-2 font-normal">
                         <Checkbox

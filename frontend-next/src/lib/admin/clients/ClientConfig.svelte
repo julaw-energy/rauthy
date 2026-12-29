@@ -481,7 +481,7 @@
 
         <div data-client-section="1" hidden={section !== 1} class="grid gap-4">
         <FormSection title="Authentication Flows">
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-3 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
                 <InputCheckbox ariaLabel="authorization_code" bind:checked={flows.authorizationCode}>
                     authorization_code
                 </InputCheckbox>

@@ -45,11 +45,11 @@
         <dl class="flex flex-wrap gap-x-6 gap-y-1">
             <div>
                 <dt class="text-muted-foreground">{t.mfa.registered}</dt>
-                <dd class="font-mono">{formatDateFromTs(passkey.registered)}</dd>
+                <dd class="font-mono font-medium">{formatDateFromTs(passkey.registered)}</dd>
             </div>
             <div>
                 <dt class="text-muted-foreground">{t.mfa.lastUsed}</dt>
-                <dd class="font-mono">
+                <dd class="font-mono font-medium">
                     {passkey.last_used ? formatDateFromTs(passkey.last_used) : t.common.never}
                 </dd>
             </div>

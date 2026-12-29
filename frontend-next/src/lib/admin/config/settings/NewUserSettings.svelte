@@ -158,7 +158,7 @@
             {#if availableRoles.length === 0}
                 <p class="text-muted-foreground text-sm">There are no roles to choose from.</p>
             {/if}
-            <div class="grid gap-2 sm:grid-cols-3">
+            <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
                 {#each availableRoles as name (name)}
                     <Label class="inline-flex items-center gap-2 font-normal">
                         <Checkbox
@@ -177,7 +177,7 @@
             {#if availableGroups.length === 0}
                 <p class="text-muted-foreground text-sm">There are no groups to choose from.</p>
             {/if}
-            <div class="grid gap-2 sm:grid-cols-3">
+            <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
                 {#each availableGroups as name (name)}
                     <Label class="inline-flex items-center gap-2 font-normal">
                         <Checkbox

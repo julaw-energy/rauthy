@@ -146,7 +146,7 @@
 {#snippet row(label: string, value?: string)}
     <div class="grid grid-cols-[minmax(7rem,35%)_1fr] items-start gap-x-3 gap-y-1 border-b py-2 last:border-b-0">
         <dt class="text-muted-foreground text-sm">{label}</dt>
-        <dd class="min-w-0 text-sm break-words">{value ?? ''}</dd>
+        <dd class="min-w-0 text-sm font-medium break-words">{value ?? ''}</dd>
     </div>
 {/snippet}
 

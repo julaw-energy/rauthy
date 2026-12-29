@@ -7,7 +7,8 @@
     import InputDateTimeCombo from '$lib5/form/InputDateTimeCombo.svelte';
     import { fmtDateInput, fmtTimeInput, unixTsFromLocalDateTime } from '$utils/form';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
-    import { Bell, ChevronDown, SlidersHorizontal } from '@lucide/svelte';
+    import { Bell, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, SlidersHorizontal } from '@lucide/svelte';
+    import Event from './Event.svelte';
     import { Button } from '$lib/components/ui/button';
     import { useTrigger } from '$lib/state/callback.svelte';
     import DataTable from '$lib/components/data-table/data-table.svelte';
@@ -33,8 +34,14 @@
     let typ: EventType = $state(EVENT_TYPES[0] as EventType);
     let fetching = $state(false);
 
-    // on a phone the filters sit behind a button, so the table is not pushed off the screen
-    let filtersOpen = $state(false);
+    // the filters are one collapsible section: open on a wide screen, closed on a phone so the list is not pushed away
+    let filtersOpen = $state(typeof window !== 'undefined' && window.innerWidth >= 768);
+
+    // phones list the events as cards: all of them are loaded, so the pages are cut here
+    const CARDS_PER_PAGE = 20;
+    let cardPage = $state(1);
+    let cardPages = $derived(Math.max(1, Math.ceil(events.length / CARDS_PER_PAGE)));
+    let cardsShown = $derived(events.toSorted((a, b) => b.timestamp - a.timestamp).slice((Math.min(cardPage, cardPages) - 1) * CARDS_PER_PAGE, Math.min(cardPage, cardPages) * CARDS_PER_PAGE));
 
     const columns: FeaturedColumnDef<EventResponse>[] = [
         dateCol<EventResponse>('timestamp', 'Timestamp', { ms: true }),
@@ -76,6 +83,7 @@
             typ: typ !== EVENT_TYPES[0] ? typ : undefined,
         };
         fetching = true;
+        cardPage = 1;
         let res = await fetchPost<EventResponse[]>('/auth/v1/events', payload);
         if (res.body) {
             events = res.body;
@@ -88,29 +96,70 @@
 
 <ContentAdmin>
     <div id="archive" class="grid min-h-0 gap-4">
-        <Button class="md:hidden" variant="outline" size="sm" aria-expanded={filtersOpen} onclick={() => (filtersOpen = !filtersOpen)}>
-            <SlidersHorizontal class="size-4" />Filters<span class="text-muted-foreground font-normal">({level}{typ !== EVENT_TYPES[0] ? `, ${typ}` : ''})</span>
-            <ChevronDown class="ml-auto size-4 transition-transform {filtersOpen ? 'rotate-180' : ''}" />
-        </Button>
-        <div class="bg-card grid gap-4 rounded-xl border p-4 md:grid-cols-2 xl:grid-cols-4 {filtersOpen ? '' : 'max-md:hidden'}">
-            <InputDateTimeCombo label={ta.common.from} bind:value={fromDate} bind:timeValue={fromTime} withTime />
-            <InputDateTimeCombo
-                label={ta.common.until}
-                bind:value={untilDate}
-                bind:timeValue={untilTime}
-                withTime
-                withDelete
-            />
-            <div class="grid gap-1.5">
-                <span class="text-sm font-medium">{ta.events.eventLevel}</span>
-                <Options bind:ref={refOpts} ariaLabel={ta.events.eventLevel} options={EVENT_LEVELS} bind:value={level} />
+        <section class="bg-card rounded-xl border">
+            <button
+                type="button"
+                class="hover:bg-muted/40 flex w-full items-center gap-2 rounded-xl p-3 text-left text-sm font-medium"
+                aria-expanded={filtersOpen}
+                onclick={() => (filtersOpen = !filtersOpen)}
+            >
+                <SlidersHorizontal class="size-4" />
+                Filters
+                <span class="text-muted-foreground font-normal">({level}{typ !== EVENT_TYPES[0] ? `, ${typ}` : ''})</span>
+                <ChevronDown class="ml-auto size-4 transition-transform {filtersOpen ? 'rotate-180' : ''}" />
+            </button>
+            {#if filtersOpen}
+                <div class="grid gap-4 border-t p-4 md:grid-cols-2 xl:grid-cols-4">
+                    <InputDateTimeCombo label={ta.common.from} bind:value={fromDate} bind:timeValue={fromTime} withTime />
+                    <InputDateTimeCombo
+                        label={ta.common.until}
+                        bind:value={untilDate}
+                        bind:timeValue={untilTime}
+                        withTime
+                        withDelete
+                    />
+                    <div class="grid gap-1.5">
+                        <span class="text-sm font-medium">{ta.events.eventLevel}</span>
+                        <Options bind:ref={refOpts} ariaLabel={ta.events.eventLevel} options={EVENT_LEVELS} bind:value={level} />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <span class="text-sm font-medium">{ta.events.eventType}</span>
+                        <Options ariaLabel={ta.events.eventType} options={EVENT_TYPES} bind:value={typ} />
+                    </div>
+                </div>
+            {/if}
+        </section>
+
+        <!-- phones: cards like the live events list, the table would need sideways scrolling -->
+        <div class="grid gap-2 md:hidden">
+            <div class="flex items-center justify-between gap-2 text-sm">
+                <span class="text-muted-foreground">Total: {events.length}</span>
+                <Button variant="ghost" size="icon-sm" aria-label="Refresh" title="Refresh" disabled={fetching} onclick={fetchData}>
+                    <RefreshCw class="size-4 {fetching ? 'animate-spin' : ''}" />
+                </Button>
             </div>
+            {#if events.length === 0 && !fetching}
+                <p class="text-muted-foreground px-1 text-sm">No events match the current filters.</p>
+            {/if}
             <div class="grid gap-1.5">
-                <span class="text-sm font-medium">{ta.events.eventType}</span>
-                <Options ariaLabel={ta.events.eventType} options={EVENT_TYPES} bind:value={typ} />
+                {#each cardsShown as event (event.id)}
+                    <Event {event} />
+                {/each}
             </div>
+            {#if events.length > CARDS_PER_PAGE}
+                <div class="flex items-center justify-between gap-2 text-sm">
+                    <Button variant="ghost" size="icon-sm" aria-label="Previous page" disabled={cardPage <= 1} onclick={() => (cardPage = Math.min(cardPage, cardPages) - 1)}>
+                        <ChevronLeft class="size-4" />
+                    </Button>
+                    <span class="tabular-nums">{Math.min(cardPage, cardPages)} / {cardPages}</span>
+                    <Button variant="ghost" size="icon-sm" aria-label="Next page" disabled={cardPage >= cardPages} onclick={() => (cardPage = Math.min(cardPage, cardPages) + 1)}>
+                        <ChevronRight class="size-4" />
+                    </Button>
+                </div>
+            {/if}
         </div>
 
+        <div class="max-md:hidden">
         <DataTable
             data={events}
             {columns}
@@ -126,5 +175,6 @@
             emptyDescription="No events match the current filters. Change the filters, or refresh if you expect some to be here."
             initialSorting={[{ id: 'timestamp', desc: true }]}
         />
+        </div>
     </div>
 </ContentAdmin>

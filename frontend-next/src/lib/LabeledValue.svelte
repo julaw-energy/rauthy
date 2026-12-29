@@ -37,14 +37,15 @@
     }
 </script>
 
-<div class="flex min-w-0 flex-col gap-1.5">
+<div class="flex min-w-0 flex-col gap-1">
     {#if label}
         <div class="text-sm font-medium">{label}</div>
     {/if}
-    <div class="flex items-center gap-1">
+    <!-- like upstream: the value is plain text under its label, not a disabled-looking input; the copy button sits next to it -->
+    <div class="flex min-w-0 items-center gap-1">
         <div
             title={title || label || ''}
-            class="bg-muted/50 min-h-9 min-w-0 flex-1 truncate rounded-xl border px-3 py-1.5 text-sm {mono ? 'font-mono' : ''}"
+            class="min-w-0 py-1 text-sm [overflow-wrap:anywhere] {mono ? 'font-mono' : ''}"
         >
             {@render children()}
         </div>

@@ -10,7 +10,7 @@
         width = 'inherit',
         focusFirst = $bindable(),
         onDown,
-        wrap = false,
+        wrap = true,
     }: {
         tabs: string[];
         selected: string;

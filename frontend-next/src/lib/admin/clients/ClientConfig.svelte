@@ -37,6 +37,8 @@
     import InputArea from '$lib/form/InputArea.svelte';
     import { parseJsonValue, stringifyJsonValue } from '$utils/jsonValue';
     import { untrack } from 'svelte';
+    import { tick } from 'svelte';
+    import ClientSecret from './ClientSecret.svelte';
     import RequiredFields from './RequiredFields.svelte';
     import AccessRules from './AccessRules.svelte';
     import {
@@ -48,11 +50,15 @@
         client = $bindable(),
         clients,
         scopesAll,
+        section = $bindable(0),
         onSave,
     }: {
         client: ClientResponse;
         clients: ClientResponse[];
         scopesAll: string[];
+        // the panel shown: 0 General, 1 Login, 2 Tokens, 3 Integrations. One form holds all of them, so
+        // switching never loses an edit
+        section?: number;
         onSave: () => void;
     } = $props();
 
@@ -284,12 +290,14 @@
         name, enabled, confidential, uri, contacts, origins, redirectURIs, postLogoutRedirectURIs,
         backchannel_logout_uri, restrict_group_prefix, allowedResources, defaultAud, consentMode,
         consentSourceUrl, actorSameClient, scimEnabled, scim, flows, accessTokenAlg, idTokenAlg,
-        tokenLifetime, authCodeLifetime, scopes.map(s => s.selected), defaultScopes.map(s => s.selected),
+        // a number input hands back a number, the loaded value is a string: compare both as text
+        String(tokenLifetime), String(authCodeLifetime), scopes.map(s => s.selected), defaultScopes.map(s => s.selected),
         challenges, forceMfa, jsonClaims, claimsAtRoot, requiredFields, accessRef?.current(),
     ]);
 
     async function onSubmit(form: HTMLFormElement, params: URLSearchParams) {
         if (redirectURIsErr || postLogoutRedirectURIsErr) {
+            section = 1;
             err = redirectURIsErr || postLogoutRedirectURIsErr;
             toast.error(err);
             return;
@@ -404,10 +412,24 @@
             }, 2000);
         }
     }
+
+    // all panels sit in one form: the first invalid field is revealed (its panel is shown) before it gets focus
+    async function showInvalidSection(event: Event) {
+        const field = event.target;
+        if (!(field instanceof HTMLElement)) return;
+        const panel = field.closest<HTMLElement>('[data-client-section]');
+        if (panel?.hidden) {
+            section = Number(panel.dataset.clientSection);
+            await tick();
+            field.focus();
+            (field as HTMLInputElement).reportValidity?.();
+        }
+    }
 </script>
 
-<div class="max-w-3xl" {@attach edits.watch}>
+<div class="max-w-3xl" {@attach edits.watch} oninvalidcapture={showInvalidSection}>
     <Form action={`/auth/v1/clients/${client.id}`} {onSubmit}>
+        <div data-client-section="0" hidden={section !== 0} class="grid gap-4">
         <FormSection title={ta.common.information}>
             <LabeledValue label="ID" mono copyToClip={client.id}>
                 {client.id}
@@ -441,24 +463,23 @@
                 <InputCheckbox ariaLabel={ta.common.enabled} bind:checked={enabled}>
                     {ta.common.enabled}
                 </InputCheckbox>
-                <InputCheckbox ariaLabel={ta.clients.confidential} bind:checked={confidential}>
-                    {ta.clients.confidential}
-                </InputCheckbox>
                 <InputCheckbox ariaLabel={ta.clients.forceMfa} bind:checked={forceMfa}>
                     {ta.clients.forceMfa}
                 </InputCheckbox>
             </div>
-            <p class="text-muted-foreground text-sm">{ta.clients.descGroupPrefix}</p>
             <Input
                 bind:value={restrict_group_prefix}
                 autocomplete="off"
                 label={ta.clients.groupLoginPrefix}
                 placeholder={ta.clients.groupLoginPrefix}
+                description={ta.clients.descGroupPrefix}
                 width={inputWidth}
                 pattern={PATTERN_GROUP}
             />
         </FormSection>
+        </div>
 
+        <div data-client-section="1" hidden={section !== 1} class="grid gap-4">
         <FormSection title="Authentication Flows">
             <div class="grid gap-3 sm:grid-cols-2">
                 <InputCheckbox ariaLabel="authorization_code" bind:checked={flows.authorizationCode}>
@@ -514,14 +535,13 @@
             {/if}
         </FormSection>
 
-        <FormSection title="Origin" desc={ta.clients.descOrigin}>
+        <FormSection title="Origins and Redirect URIs">
+            <p class="text-muted-foreground text-sm">{ta.clients.descOrigin}</p>
             <InputTags {...valueRules.origin(ta)}
                 bind:values={origins}
                 label="Allowed Origins"
             />
-        </FormSection>
-
-        <FormSection title="Redirect URIs" desc={ta.clients.descUri}>
+            <p class="text-muted-foreground text-sm">{@html ta.clients.descUri}</p>
             <InputTags {...valueRules.redirectUri(ta)}
                 bind:values={redirectURIs}
                 label="Redirect URIs"
@@ -565,6 +585,22 @@
             {/if}
         </FormSection>
 
+        <FormSection title="Client Credentials">
+            <InputCheckbox ariaLabel={ta.clients.confidential} bind:checked={confidential}>
+                {ta.clients.confidential}
+            </InputCheckbox>
+            <!-- a public client has no secret; the secret appears once a confidential client is saved -->
+            {#if section === 1 && client.confidential}
+                {#key client.id}
+                    <ClientSecret {client} />
+                {/key}
+            {/if}
+        </FormSection>
+
+        <AccessRules bind:this={accessRef} clientId={client.id} />
+        </div>
+
+        <div data-client-section="2" hidden={section !== 2} class="grid gap-4">
         <FormSection title="Resource Indicators" desc={ta.clients.descAllowedResources}>
             <InputTags {...valueRules.resource(ta)}
                 bind:values={allowedResources}
@@ -592,9 +628,7 @@
             bind:required={requiredFields}
         />
 
-        <AccessRules bind:this={accessRef} clientId={client.id} />
-
-        <FormSection title="Tokens">
+        <FormSection title="Token Lifetimes">
             <p class="text-muted-foreground text-sm">{ta.clients.tokenLifetime.p1}</p>
             <Input
                 typ="number"
@@ -607,13 +641,6 @@
                 max="86400"
                 errMsg="10 <= Token Lifetime <= 86400"
             />
-
-            <p class="text-muted-foreground text-sm">{ta.clients.tokenLifetime.p2}</p>
-            <p class="text-muted-foreground text-sm">{ta.clients.tokenLifetime.p3}</p>
-            <div class="grid gap-3 sm:grid-cols-2">
-                <LabeledOptions label="Access Token Algorithm" options={optionsAlgs} bind:value={accessTokenAlg} />
-                <LabeledOptions label="ID Token Algorithm" options={optionsAlgs} bind:value={idTokenAlg} />
-            </div>
 
             <p class="text-muted-foreground text-sm">{ta.clients.descAuthCode}</p>
             <Input
@@ -633,6 +660,16 @@
                     {ta.clients.tokenLifetime.refreshStormWarning}
                 </p>
             {/if}
+        </FormSection>
+
+        <FormSection title="Token Algorithms">
+            <p class="text-muted-foreground text-sm">{ta.clients.tokenLifetime.p2}</p>
+            <p class="text-muted-foreground text-sm">{ta.clients.tokenLifetime.p3}</p>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <LabeledOptions label="Access Token Algorithm" options={optionsAlgs} bind:value={accessTokenAlg} />
+                <LabeledOptions label="ID Token Algorithm" options={optionsAlgs} bind:value={idTokenAlg} />
+            </div>
+
         </FormSection>
 
         <FormSection title="Custom Claims" desc={ta.clients.claimsDesc}>
@@ -661,7 +698,9 @@
                 </p>
             {/if}
         </FormSection>
+        </div>
 
+        <div data-client-section="3" hidden={section !== 3} class="grid gap-4">
         <FormSection
             title="Backchannel Logout"
             desc={ta.clients.backchannelLogout.replace(
@@ -682,7 +721,7 @@
         </FormSection>
 
         <FormSection
-            title="SCIM"
+            title="SCIM v2"
             desc={ta.clients.scim.desc.replace(
                 '{{ SCIM_LINK }}',
                 '<a class="underline" href="https://www.rfc-editor.org/rfc/rfc7644" target="_blank">SCIM v2</a>',
@@ -755,6 +794,7 @@
                 </div>
             {/if}
         </FormSection>
+        </div>
 
         <div class="flex items-center gap-3">
             {#if edits.dirty}

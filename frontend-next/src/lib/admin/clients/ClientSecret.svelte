@@ -80,7 +80,7 @@
     }
 </script>
 
-<div class="grid max-w-xl gap-4">
+<div class="grid gap-4">
     <Msg {err} />
 
     {#if secret}

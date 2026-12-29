@@ -125,6 +125,8 @@
             selected={client?.id}
             onSelect={id => cid.set(id)}
             title={client?.name || client?.id || ''}
+            heading={ta.nav.clients}
+            header={false}
             actions={addEntry}
         >
             {#snippet table(viewSwitch)}

@@ -25,10 +25,18 @@ device flow.
 
 ## Candidate: UI parity with upstream v0.38.5, in progress (2026-12-27)
 
-Account page done (layout, phone widths, MFA boxes, privacy dialog, delete-account, attributes in two columns).
-Not seen yet: the Privacy revoke dialog (needs a consent of a client without an MFA requirement) and the unlink
-provider dialog (needs a real external login). Next: the admin Users page, then the other admin pages
-(plan: providers sections, clients tabs or long page, entity headers, list headings, config pages, public pages).
+Compared page by page with upstream v0.38.5 and brought in line (2026-12-30): Account, Users, Clients, Roles, Groups,
+Attributes, Scopes, PAM, Sessions, Events, Blacklist, API Keys, Providers (incl. preset logos), KV, Config (the six
+upstream pages; our own settings pages have no upstream), About, and the public pages that need no password
+(login form, registration, password reset page and its success message).
+Not seen yet (need a login or an emailed link): the login password and MFA steps, the device page, the email-confirm and
+revoke pages, the set-password page with a real link, the Privacy revoke dialog (needs a consent of a client without an
+MFA requirement) and the unlink provider dialog (needs a real external login).
+Also done on the way: confirm dialogs for risky actions (config import, JWK rotation, invalidate all sessions, force
+logout, template reset, key migration), per browser tab memory (sidebar section, tabs, table and list state, scroll),
+left-aligned user tabs.
+Not done on purpose: caching the fetched data (a returning page still refetches), remembering half-typed forms (would
+store secrets in the browser), restoring server-paged pages of large Users/Sessions lists.
 Rules for every change: `.claude/skills/frontend-responsive/SKILL.md` (local, not tracked).
 
 Small follow-ups found on the way:
@@ -41,7 +49,9 @@ Small follow-ups found on the way:
   groups, the remove-user-from-role/group confirmation dialog, the attribute type fields ("Type", "Options", "Extra
   pattern", "Message when the value is invalid"), the shared-lists "Total"/"Entries per page" strings and SendMail labels,
   the Providers "Logo" section title, "Use preset logo" and its error, the "Trust MFA" texts, the Blacklist column
-  title "IP"/empty state/"Saved"/error messages and the API key "Generate a new secret?" dialog.
+  title "IP"/empty state/"Saved"/error messages, the API key "Generate a new secret?" dialog, the confirm dialogs listed
+  above (`ConfirmDialog` callers), the encryption "Migrate?" warning, "Powered by Rauthy" on About and the Backups/ToS
+  empty states.
 - Masonry for read-only card lists (not for forms: field order matters there).
 
 ## Candidate: version check for our own releases

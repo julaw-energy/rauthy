@@ -918,6 +918,14 @@
                                 >
                                     {t.authorize.passwordRequest}
                                 </Button>
+                                <Button
+                                    ariaLabel={t.common.cancel}
+                                    level={2}
+                                    onclick={() => (showReset = false)}
+                                    class="w-full"
+                                >
+                                    {t.common.cancel}
+                                </Button>
                             {:else}
                                 <Button
                                     type="submit"

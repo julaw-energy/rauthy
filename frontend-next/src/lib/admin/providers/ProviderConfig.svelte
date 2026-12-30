@@ -16,6 +16,7 @@
     import InputFile from '$lib5/form/InputFile.svelte';
     import { genKey } from '$utils/helpers';
     import ProviderConfigURLs from '$lib/admin/providers/blocks/ProviderConfigURLs.svelte';
+    import { presetLogoFor, uploadPresetLogo } from './presetLogos';
     import ProviderConfigClaims from '$lib/admin/providers/blocks/ProviderConfigClaims.svelte';
     import ProviderConfigClientInfo from '$lib/admin/providers/blocks/ProviderConfigClientInfo.svelte';
     import ProviderClaimMappings from '$lib/admin/providers/blocks/ProviderClaimMappings.svelte';
@@ -56,6 +57,20 @@
             provider.scope = provider.scope.replaceAll('+', ' ');
         }
     });
+
+    let presetLogo = $derived(presetLogoFor(provider.name));
+    let presetBusy = $state(false);
+
+    async function usePresetLogo() {
+        if (!presetLogo) return;
+        presetBusy = true;
+        if (await uploadPresetLogo(provider.id, presetLogo)) {
+            logoKey = genKey();
+        } else {
+            err = 'The logo could not be uploaded';
+        }
+        presetBusy = false;
+    }
 
     async function onLogoDelete() {
         let res = await fetchDelete(urlImg);
@@ -227,6 +242,9 @@
                     fileName="logo"
                     onSuccess={() => (logoKey = genKey())}
                 />
+                {#if presetLogo}
+                    <Button level={3} onclick={usePresetLogo} isLoading={presetBusy}>Use preset logo</Button>
+                {/if}
             </div>
         </FormSection>
 

@@ -39,7 +39,9 @@ Small follow-ups found on the way:
 - Hard-coded English that needs i18n keys in all languages: the unlink-provider dialog, a few tooltips ("View picture"),
   the "Token mappings" section title and "Access/Id Token Mappings" labels on Scopes, the "Hosts" count label of PAM
   groups, the remove-user-from-role/group confirmation dialog, the attribute type fields ("Type", "Options", "Extra
-  pattern", "Message when the value is invalid"), the shared-lists "Total"/"Entries per page" strings and SendMail labels.
+  pattern", "Message when the value is invalid"), the shared-lists "Total"/"Entries per page" strings and SendMail labels,
+  the Providers "Logo" section title, "Use preset logo" and its error, the "Trust MFA" texts, the Blacklist column
+  title "IP"/empty state/"Saved"/error messages and the API key "Generate a new secret?" dialog.
 - Masonry for read-only card lists (not for forms: field order matters there).
 
 ## Candidate: version check for our own releases

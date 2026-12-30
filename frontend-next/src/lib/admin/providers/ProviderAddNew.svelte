@@ -5,6 +5,8 @@
     import Input from '$lib5/form/Input.svelte';
     import CheckIcon from '$lib5/CheckIcon.svelte';
     import { fetchPost } from '$api/fetch';
+    import { uploadPresetLogo } from './presetLogos';
+    import type { ProviderResponse } from '$api/types/auth_provider.ts';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import ProviderTypePicker, { type ProviderMode } from '$lib/admin/providers/ProviderTypePicker.svelte';
     import InputCheckbox from '$lib5/form/InputCheckbox.svelte';
@@ -272,7 +274,7 @@
             mfa_claim_path: config.mfa_claim_path || undefined,
             mfa_claim_value: config.mfa_claim_value || undefined,
         };
-        let res = await fetchPost(url, payload);
+        let res = await fetchPost<ProviderResponse>(url, payload);
         if (res.error) {
             if (res.error.message.includes('InvalidCertificate')) {
                 err = 'Insecure connection not allowed';
@@ -281,6 +283,10 @@
             }
         } else {
             success = true;
+            // the presets only prefill the form: give GitHub and Google their logo, so the login button shows it
+            if ((mode === 'GitHub' || mode === 'Google') && res.body?.id) {
+                await uploadPresetLogo(res.body.id, mode === 'GitHub' ? 'github' : 'google');
+            }
         }
 
         isLoading = false;

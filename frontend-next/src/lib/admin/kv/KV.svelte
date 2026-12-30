@@ -15,6 +15,7 @@
     import Tabs from '$lib/tabs/Tabs.svelte';
     import KVAccess from '$lib/admin/kv/KVAccess.svelte';
     import KVDelete from '$lib/admin/kv/KVDelete.svelte';
+    import EntityHeader from '$lib5/EntityHeader.svelte';
     import Form from '$lib/form/Form.svelte';
     import Input from '$lib/form/Input.svelte';
     import AddFooter from '$lib/form/AddFooter.svelte';
@@ -140,6 +141,7 @@
             onSelect={id => ns.set(id)}
             title={selected?.name ?? ''}
             actions={addEntry}
+            header={false}
         >
             {#snippet table(viewSwitch)}
         <DataTable
@@ -168,11 +170,13 @@
     {#if selected}
         {#key selected.name}
             <div class="ld-root flex flex-col gap-4">
-                <div class="ld-top flex flex-wrap items-start gap-2">
-                    <div class="min-w-[16rem] flex-1">
-                        <Tabs tabs={ta.kv.tabs.slice(0, 3)} bind:selected={tab} />
-                    </div>
-                    <KVDelete {ns} {onDelete} />
+                <div class="ld-top">
+                    <EntityHeader title={selected.name} subtitle={selected.public ? 'public' : undefined} icon={Database}>
+                        {#snippet actions()}
+                            <KVDelete {ns} {onDelete} />
+                        {/snippet}
+                    </EntityHeader>
+                    <Tabs tabs={ta.kv.tabs.slice(0, 3)} bind:selected={tab} />
                 </div>
 
                 <div class="ld-body">

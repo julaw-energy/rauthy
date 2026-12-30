@@ -1,4 +1,5 @@
 <script lang="ts">
+    import EntityName from '$lib5/EntityName.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import DataTable from '$lib/components/data-table/data-table.svelte'
     ;import type { FeaturedColumnDef } from '$lib/components/data-table/data-table-features'
@@ -271,7 +272,7 @@
     {#if !isEmpty}
     <div class="flex flex-wrap items-end gap-2">
         <div class="w-32">
-            <Input typ="number" bind:value={limit} label="Limit" min="1" max="4294967295" />
+            <Input typ="number" bind:value={limit} label={ta.kv.limit} min="1" max="4294967295" />
         </div>
         <div class="flex flex-wrap gap-2">
             <Button level={2} onclick={fetchAll}>{ta.kv.loadAllValues}</Button>
@@ -304,6 +305,7 @@
 
     <Modal bind:showModal={showModalAdd} bind:closeModal={closeModalAdd}>
         <Form action={urlValues} onSubmit={onSubmitAdd}>
+            <h3 class="pr-6 text-lg font-semibold">{ta.kv.addNewValue}</h3>
             <Input
                 bind:ref={refInput}
                 name="key"
@@ -388,17 +390,16 @@
     >
         {#if entrySelected}
             <div class="grid gap-4">
-                <h3 class="text-lg font-semibold">
-                    {t.common.delete}
-                </h3>
-                <p class="text-sm break-all">
-                    {ta.kv.deleteConfirmMsg.replace('{{ key }}', entrySelected.key)}
+                <h3 class="pr-6 text-lg font-semibold">{t.common.delete}?</h3>
+                <p class="text-sm">
+                    {ta.kv.deleteConfirmMsg.replace(/\s*['"„“«]?\{\{ key \}\}['"“”»]?/, '')}
                 </p>
-                <div class="flex gap-2">
-                    <Button level={-1} onclick={onSubmitDelete}>{t.common.delete}</Button>
+                <EntityName name={entrySelected.key} mono />
+                <div class="flex flex-wrap justify-end gap-2">
                     <Button level={3} onclick={() => closeModalDelete?.()}>
                         {t.common.cancel}
                     </Button>
+                    <Button level={-1} onclick={onSubmitDelete}>{t.common.delete}</Button>
                 </div>
             </div>
         {/if}

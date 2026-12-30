@@ -48,7 +48,7 @@
 </script>
 
 <svelte:head>
-    <title>{t?.register.register || 'Register'}</title>
+    <title>{t?.passwordReset.passwordReset || 'Password Reset'}</title>
 </svelte:head>
 
 <Template id={TPL_CLIENT_LOGO_UPDATED} bind:value={clientLogoUpdated} />

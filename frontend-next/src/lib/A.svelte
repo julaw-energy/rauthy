@@ -14,6 +14,7 @@
         highlightIncludes,
         highlightWithParams = false,
         onclick,
+        reload = false,
         children,
     }: {
         ref?: undefined | HTMLAnchorElement;
@@ -26,6 +27,8 @@
         highlightIncludes?: string;
         highlightWithParams?: boolean;
         onclick?: () => void;
+        /** a full page load instead of the in-app navigation (a page that lives outside of the current app) */
+        reload?: boolean;
         children: Snippet;
     } = $props();
 
@@ -45,6 +48,7 @@
     {target}
     rel={target === '_blank' ? 'noopener noreferrer' : undefined}
     {onclick}
+    data-sveltekit-reload={reload ? '' : undefined}
     class={cn('text-primary underline-offset-4', hideUnderline ? 'no-underline' : 'hover:underline', active && 'font-semibold')}
 >
     {@render children()}

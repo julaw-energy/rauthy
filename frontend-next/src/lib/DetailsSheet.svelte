@@ -3,6 +3,8 @@
     import * as Sheet from '$lib/components/ui/sheet';
     import { Button } from '$lib/components/ui/button';
     import { ArrowLeft } from '@lucide/svelte';
+    import { page } from '$app/state';
+    import { rememberScroll } from '$lib/state/navMemory';
     import { MediaQuery } from 'svelte/reactivity';
 
     // Right-hand drawer used by every list page to show the selected item (deep-linkable by the
@@ -43,7 +45,7 @@
         </Sheet.Header>
         <!-- like the split view of the lists (ListDetails): a page with a tab bar keeps its heading and tabs in
              place and only the tab's content scrolls, see `data-ld-scroll` in layout.css -->
-        <div class="min-h-0 flex-1 overflow-y-auto p-4" data-ld-scroll>
+        <div class="min-h-0 flex-1 overflow-y-auto p-4" data-ld-scroll {@attach rememberScroll(() => `sheet:${page.url.pathname}${page.url.search}`)}>
             {@render children()}
         </div>
     </Sheet.Content>

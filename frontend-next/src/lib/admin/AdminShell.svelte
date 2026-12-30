@@ -23,7 +23,8 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { unread } from '$lib5/admin/events/unread.svelte';
     import { onDestroy } from 'svelte';
-    import { afterNavigate } from '$app/navigation';
+    import { afterNavigate, beforeNavigate } from '$app/navigation';
+    import { memRead, memWrite } from '$lib/state/navMemory';
     import { syncParamsFromUrl } from '$state/param.svelte';
 
     let { children }: { children: Snippet } = $props();
@@ -38,6 +39,23 @@
         if (to && (type === 'popstate' || (type === 'link' && to.url.search))) {
             syncParamsFromUrl(to.url.search);
         }
+    });
+
+    // The page scroll of every address, for this browser tab. The browser's own back and forward buttons are
+    // handled by SvelteKit, a click in the sidebar would otherwise start at the top.
+    beforeNavigate(({ from }) => {
+        if (from) memWrite(`scroll:window:${from.url.pathname}${from.url.search}`, String(Math.round(window.scrollY)));
+    });
+    afterNavigate(({ type, to }) => {
+        if (!to || type === 'popstate') return;
+        const y = Number(memRead(`scroll:window:${to.url.pathname}${to.url.search}`) ?? 0);
+        if (!y) return;
+        let tries = 0;
+        const apply = () => {
+            if (document.documentElement.scrollHeight - window.innerHeight >= y || tries++ > 20) window.scrollTo(0, y);
+            else setTimeout(apply, 100);
+        };
+        requestAnimationFrame(apply);
     });
 
     let isAdmin = $state(false);

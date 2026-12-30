@@ -8,6 +8,8 @@
     import { useTrigger } from '$lib/state/callback.svelte';
     import { MediaQuery } from 'svelte/reactivity';
     import { fitWindow } from '$lib/fitWindow';
+    import { page } from '$app/state';
+    import { rememberScroll } from '$lib/state/navMemory';
 
     let { children }: { children: Snippet } = $props();
 
@@ -46,7 +48,7 @@
         <NavLinkSub href="/auth/v1/admin/config/static">Static settings</NavLinkSub>
     </NavSub>
 
-    <div class="relative min-w-0 flex-1 md:min-h-0 md:overflow-y-auto md:pr-2">
+    <div class="relative min-w-0 flex-1 md:min-h-0 md:overflow-y-auto md:pr-2" {@attach rememberScroll(() => `config:${page.url.pathname}`)}>
         <ContentAdmin>
             {@render children()}
         </ContentAdmin>

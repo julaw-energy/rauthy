@@ -26,6 +26,8 @@ Both views render the same `detail` snippet. Small screens always use the table.
     import { tick, untrack, type Snippet } from 'svelte';
     import { MediaQuery } from 'svelte/reactivity';
     import { afterNavigate } from '$app/navigation';
+    import { page as appPage } from '$app/state';
+    import { memReadJson, memWriteJson, rememberScroll } from '$lib/state/navMemory';
     import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronLeft, ChevronRight, Columns2, List, MousePointerClick, Search, Table2 } from '@lucide/svelte';
     import * as Select from '$lib/components/ui/select';
     import { Input } from '$lib/components/ui/input';
@@ -97,13 +99,16 @@ Both views render the same `detail` snippet. Small screens always use the table.
         });
     }
 
-    let query = $state('');
+    // search, order and page size of the list are remembered for this browser tab
+    const memKey = untrack(() => `list:${appPage.url.pathname}`);
+    const memSaved = memReadJson<{ q: string; by: string; up: boolean; size: number }>(memKey);
+    let query = $state(memSaved?.q ?? '');
 
     // Sorting: when the entries bring `sort` values. Not with an own `search` (that page sorts on its own) and not
     // when the server pages, since `items` is one page only then.
     let sortOptions = $derived(search || server ? [] : Object.keys(items.find(i => i.sort)?.sort ?? {}));
-    let sortBy = $state('');
-    let sortUp = $state(true);
+    let sortBy = $state(memSaved?.by ?? '');
+    let sortUp = $state(memSaved?.up ?? true);
     let sortKey = $derived(sortOptions.includes(sortBy) ? sortBy : sortOptions[0]);
     let ordered = $derived.by(() => {
         if (!sortKey) return items;
@@ -124,7 +129,10 @@ Both views render the same `detail` snippet. Small screens always use the table.
 
     // paging of the list, done here unless the server does it
     const PAGE_SIZES = [10, 20, 50, 100];
-    let localSize = $state(20);
+    let localSize = $state(memSaved?.size ?? 20);
+    $effect(() => {
+        memWriteJson(memKey, { q: query, by: sortBy, up: sortUp, size: localSize });
+    });
     let localPage = $state(1);
     let pageSize = $derived(server?.pageSize ?? localSize);
     let total = $derived(server?.total ?? shown.length);
@@ -223,7 +231,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
             </div>
         {/if}
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-        <ul class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-x-hidden overflow-y-auto pr-1.5" data-entry-list bind:this={list} {onkeydown}>
+        <ul class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-x-hidden overflow-y-auto pr-1.5" data-entry-list bind:this={list} {onkeydown} {@attach rememberScroll(() => `list:${memKey}`)}>
             {#each pageItems as item (item.id)}
                 <li>
                     <button

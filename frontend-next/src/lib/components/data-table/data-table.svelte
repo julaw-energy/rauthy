@@ -23,6 +23,8 @@
     } from "./data-table-features";
     import Pagination from "./pagination.svelte";
     import {fitWindow} from "$lib/fitWindow";
+    import {page as appPage} from "$app/state";
+    import {isPlain, memReadJson, memWriteJson, rememberScroll} from "$lib/state/navMemory";
     import * as Select from "$lib/components/ui/select/index.js";
     import {Label} from "@/components/ui/label";
     import {Input} from "@/components/ui/input";
@@ -132,7 +134,14 @@
         getRowId, viewButton = false, selectable, editable, class: className, ...restProps
     }: DataTableProps<TData> = $props();
 
-    let internalPagination = $state<PaginationState>({pageIndex: 0, pageSize: untrack(() => initialPageSize)});
+    // Page, size, sorting, filters and search are remembered for this browser tab (client side tables), so
+    // coming back to the page finds the table as it was. The key is the page and the set of columns.
+    type Saved = {p: number; s: number; sort: SortingState; f: ColumnFiltersState; q: string};
+    const memKey = untrack(() => `table:${appPage.url.pathname}:${columns.map((c: any) => c.id ?? c.accessorKey ?? '').join(',')}`);
+    const saved = untrack(() => (clientSide ? memReadJson<Saved>(memKey) : undefined));
+    if (saved?.q && !untrack(() => search)) search = saved.q;
+
+    let internalPagination = $state<PaginationState>({pageIndex: saved?.p ?? 0, pageSize: saved?.s ?? untrack(() => initialPageSize)});
 
     $effect(() => {
         if (!clientSide && paginationData) {
@@ -141,8 +150,8 @@
         }
     });
 
-    let sorting = $state<SortingState>(untrack(() => initialSorting));
-    let columnFilters = $state<ColumnFiltersState>([]);
+    let sorting = $state<SortingState>(saved?.sort ?? untrack(() => initialSorting));
+    let columnFilters = $state<ColumnFiltersState>(saved?.f ?? []);
     let columnSizing = $state({});
 
     let columnResizing = $state<columnResizingState>({
@@ -528,11 +537,29 @@
         };
     });
 
+    let lastSearch = untrack(() => search);
     $effect(() => {
-        // searching resets to the first page
-        search;
+        // searching resets to the first page (not the restored search the table starts with)
+        if (search === lastSearch) return;
+        lastSearch = search;
         // untrack: reading the page size here must not make this effect depend on (and re-run for) itself
         if (clientSide) internalPagination = {pageIndex: 0, pageSize: untrack(() => internalPagination.pageSize)};
+    });
+
+    // fewer rows than when the page was saved: show the last page that exists
+    $effect(() => {
+        if (!clientSide) return;
+        const rows = table.getFilteredRowModel().rows.length;
+        const size = internalPagination.pageSize;
+        const last = Math.max(0, Math.ceil(rows / size) - 1);
+        if (rows > 0 && internalPagination.pageIndex > last) internalPagination = {pageIndex: last, pageSize: size};
+    });
+
+    $effect(() => {
+        if (!clientSide) return;
+        const value: Saved = {p: internalPagination.pageIndex, s: internalPagination.pageSize, sort: $state.snapshot(sorting), f: $state.snapshot(columnFilters), q: search};
+        if (!isPlain(value)) value.f = [];
+        memWriteJson(memKey, value);
     });
 
     const isEmpty = $derived(emptyState && data.length === 0);
@@ -635,7 +662,7 @@
             aria-rowcount={table.getRowModel().rows.length}
             aria-colcount={table.getVisibleLeafColumns().length}
     >
-        <div class="min-h-0 overflow-auto">
+        <div class="min-h-0 overflow-auto" {@attach rememberScroll(() => memKey)}>
             <div class="relative min-w-full" style="min-width: {minTotal + actionsWidth}px;">
                 <div class="sticky top-0 z-30" role="rowgroup">
                     {#each table.getHeaderGroups() as headerGroup (headerGroup.id)}

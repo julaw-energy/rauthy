@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ConfirmDialog from '$lib5/ConfirmDialog.svelte';
     import { editGuard } from '$lib/unsaved.svelte';
     import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import { brand } from '$lib5/appName.svelte';
@@ -192,6 +193,8 @@
         if (res.error) err = res.error.message;
         else ok = res.body?.message ?? 'Done';
     }
+
+    let confirmImport = $state(false);
 
     async function importFromFile() {
         busy = 'import';
@@ -477,7 +480,7 @@
                 Send a test to me
             </Button>
             {#if builtin}
-                <Button level={3} onclick={importFromFile} isDisabled={busy !== ''}>Import from config file</Button>
+                <Button level={3} onclick={() => (confirmImport = true)} isDisabled={busy !== ''}>Import from config file</Button>
             {:else}
                 <Button level={3} onclick={remove} isDisabled={busy !== '' || !channel.expired}>
                     {confirming ? 'Click again to delete' : 'Delete'}
@@ -495,3 +498,11 @@
     {#if err}<ErrorAlert {err} />{/if}
     {#if ok}<p class="text-sm">{ok}</p>{/if}
 </div>
+
+<ConfirmDialog
+    bind:open={confirmImport}
+    title="Import the settings of this channel from the config file?"
+    warning="This replaces the settings of this channel that are stored right now with the values from the config file. The current values are lost and the change is live immediately. Wrong values in the file can lock users out or stop emails and logins from working."
+    confirmLabel="Import and overwrite"
+    onConfirm={importFromFile}
+/>

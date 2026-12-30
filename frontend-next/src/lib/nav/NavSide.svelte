@@ -117,7 +117,7 @@
                             {#snippet icon(width: string)}<IconCircleStack {width} />{/snippet}
                             {ta.nav.kvStore}
                         </NavLink>
-                        <NavLink {params} route="/config/policy" highlightIncludes="/config/">
+                        <NavLink {params} route="/config/general" highlightIncludes="/config/">
                             {#snippet icon(width: string)}<IconWrenchScrew {width} />{/snippet}
                             {ta.nav.config}
                         </NavLink>

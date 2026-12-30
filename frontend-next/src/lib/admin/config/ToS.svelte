@@ -136,6 +136,7 @@
             // Always have the latest ToS at the top. The backend sends them ASC.
             res.body.reverse();
             tos = res.body;
+            noneExist = res.body.length === 0;
         } else if (res.status === 204) {
             noneExist = true;
             selectedIdx = -1;

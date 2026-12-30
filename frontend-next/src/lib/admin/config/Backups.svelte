@@ -93,6 +93,7 @@
 {/snippet}
 
 <div class="grid max-w-4xl gap-4">
+    <h2 class="text-xl font-semibold">{ta.backup.title}</h2>
     {#if isDisabled}
         <p class="text-muted-foreground text-sm">{ta.backup.disabledDesc}</p>
     {:else}

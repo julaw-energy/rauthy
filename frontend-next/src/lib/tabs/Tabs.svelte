@@ -1,6 +1,8 @@
 <script lang="ts">
     import { ChevronLeft, ChevronRight } from '@lucide/svelte';
-    import { tick } from 'svelte';
+    import { tick, untrack } from 'svelte';
+    import { page } from '$app/state';
+    import { memRead, memWrite } from '$lib/state/navMemory';
     import * as Tabs from '$lib/components/ui/tabs';
 
     let {
@@ -22,6 +24,43 @@
         /** many tabs: tighten them in a narrow pane before they scroll sideways inside the frame */
         wrap?: boolean;
     } = $props();
+
+    // The chosen tab is remembered per browser tab (not shared between browser tabs) and per page and entry
+    // (the URL holds the open entry), so coming back to a client shows the tab that was open there.
+    let memKey = $derived(`tab:${page.url.pathname}${page.url.search}:${tabs.join('|')}`);
+    // the tab component keeps its own copy of the value and writes its start value back after it is mounted:
+    // drawing it again after a restore makes the bar show the restored tab
+    let bump = $state(0);
+    function resync() {
+        tick().then(() => setTimeout(() => bump++, 60));
+    }
+    let restoredFor = memKey;
+    // right away, before the bar is drawn: the tab component echoes its start value after it is mounted,
+    // which would win over a tab restored later
+    {
+        const saved = memRead(memKey);
+        if (saved && saved !== selected && tabs.includes(saved)) {
+            selected = saved;
+            resync();
+        }
+    }
+    // Until the user touches the bar, the saved tab wins: the page around it may set its own start tab
+    // a moment after this component is created (and the tab component reports its first value on its own).
+    let touched = false;
+    $effect(() => {
+        const key = memKey;
+        if (key !== restoredFor) {
+            restoredFor = key;
+            touched = false;
+        }
+        const current = selected;
+        if (touched) return;
+        const saved = memRead(key);
+        if (saved && saved !== current && tabs.includes(saved)) {
+            selected = saved;
+            resync();
+        }
+    });
 
     let ref: undefined | HTMLElement = $state();
     let outerRef: undefined | HTMLElement = $state();
@@ -112,7 +151,12 @@ that is wider than the screen, and that part can not be scrolled to (the first t
 -->
 <!-- the frame stays put, the tabs inside it scroll: a bar wider than the screen keeps its round border -->
 <!-- the container for the queries is the outer block: a container has no width of its own, so it can not be the fit-content frame -->
-<div bind:this={outerRef} class="max-w-full">
+<div
+    bind:this={outerRef}
+    class="max-w-full"
+    onpointerdowncapture={() => (touched = true)}
+    onkeydowncapture={() => (touched = true)}
+>
 <div
     class="bg-muted/60 relative max-w-full rounded-xl border p-1 {center ? 'mx-auto w-fit' : 'w-fit'}"
     style:width={width !== 'inherit' ? width : undefined}
@@ -147,7 +191,16 @@ that is wider than the screen, and that part can not be scrolled to (the first t
             ? `linear-gradient(to right, ${canLeft ? 'transparent, #000 1.75rem' : '#000, #000'}, ${canRight ? '#000 calc(100% - 1.75rem), transparent' : '#000, #000'})`
             : undefined}
     >
-        <Tabs.Root bind:value={selected}>
+        <!-- one way: bits-ui reports its start value after mount, bound it would overwrite the restored tab -->
+        {#key bump}
+        <Tabs.Root
+            value={selected}
+            onValueChange={v => {
+                if (!touched || v === selected) return;
+                selected = v;
+                memWrite(memKey, v);
+            }}
+        >
             <!-- one look for every horizontal tab bar: a framed bar, the active tab filled with the primary color -->
             <Tabs.List class="h-auto! gap-1 rounded-none border-0 bg-transparent p-0">
                 {#each tabs as tab (tab)}
@@ -161,6 +214,7 @@ that is wider than the screen, and that part can not be scrolled to (the first t
                 {/each}
             </Tabs.List>
         </Tabs.Root>
+        {/key}
     </div>
 </div>
 </div>

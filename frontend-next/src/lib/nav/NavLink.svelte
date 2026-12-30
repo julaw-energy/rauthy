@@ -3,6 +3,7 @@
     import { page } from '$app/state';
     import * as Sidebar from '$lib/components/ui/sidebar';
     import { useTrigger } from '$lib/state/callback.svelte';
+    import { memRead, memWrite } from '$lib/state/navMemory';
 
     let {
         route,
@@ -23,10 +24,21 @@
     const sidebar = Sidebar.useSidebar();
     let tr = useTrigger();
 
-    let href = $derived(`${urlPrefix}${route}${params}`);
     let active = $derived(
         highlightIncludes ? page.url.pathname.includes(highlightIncludes) : page.url.pathname.startsWith(`${urlPrefix}${route}`),
     );
+
+    // The last page of this section in this browser tab (path and query, e.g. the open client). It is read
+    // after mount, because the static pre-rendering has no storage and a changed `href` is not repaired.
+    let remembered = $state('');
+    $effect(() => {
+        if (active) {
+            memWrite(`last:${route}`, `${page.url.pathname}${page.url.search}`);
+        } else {
+            remembered = memRead(`last:${route}`) ?? '';
+        }
+    });
+    let href = $derived(!active && remembered ? remembered : `${urlPrefix}${route}${params}`);
 
     function onclick() {
         if (sidebar.isMobile) sidebar.setOpenMobile(false);

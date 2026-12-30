@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ConfirmDialog from '$lib5/ConfirmDialog.svelte';
     import { editGuard } from '$lib/unsaved.svelte';
     import { onMount } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -113,6 +114,8 @@
         await load();
     }
 
+    let confirmImport = $state(false);
+
     async function importFromFile() {
         err = '';
         busy = true;
@@ -189,8 +192,16 @@
             {#if edits.dirty}
                 <Button onclick={save} isLoading={busy}>Save</Button>
             {/if}
-            <Button level={3} onclick={importFromFile} isDisabled={busy}>Import from config file</Button>
+            <Button level={3} onclick={() => (confirmImport = true)} isDisabled={busy}>Import from config file</Button>
         </div>
     {/if}
     <Msg {err} />
 </div>
+
+<ConfirmDialog
+    bind:open={confirmImport}
+    title="Import the session and token lifetimes from the config file?"
+    warning="This replaces the session and token lifetimes that are stored right now with the values from the config file. The current values are lost and the change is live immediately. Wrong values in the file can lock users out or stop emails and logins from working."
+    confirmLabel="Import and overwrite"
+    onConfirm={importFromFile}
+/>

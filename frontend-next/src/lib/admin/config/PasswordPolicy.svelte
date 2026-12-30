@@ -10,6 +10,7 @@
         PasswordPolicyResponse,
     } from '$api/types/password_policy.ts';
     import Form from '$lib5/form/Form.svelte';
+    import FormSection from '$lib5/FormSection.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { useI18n } from '$state/i18n.svelte';
     import IconCheck from '$icons/IconCheck.svelte';
@@ -105,90 +106,100 @@
 
     <Form action="/auth/v1/password_policy" {onSubmit}>
         {#if policy}
-            <div class="grid gap-4 sm:grid-cols-2">
-                <Input
-                    typ="number"
-                    bind:value={policy.length_min}
-                    label={t.passwordPolicy.lengthMin}
-                    placeholder={t.passwordPolicy.lengthMin}
-                    autocomplete="off"
-                    min="8"
-                    max="128"
-                    required
-                />
-                <Input
-                    typ="number"
-                    bind:value={policy.length_max}
-                    label={t.passwordPolicy.lengthMax}
-                    placeholder={t.passwordPolicy.lengthMax}
-                    autocomplete="off"
-                    min="8"
-                    max="128"
-                    required
-                />
-                <Input
-                    typ="number"
-                    bind:value={policy.include_lower_case}
-                    label={t.passwordPolicy.lowercaseMin}
-                    placeholder={t.passwordPolicy.lowercaseMin}
-                    autocomplete="off"
-                    min="0"
-                    max="32"
-                />
-                <Input
-                    typ="number"
-                    bind:value={policy.include_upper_case}
-                    label={t.passwordPolicy.uppercaseMin}
-                    placeholder={t.passwordPolicy.uppercaseMin}
-                    autocomplete="off"
-                    min="0"
-                    max="32"
-                />
-                <Input
-                    typ="number"
-                    bind:value={policy.include_digits}
-                    label={t.passwordPolicy.digitsMin}
-                    placeholder={t.passwordPolicy.digitsMin}
-                    autocomplete="off"
-                    min="0"
-                    max="32"
-                />
-                <Input
-                    typ="number"
-                    bind:value={policy.include_special}
-                    label={t.passwordPolicy.specialMin}
-                    placeholder={t.passwordPolicy.specialMin}
-                    autocomplete="off"
-                    min="0"
-                    max="32"
-                />
-                <Input
-                    typ="number"
-                    bind:value={policy.not_recently_used}
-                    label={t.passwordPolicy.notRecent}
-                    placeholder={t.passwordPolicy.notRecent}
-                    autocomplete="off"
-                    min="0"
-                    max="32"
-                />
-            </div>
+            <FormSection title="Password length">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <Input
+                        typ="number"
+                        bind:value={policy.length_min}
+                        label={t.passwordPolicy.lengthMin}
+                        placeholder={t.passwordPolicy.lengthMin}
+                        autocomplete="off"
+                        min="8"
+                        max="128"
+                        required
+                    />
+                    <Input
+                        typ="number"
+                        bind:value={policy.length_max}
+                        label={t.passwordPolicy.lengthMax}
+                        placeholder={t.passwordPolicy.lengthMax}
+                        autocomplete="off"
+                        min="8"
+                        max="128"
+                        required
+                    />
+                </div>
+            </FormSection>
 
-            <p class="text-muted-foreground text-sm">
-                {ta.passwordPolicy.validityNew}<br />
-                {ta.passwordPolicy.resetSet0}
-            </p>
+            <FormSection title="Character requirements">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <Input
+                        typ="number"
+                        bind:value={policy.include_lower_case}
+                        label={t.passwordPolicy.lowercaseMin}
+                        placeholder={t.passwordPolicy.lowercaseMin}
+                        autocomplete="off"
+                        min="0"
+                        max="32"
+                    />
+                    <Input
+                        typ="number"
+                        bind:value={policy.include_upper_case}
+                        label={t.passwordPolicy.uppercaseMin}
+                        placeholder={t.passwordPolicy.uppercaseMin}
+                        autocomplete="off"
+                        min="0"
+                        max="32"
+                    />
+                    <Input
+                        typ="number"
+                        bind:value={policy.include_digits}
+                        label={t.passwordPolicy.digitsMin}
+                        placeholder={t.passwordPolicy.digitsMin}
+                        autocomplete="off"
+                        min="0"
+                        max="32"
+                    />
+                    <Input
+                        typ="number"
+                        bind:value={policy.include_special}
+                        label={t.passwordPolicy.specialMin}
+                        placeholder={t.passwordPolicy.specialMin}
+                        autocomplete="off"
+                        min="0"
+                        max="32"
+                    />
+                </div>
+            </FormSection>
 
-            <div class="sm:max-w-xs">
-                <Input
-                    typ="number"
-                    bind:value={policy.valid_days}
-                    label={ta.passwordPolicy.validForDays}
-                    placeholder={ta.passwordPolicy.validForDays}
-                    autocomplete="off"
-                    min="0"
-                    max="3650"
-                />
-            </div>
+            <FormSection title="Expiry and reuse">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <Input
+                        typ="number"
+                        bind:value={policy.not_recently_used}
+                        label={t.passwordPolicy.notRecent}
+                        placeholder={t.passwordPolicy.notRecent}
+                        autocomplete="off"
+                        min="0"
+                        max="32"
+                    />
+                </div>
+                <p class="text-muted-foreground text-sm">
+                    {ta.passwordPolicy.validityNew}<br />
+                    {ta.passwordPolicy.resetSet0}
+                </p>
+                <div class="sm:max-w-xs">
+                    <Input
+                        typ="number"
+                        bind:value={policy.valid_days}
+                        label={ta.passwordPolicy.validForDays}
+                        placeholder={ta.passwordPolicy.validForDays}
+                        autocomplete="off"
+                        min="0"
+                        max="3650"
+                    />
+                </div>
+            </FormSection>
 
             <div class="flex items-center gap-3">
                 {#if edits.dirty}

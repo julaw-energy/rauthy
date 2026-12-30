@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ConfirmDialog from '$lib5/ConfirmDialog.svelte';
     import CollapsibleSearch from '$lib/CollapsibleSearch.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
@@ -114,6 +115,8 @@
         }
     }
 
+    let confirmAll = $state(false);
+
     async function invalidateSessions() {
         let res = await fetchDelete('/auth/v1/sessions');
         if (res.error) {
@@ -140,7 +143,7 @@
                 <Options ariaLabel={t.common.search} options={searchOptions} bind:value={searchOption} />
             </div>
             {#if isAdmin}
-                <Button level={-1} ariaLabel={ta.sessions.invalidateAll} onclick={invalidateSessions}>
+                <Button level={-1} ariaLabel={ta.sessions.invalidateAll} onclick={() => (confirmAll = true)}>
                     <ShieldOff class="size-4" />
                 </Button>
             {/if}
@@ -185,7 +188,7 @@
                 </div>
                 {#if isAdmin}
                     <!-- only the icon on a phone, the text would crowd the search -->
-                    <Button level={-1} ariaLabel={ta.sessions.invalidateAll} onclick={invalidateSessions}>
+                    <Button level={-1} ariaLabel={ta.sessions.invalidateAll} onclick={() => (confirmAll = true)}>
                         <ShieldOff class="size-4 sm:hidden" />
                         <span class="max-sm:hidden">{ta.sessions.invalidateAll}</span>
                     </Button>
@@ -194,3 +197,11 @@
         </DataTable>
     </div>
 </ContentAdmin>
+
+<ConfirmDialog
+    bind:open={confirmAll}
+    title="Log out everybody?"
+    warning="Every session of every user is ended, including your own. You are sent to the login page and everyone has to sign in again."
+    confirmLabel="Invalidate all sessions"
+    onConfirm={invalidateSessions}
+/>

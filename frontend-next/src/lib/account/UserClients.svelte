@@ -172,7 +172,7 @@
     {/each}
 {/snippet}
 
-<div class="mx-auto grid w-full max-w-3xl gap-3">
+<div class="grid w-full max-w-3xl gap-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-muted-foreground text-sm">{description ?? t.account.connectedAppsDesc}</p>
         {#if consents.length > 0}

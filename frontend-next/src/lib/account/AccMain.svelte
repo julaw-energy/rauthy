@@ -178,7 +178,7 @@
     {:else if selected === (t.account.attributes ?? t.account.other)}
         <AccOther {user} />
     {:else if selected === t.account.privacy.privacy}
-        <div class="grid gap-3">
+        <div class="mx-auto grid w-full max-w-3xl gap-3">
             <h3 class="text-lg font-semibold">{t.account.privacy.connectedApps}</h3>
             <UserClients userId={user.id} loginState="account" />
         </div>

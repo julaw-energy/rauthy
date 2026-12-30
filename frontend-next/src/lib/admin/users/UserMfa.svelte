@@ -115,7 +115,7 @@
 
 <Template id={TPL_IS_OTP_ENABLED} bind:value={isOtpEnabled} />
 
-<div class="mx-auto grid w-full max-w-2xl gap-4">
+<div class="grid w-full max-w-2xl gap-4">
     <MfaMethod
         title={ta.users.mfa.webauthn.title}
         loading={loadingPasskeys}

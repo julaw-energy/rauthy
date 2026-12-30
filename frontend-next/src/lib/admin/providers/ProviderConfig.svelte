@@ -16,6 +16,7 @@
     import InputFile from '$lib5/form/InputFile.svelte';
     import { genKey } from '$utils/helpers';
     import ProviderConfigURLs from '$lib/admin/providers/blocks/ProviderConfigURLs.svelte';
+    import ProviderConfigClaims from '$lib/admin/providers/blocks/ProviderConfigClaims.svelte';
     import ProviderConfigClientInfo from '$lib/admin/providers/blocks/ProviderConfigClientInfo.svelte';
     import ProviderClaimMappings from '$lib/admin/providers/blocks/ProviderClaimMappings.svelte';
     import { slide } from 'svelte/transition';
@@ -129,11 +130,10 @@
 
 <div class="max-w-3xl" {@attach edits.watch}>
     <Form action={`/auth/v1/providers/${provider.id}`} {onSubmit}>
-        <LabeledValue label="ID" mono>
-            {provider.id}
-        </LabeledValue>
-
-        <FormSection>
+        <FormSection title={ta.providers.config.sections.access}>
+            <LabeledValue label="ID" mono>
+                {provider.id}
+            </LabeledValue>
             <InputCheckbox ariaLabel={ta.common.enabled} bind:checked={provider.enabled}>
                 {ta.common.enabled}
             </InputCheckbox>
@@ -175,7 +175,7 @@
             {/if}
         </FormSection>
 
-        <FormSection title="Endpoints">
+        <FormSection title={ta.providers.config.sections.endpoints}>
             <ProviderConfigURLs
                 bind:issuer={provider.issuer}
                 bind:authorizationEndpoint={provider.authorization_endpoint}
@@ -183,10 +183,9 @@
                 bind:userinfoEndpoint={provider.userinfo_endpoint}
                 {inputWidth}
             />
-            <InputCheckbox ariaLabel="PKCE" bind:checked={provider.use_pkce}>PKCE</InputCheckbox>
         </FormSection>
 
-        <FormSection title="Client">
+        <FormSection title={ta.providers.config.sections.client}>
             <ProviderConfigClientInfo
                 bind:scope={provider.scope}
                 bind:name={provider.name}
@@ -194,16 +193,26 @@
                 bind:clientSecret={provider.client_secret}
                 bind:clientSecretBasic={provider.client_secret_basic}
                 bind:clientSecretPost={provider.client_secret_post}
+                usePKCE={provider.use_pkce}
+                {inputWidth}
+            >
+                {#snippet clientControls()}
+                    <InputCheckbox ariaLabel="PKCE" bind:checked={provider.use_pkce}>PKCE</InputCheckbox>
+                {/snippet}
+            </ProviderConfigClientInfo>
+        </FormSection>
+
+        <FormSection title={ta.providers.config.sections.claims}>
+            <ProviderConfigClaims
                 bind:adminClaimPath={provider.admin_claim_path}
                 bind:adminClaimValue={provider.admin_claim_value}
                 bind:mfaClaimPath={provider.mfa_claim_path}
                 bind:mfaClaimValue={provider.mfa_claim_value}
-                usePKCE={provider.use_pkce}
                 {inputWidth}
             />
         </FormSection>
 
-        <FormSection title={ta.providers.config.sections?.roleGroupMapping ?? 'Roles and Groups'}>
+        <FormSection title={ta.providers.config.sections.roleGroupMapping}>
             <ProviderClaimMappings bind:claimMappings={provider.claim_mappings} {inputWidth} />
         </FormSection>
 

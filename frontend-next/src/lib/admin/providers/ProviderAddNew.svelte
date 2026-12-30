@@ -20,6 +20,7 @@
     import { PATTERN_URI } from '$utils/patterns';
     import Form from '$lib5/form/Form.svelte';
     import ProviderConfigURLs from '$lib/admin/providers/blocks/ProviderConfigURLs.svelte';
+    import ProviderConfigClaims from '$lib/admin/providers/blocks/ProviderConfigClaims.svelte';
     import ProviderConfigClientInfo from '$lib/admin/providers/blocks/ProviderConfigClientInfo.svelte';
 
     let { onSave }: { onSave: (another?: boolean) => void } = $props();
@@ -409,11 +410,14 @@
                 bind:clientSecret={config.client_secret}
                 bind:clientSecretBasic={config.client_secret_basic}
                 bind:clientSecretPost={config.client_secret_post}
+                usePKCE={config.use_pkce}
+                {inputWidth}
+            />
+            <ProviderConfigClaims
                 bind:adminClaimPath={config.admin_claim_path}
                 bind:adminClaimValue={config.admin_claim_value}
                 bind:mfaClaimPath={config.mfa_claim_path}
                 bind:mfaClaimValue={config.mfa_claim_value}
-                usePKCE={config.use_pkce}
                 {inputWidth}
             />
         {/if}

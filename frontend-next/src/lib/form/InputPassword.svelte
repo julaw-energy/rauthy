@@ -26,6 +26,7 @@
         required,
         pattern,
         errMsg,
+        description = '',
         width = 'inherit',
         showCopy = false,
 
@@ -50,6 +51,7 @@
         required?: boolean;
         pattern?: string;
         errMsg?: string;
+        description?: string;
         width?: string;
         showCopy?: boolean;
 
@@ -153,6 +155,9 @@
             </Button>
         </div>
     </div>
+    {#if description}
+        <p class="text-muted-foreground text-xs">{description}</p>
+    {/if}
     {#if isError}
         <p class="text-destructive text-xs" aria-live="assertive">{errMsg || t.common.invalidInput}</p>
     {/if}

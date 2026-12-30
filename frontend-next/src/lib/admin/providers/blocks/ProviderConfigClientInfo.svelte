@@ -2,10 +2,10 @@
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { PATTERN_CLIENT_NAME, PATTERN_SCOPE_SPACE, PATTERN_URI } from '$utils/patterns';
     import Input from '$lib/form/Input.svelte';
-    import JsonPathDesc from '$lib/admin/providers/JsonPathDesc.svelte';
     import InputPassword from '$lib/form/InputPassword.svelte';
     import InputCheckbox from '$lib/form/InputCheckbox.svelte';
     import { slide } from 'svelte/transition';
+    import type { Snippet } from 'svelte';
 
     let {
         scope = $bindable(),
@@ -16,13 +16,10 @@
         clientSecretBasic = $bindable(),
         clientSecretPost = $bindable(),
 
-        adminClaimPath = $bindable(),
-        adminClaimValue = $bindable(),
-        mfaClaimPath = $bindable(),
-        mfaClaimValue = $bindable(),
 
         usePKCE,
         inputWidth,
+        clientControls,
     }: {
         scope: string;
         name: string;
@@ -32,66 +29,62 @@
         clientSecretBasic: boolean;
         clientSecretPost: boolean;
 
-        adminClaimPath: undefined | string;
-        adminClaimValue: undefined | string;
-        mfaClaimPath: undefined | string;
-        mfaClaimValue: undefined | string;
 
         usePKCE: boolean;
         inputWidth: string;
+        /** extra switches in the token authentication group, e.g. PKCE */
+        clientControls?: Snippet;
     } = $props();
 
     let ta = useI18nAdmin();
 </script>
 
 <div class="grid gap-4">
-    <p class="text-muted-foreground text-sm">{ta.providers.config.descScope}</p>
-    <Input
-        bind:value={scope}
-        autocomplete="off"
-        label="Scope"
-        placeholder="openid profile email"
-        required
-        pattern={PATTERN_SCOPE_SPACE}
-        width={inputWidth}
-    />
-
-    <p class="text-muted-foreground text-sm">{ta.providers.config.descClientName}</p>
     <Input
         bind:value={name}
         autocomplete="off"
         label={ta.providers.config.clientName}
         placeholder={ta.providers.config.clientName}
+        description={ta.providers.config.descClientName}
         required
         pattern={PATTERN_CLIENT_NAME}
         width={inputWidth}
     />
-
-    <p class="text-muted-foreground text-sm">{ta.providers.config.descClientId}</p>
+    <Input
+        bind:value={scope}
+        autocomplete="off"
+        label="Scope"
+        placeholder="openid profile email"
+        description={ta.providers.config.descScope}
+        required
+        pattern={PATTERN_SCOPE_SPACE}
+        width={inputWidth}
+    />
     <Input
         bind:value={clientId}
         autocomplete="off"
         label="Client ID"
         placeholder="Client ID"
+        description={ta.providers.config.descClientId}
         required
         pattern={PATTERN_URI}
         width={inputWidth}
     />
-
-    <p class="text-muted-foreground text-sm">{ta.providers.config.descClientSecret}</p>
     <InputPassword
         bind:value={clientSecret}
         autocomplete="off"
         label="Client Secret"
         placeholder="Client Secret"
+        description={ta.providers.config.descClientSecret}
         maxLength={256}
         errMsg={ta.providers.config.errConfidential}
         required={!usePKCE}
         width={inputWidth}
     />
 
-    <p class="text-muted-foreground text-sm">{@html ta.providers.config.descAuthMethod}</p>
+    <h4 class="text-sm font-semibold">{ta.providers.config.sections.tokenAuth}</h4>
     <div class="flex flex-wrap gap-x-8 gap-y-3">
+        {@render clientControls?.()}
         <InputCheckbox ariaLabel="client_secret_basic" bind:checked={clientSecretBasic}>
             client_secret_basic
         </InputCheckbox>
@@ -99,49 +92,10 @@
             client_secret_post
         </InputCheckbox>
     </div>
+    <p class="text-muted-foreground text-sm">{@html ta.providers.config.descAuthMethod}</p>
     {#if !usePKCE && !clientSecretBasic && !clientSecretPost}
         <p class="text-destructive text-sm" transition:slide={{ duration: 150 }}>
             {ta.providers.config.errNoAuthMethod}
         </p>
     {/if}
-
-    <JsonPathDesc />
-
-    <p class="text-muted-foreground text-sm">{ta.providers.config.mapUser}</p>
-    <div class="grid gap-4 sm:grid-cols-2">
-        <Input
-            bind:value={adminClaimPath}
-            autocomplete="off"
-            label={ta.providers.config.pathAdminClaim}
-            placeholder="$.roles.*"
-            pattern={PATTERN_URI}
-        />
-        <Input
-            bind:value={adminClaimValue}
-            autocomplete="off"
-            label={ta.providers.config.valueAdminClaim}
-            placeholder="rauthy_admin"
-            pattern={PATTERN_URI}
-            required={!!adminClaimPath}
-        />
-    </div>
-
-    <p class="text-muted-foreground text-sm">{ta.providers.config.mapMfa}</p>
-    <div class="grid gap-4 sm:grid-cols-2">
-        <Input
-            bind:value={mfaClaimPath}
-            autocomplete="off"
-            label={ta.providers.config.pathMfaClaim}
-            placeholder="$.amr.*"
-            pattern={PATTERN_URI}
-        />
-        <Input
-            bind:value={mfaClaimValue}
-            autocomplete="off"
-            label={ta.providers.config.valueMfaClaim}
-            placeholder="mfa"
-            pattern={PATTERN_URI}
-            required={!!mfaClaimPath}
-        />
-    </div>
 </div>

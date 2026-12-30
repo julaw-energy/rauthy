@@ -775,7 +775,7 @@
     {/if}
     <ContentCenter>
         <Card.Root class="w-full max-w-sm">
-            <Card.Content class="grid gap-5">
+            <Card.Content class="grid grid-cols-[minmax(0,1fr)] gap-5">
                 <div class="relative flex flex-col items-center gap-3">
                     {#if clientId}
                         <ClientLogo

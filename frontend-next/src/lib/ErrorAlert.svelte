@@ -21,7 +21,7 @@
         class="border-destructive/50 bg-destructive/10 flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-start text-sm {className}"
     >
         <CircleAlert class="text-destructive mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <div class="min-w-0 break-words">
+        <div class="min-w-0 [overflow-wrap:anywhere]">
             {#if children}
                 {@render children()}
             {:else}

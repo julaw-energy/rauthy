@@ -3,7 +3,8 @@
     import AppVersion from '$lib5/AppVersion.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte.js';
     import { useTrigger } from '$lib/state/callback.svelte';
-    import { BookOpen, Braces, ExternalLink } from '@lucide/svelte';
+    import { BookOpen, Braces, ExternalLink, Info } from '@lucide/svelte';
+    import { brand } from '$lib/appName.svelte';
 
     let ta = useI18nAdmin();
 
@@ -14,6 +15,12 @@
     // the book is served by Rauthy itself
     const DOCS_URL = '/auth/v1/book/';
     const API_URL = '/auth/v1/docs/';
+    // the texts are written with the product name, show the name this service is branded with
+    // (the shared i18n may already carry the brand name, and "Accounts's" reads wrong)
+    const named = (text: string) =>
+        text
+            .replace(/\bRauthy\b/g, () => brand.name)
+            .replace(`${brand.name}'s`, () => (brand.name.endsWith('s') ? `${brand.name}'` : `${brand.name}'s`));
 </script>
 
 <ContentAdmin>
@@ -21,8 +28,9 @@
         <h1 class="text-2xl font-bold tracking-tight">{ta.common.about}</h1>
 
         <section class="bg-card grid gap-2 rounded-xl border p-5">
-            <h2 class="font-semibold">Rauthy</h2>
+            <h2 class="font-semibold">{brand.name}</h2>
             <AppVersion />
+            <p class="text-muted-foreground text-sm">Powered by Rauthy</p>
             <p class="text-muted-foreground text-sm">
                 {ta.docs.source}:
                 <a class="text-primary hover:underline" href="https://github.com/sebadob/rauthy" target="_blank" rel="noreferrer">GitHub</a>
@@ -44,7 +52,7 @@
                     API reference <ExternalLink class="text-muted-foreground size-3.5" />
                 </span>
                 <span class="text-muted-foreground text-sm">
-                    Every endpoint with its request and response, and a client to try them with your current login.
+                    {named(ta.docs.openapi)} Scalar API reference.
                 </span>
             </a>
 
@@ -59,9 +67,14 @@
                     Documentation <ExternalLink class="text-muted-foreground size-3.5" />
                 </span>
                 <span class="text-muted-foreground text-sm">
-                    Setup, configuration, authentication providers and guides.
+                    {named(ta.docs.book)} Rauthy Book.
                 </span>
             </a>
         </div>
+
+        <p class="text-muted-foreground flex items-start gap-2 text-sm">
+            <Info class="mt-0.5 size-4 shrink-0" />
+            <span><b>{ta.common.note}:</b> {ta.docs.openapiNote}</span>
+        </p>
     </div>
 </ContentAdmin>

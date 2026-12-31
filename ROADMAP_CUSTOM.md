@@ -66,13 +66,11 @@ Small follow-ups found on the way:
 - Touch screens show no hover tooltip: an icon-only action is only named by its dialog there. A short legend of the
   less common icons (About page or a "?" in the header) was suggested and left out for now.
 
-## Open decision: two domains on one server (2026-12-31)
+## Decided: two domains means two Rauthy setups (2026-12-31)
 
 Rauthy has one issuer, one passkey domain (`rp_id`) and one user pool per instance, and no realms. For two domains whose
-users must never see each other: **two instances** (one per domain, own database, branding, mail sender and admins) is
-the recommended way; one instance with per client branding and access rules only looks separate; real multi-tenancy
-inside one instance would change the core and make every upstream merge painful. Open questions: do users belong to both
-domains, separate admins, are both domains public. Not started.
+users must never see each other we run **two separate instances** (own database, branding, mail sender and admins),
+routed by hostname. No code change in our fork; real multi-tenancy in one instance is discarded.
 
 ## Candidate: version check for our own releases
 

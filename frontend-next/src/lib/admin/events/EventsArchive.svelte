@@ -148,11 +148,11 @@
             </div>
             {#if events.length > CARDS_PER_PAGE}
                 <div class="flex items-center justify-between gap-2 text-sm">
-                    <Button variant="ghost" size="icon-sm" aria-label="Previous page" disabled={cardPage <= 1} onclick={() => (cardPage = Math.min(cardPage, cardPages) - 1)}>
+                    <Button variant="ghost" size="icon-sm" aria-label="Previous page" title="Previous page" disabled={cardPage <= 1} onclick={() => (cardPage = Math.min(cardPage, cardPages) - 1)}>
                         <ChevronLeft class="size-4" />
                     </Button>
                     <span class="tabular-nums">{Math.min(cardPage, cardPages)} / {cardPages}</span>
-                    <Button variant="ghost" size="icon-sm" aria-label="Next page" disabled={cardPage >= cardPages} onclick={() => (cardPage = Math.min(cardPage, cardPages) + 1)}>
+                    <Button variant="ghost" size="icon-sm" aria-label="Next page" title="Next page" disabled={cardPage >= cardPages} onclick={() => (cardPage = Math.min(cardPage, cardPages) + 1)}>
                         <ChevronRight class="size-4" />
                     </Button>
                 </div>

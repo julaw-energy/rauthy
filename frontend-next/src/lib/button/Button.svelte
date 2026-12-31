@@ -29,6 +29,7 @@
         onDown,
         children,
         class: className,
+        title,
         ...rest
     }: {
         type?: 'button' | 'submit' | 'reset' | null | undefined;
@@ -48,6 +49,7 @@
         popovertargetaction?: 'toggle' | 'show' | 'hide' | null | undefined;
         children: Snippet;
         class?: string;
+        title?: string;
 
         onclick?: (ev: Event) => void;
         onTab?: () => void;
@@ -83,6 +85,21 @@
     let extra = $derived(
         level === -2 ? 'bg-transparent text-destructive border-destructive/40 hover:text-destructive' : level === -3 ? 'bg-transparent text-destructive hover:text-destructive' : '',
     );
+
+    // An icon-only button (no visible text, e.g. the text is hidden on a phone) names itself with a tooltip.
+    // Set just before the app's title tooltip looks at the element; taken off again once text is shown.
+    function nameIfIconOnly(ev: Event) {
+        const el = ev.currentTarget as HTMLElement;
+        if (!ariaLabel || title) return;
+        const iconOnly = el.innerText.trim() === '';
+        if (iconOnly && !el.hasAttribute('title')) {
+            el.setAttribute('title', ariaLabel);
+            el.dataset.autoTitle = '';
+        } else if (!iconOnly && 'autoTitle' in el.dataset) {
+            el.removeAttribute('title');
+            delete el.dataset.autoTitle;
+        }
+    }
 
     function onkeydown(ev: KeyboardEvent) {
         switch (ev.code) {
@@ -122,6 +139,9 @@
     {popovertargetaction}
     {onclick}
     {onkeydown}
+    {title}
+    onpointerover={nameIfIconOnly}
+    onfocusin={nameIfIconOnly}
     {...rest}
 >
     {#if isLoading}

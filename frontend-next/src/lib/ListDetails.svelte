@@ -266,11 +266,11 @@ Both views render the same `detail` snippet. Small screens always use the table.
             {/each}
         </ul>
         <div class="flex items-center gap-1 border-t pt-2 text-sm">
-            <Button size="icon-sm" variant="ghost" aria-label="Previous page" disabled={page <= 1 || server?.fetching} onclick={() => goTo(page - 1)}>
+            <Button size="icon-sm" variant="ghost" aria-label="Previous page" title="Previous page" disabled={page <= 1 || server?.fetching} onclick={() => goTo(page - 1)}>
                 <ChevronLeft class="size-4" />
             </Button>
             <span class="whitespace-nowrap tabular-nums">{page} / {pages}</span>
-            <Button size="icon-sm" variant="ghost" aria-label="Next page" disabled={page >= pages || server?.fetching} onclick={() => goTo(page + 1)}>
+            <Button size="icon-sm" variant="ghost" aria-label="Next page" title="Next page" disabled={page >= pages || server?.fetching} onclick={() => goTo(page + 1)}>
                 <ChevronRight class="size-4" />
             </Button>
             <Select.Root type="single" value={String(pageSize)} onValueChange={v => goTo(1, Number(v))}>

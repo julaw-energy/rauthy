@@ -87,11 +87,11 @@
 
     {#if paging}
         <div class="flex items-center justify-between gap-2 text-sm">
-            <UiButton size="icon-sm" variant="ghost" aria-label="Previous page" disabled={paging.page <= 1 || paging.fetching} onclick={() => paging.go(paging.page - 2)}>
+            <UiButton size="icon-sm" variant="ghost" aria-label="Previous page" title="Previous page" disabled={paging.page <= 1 || paging.fetching} onclick={() => paging.go(paging.page - 2)}>
                 <ChevronLeft class="size-4" />
             </UiButton>
             <span class="tabular-nums">{paging.page} / {pages}</span>
-            <UiButton size="icon-sm" variant="ghost" aria-label="Next page" disabled={paging.page >= pages || paging.fetching} onclick={() => paging.go(paging.page)}>
+            <UiButton size="icon-sm" variant="ghost" aria-label="Next page" title="Next page" disabled={paging.page >= pages || paging.fetching} onclick={() => paging.go(paging.page)}>
                 <ChevronRight class="size-4" />
             </UiButton>
             <span class="text-muted-foreground">Total: {paging.total}</span>

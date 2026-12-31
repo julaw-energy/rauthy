@@ -322,11 +322,11 @@
 
     {#if users.length > 0}
         <div class="flex items-center gap-1 border-t pt-2 text-sm">
-            <UiButton size="icon-sm" variant="ghost" aria-label="Previous page" disabled={page <= 1} onclick={() => (page = Math.min(page, pages) - 1)}>
+            <UiButton size="icon-sm" variant="ghost" aria-label="Previous page" title="Previous page" disabled={page <= 1} onclick={() => (page = Math.min(page, pages) - 1)}>
                 <ChevronLeft class="size-4" />
             </UiButton>
             <span class="whitespace-nowrap tabular-nums">{Math.min(page, pages)} / {pages}</span>
-            <UiButton size="icon-sm" variant="ghost" aria-label="Next page" disabled={page >= pages} onclick={() => (page = Math.min(page, pages) + 1)}>
+            <UiButton size="icon-sm" variant="ghost" aria-label="Next page" title="Next page" disabled={page >= pages} onclick={() => (page = Math.min(page, pages) + 1)}>
                 <ChevronRight class="size-4" />
             </UiButton>
             <Select.Root type="single" value={String(pageSize)} onValueChange={v => { pageSize = Number(v); page = 1; }}>

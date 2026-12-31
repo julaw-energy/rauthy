@@ -187,9 +187,10 @@
                     {/if}
                 </div>
                 {#if isAdmin}
-                    <!-- only the icon on a phone, the text would crowd the search -->
+                    <!-- only the icon on a phone (its tooltip names it), the text would crowd the search;
+                         the same icon sits before the text on a wide screen, so it is known again -->
                     <Button level={-1} ariaLabel={ta.sessions.invalidateAll} onclick={() => (confirmAll = true)}>
-                        <ShieldOff class="size-4 sm:hidden" />
+                        <ShieldOff class="size-4" />
                         <span class="max-sm:hidden">{ta.sessions.invalidateAll}</span>
                     </Button>
                 {/if}

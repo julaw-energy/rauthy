@@ -37,6 +37,11 @@ logout, template reset, key migration), per browser tab memory (sidebar section,
 left-aligned user tabs.
 Not done on purpose: caching the fetched data (a returning page still refetches), remembering half-typed forms (would
 store secrets in the browser), restoring server-paged pages of large Users/Sessions lists.
+Done 2026-12-30 and 2026-12-31 (also for the release note): the login form checked after a wrong password (long error
+text wraps inside the card), a **Cancel** button on the forgot-password form, **copy settings from an existing client**
+when adding one (searchable list; redirect URIs, origins, contacts, SCIM and the secret are not copied, the source's
+values are shown as hints in info boxes), more space around popups on phones (1 rem each side), icon-only buttons name
+themselves with a tooltip, the invalidate-sessions button shows its icon on every size, page arrows have titles.
 Rules for every change: `.claude/skills/frontend-responsive/SKILL.md` (local, not tracked).
 
 Small follow-ups found on the way:
@@ -53,6 +58,21 @@ Small follow-ups found on the way:
   above (`ConfirmDialog` callers), the encryption "Migrate?" warning, "Powered by Rauthy" on About and the Backups/ToS
   empty states.
 - Masonry for read-only card lists (not for forms: field order matters there).
+- Copy from an existing provider when adding one: not done on purpose (the secret cannot be copied and presets cover
+  most values). Copy of branding, access rules and required user fields for a client: not done, they use separate
+  endpoints.
+- Hard-coded English added with the copy option: "Copy settings from", the Copied / Not copied note, "… uses:", and the
+  "copying the settings failed" message.
+- Touch screens show no hover tooltip: an icon-only action is only named by its dialog there. A short legend of the
+  less common icons (About page or a "?" in the header) was suggested and left out for now.
+
+## Open decision: two domains on one server (2026-12-31)
+
+Rauthy has one issuer, one passkey domain (`rp_id`) and one user pool per instance, and no realms. For two domains whose
+users must never see each other: **two instances** (one per domain, own database, branding, mail sender and admins) is
+the recommended way; one instance with per client branding and access rules only looks separate; real multi-tenancy
+inside one instance would change the core and make every upstream merge painful. Open questions: do users belong to both
+domains, separate admins, are both domains public. Not started.
 
 ## Candidate: version check for our own releases
 

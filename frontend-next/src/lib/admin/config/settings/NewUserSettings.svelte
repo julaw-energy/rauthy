@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { editGuard } from '$lib/unsaved.svelte';
     import { onMount } from 'svelte';
     import { fetchGet, fetchPost, fetchPut } from '$api/fetch';
@@ -109,7 +110,7 @@
         if (res.body) {
             editsReminder.reset();
             applyReminder(res.body);
-            okReminder = 'Saved';
+            okReminder = tx('saved');
         } else {
             errReminder = res.error?.message || 'Saving failed';
         }
@@ -195,7 +196,7 @@
             {#if editsDefaults.dirty}
                 <Button onclick={saveDefaults} isLoading={busyDefaults}>Save</Button>
             {/if}
-            {#if okDefaults}<span class="text-sm">Saved</span>{/if}
+            {#if okDefaults}<span class="text-sm">{tx('saved')}</span>{/if}
         </div>
         <Msg err={errDefaults} />
     </FormSection>

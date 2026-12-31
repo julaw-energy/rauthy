@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { valueRules } from '$lib/valueRules';
     import Msg from '$lib5/Msg.svelte';
     import AddFooter from '$lib5/form/AddFooter.svelte';
@@ -115,7 +116,7 @@
         if (res.body && source) {
             let upd = await fetchPut(`/auth/v1/clients/${res.body.id}`, updateFromSource(source));
             if (upd.error) {
-                err = `The client was created, but copying the settings failed: ${upd.error.message}`;
+                err = tx('copyFailed', { error: upd.error.message });
                 return;
             }
         }
@@ -130,12 +131,11 @@
 <div class="grid gap-4">
     <Form action="/auth/v1/clients" {onSubmit}>
         {#if clients.length > 0}
-            <InputSelect bind:value={copyFromId} label="Copy settings from" items={copyItems} searchable />
+            <InputSelect bind:value={copyFromId} label={tx('copySettingsFrom')} items={copyItems} searchable />
             {#if source}
                 <InfoNote>
-                    <b>Copied:</b> flows, token settings, scopes, MFA and claims.<br />
-                    <b>Not copied:</b> redirect URIs, origins, contacts, SCIM and the secret. Set
-                    these for the new client.
+                    <b>{tx('copiedLabel')}</b> {tx('copiedText')}<br />
+                    <b>{tx('notCopiedLabel')}</b> {tx('notCopiedText')}
                 </InfoNote>
             {/if}
         {/if}
@@ -167,7 +167,7 @@
         />
         {#if source && source.redirect_uris.length > 0}
             <InfoNote>
-                <b>{source.name || source.id} uses:</b>
+                <b>{tx('usesLabel', { name: source.name || source.id })}</b>
                 <span class="font-mono text-xs">{source.redirect_uris.join(', ')}</span>
             </InfoNote>
         {/if}
@@ -177,7 +177,7 @@
         />
         {#if source && source.post_logout_redirect_uris?.length}
             <InfoNote>
-                <b>{source.name || source.id} uses:</b>
+                <b>{tx('usesLabel', { name: source.name || source.id })}</b>
                 <span class="font-mono text-xs">
                     {source.post_logout_redirect_uris.join(', ')}
                 </span>

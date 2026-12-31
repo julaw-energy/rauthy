@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { CalendarDays } from '@lucide/svelte';
     import HeaderPicker from '$lib/HeaderPicker.svelte';
     import { DATE_FORMATS, dateFormat, formatIsoDate, type DateFormat } from '$lib5/dateFormat.svelte';
@@ -10,7 +11,7 @@
 
 <HeaderPicker
     icon={CalendarDays}
-    ariaLabel="Date format"
+    ariaLabel={tx('dateFormat')}
     options={DATE_FORMATS.map((f) => ({ value: f, label: formatIsoDate(sample, f) }))}
     value={dateFormat.format}
     onChange={(v) => dateFormat.set(v as DateFormat)}

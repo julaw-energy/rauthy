@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     // ported from ../frontend/src/lib/admin/users/AssignedUsers.svelte (v0.38.0). Changes: our search
     // bar instead of upstream's pagination, and a group is removed with our compare-and-swap
     // `DELETE /users/{id}/groups/{group}` instead of a PATCH of the user's whole group list.
@@ -17,6 +18,7 @@
     import SearchBar from '$lib5/search_bar/SearchBar.svelte';
     import UserPicture from '$lib5/UserPicture.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
+    import { useI18n } from '$state/i18n.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte';
     import { useSession } from '$state/session.svelte';
 
@@ -43,6 +45,7 @@
         msgRemove: string;
     } = $props();
 
+    let t = useI18n();
     let ta = useI18nAdmin();
     let session = useSession('admin');
 
@@ -322,15 +325,15 @@
 
     {#if users.length > 0}
         <div class="flex items-center gap-1 border-t pt-2 text-sm">
-            <UiButton size="icon-sm" variant="ghost" aria-label="Previous page" title="Previous page" disabled={page <= 1} onclick={() => (page = Math.min(page, pages) - 1)}>
+            <UiButton size="icon-sm" variant="ghost" aria-label={tx('previousPage')} title={tx('previousPage')} disabled={page <= 1} onclick={() => (page = Math.min(page, pages) - 1)}>
                 <ChevronLeft class="size-4" />
             </UiButton>
             <span class="whitespace-nowrap tabular-nums">{Math.min(page, pages)} / {pages}</span>
-            <UiButton size="icon-sm" variant="ghost" aria-label="Next page" title="Next page" disabled={page >= pages} onclick={() => (page = Math.min(page, pages) + 1)}>
+            <UiButton size="icon-sm" variant="ghost" aria-label={tx('nextPage')} title={tx('nextPage')} disabled={page >= pages} onclick={() => (page = Math.min(page, pages) + 1)}>
                 <ChevronRight class="size-4" />
             </UiButton>
             <Select.Root type="single" value={String(pageSize)} onValueChange={v => { pageSize = Number(v); page = 1; }}>
-                <Select.Trigger size="sm" class="ml-auto w-fit" aria-label="Entries per page" title="Entries per page">
+                <Select.Trigger size="sm" class="ml-auto w-fit" aria-label={tx('entriesPerPage')} title={tx('entriesPerPage')}>
                     {pageSize}
                 </Select.Trigger>
                 <Select.Content>
@@ -339,7 +342,7 @@
                     {/each}
                 </Select.Content>
             </Select.Root>
-            <span class="text-muted-foreground whitespace-nowrap">Total: {usersFiltered.length}</span>
+            <span class="text-muted-foreground whitespace-nowrap">{tx('total', { n: usersFiltered.length })}</span>
         </div>
     {/if}
 </div>
@@ -347,8 +350,8 @@
 <Modal bind:showModal={showConfirm} ariaLabel={msgRemove} class="max-w-[calc(100vw-3rem)] sm:max-w-md">
     <h3 class="pr-6 text-base leading-snug font-semibold sm:text-lg">{msgRemove}</h3>
     <p class="text-sm">
-        {patchKey === 'groups' ? `This user will no longer be a member of the group "${name}".` : `This user will lose the role "${name}".`}
-        The {patchKey === 'groups' ? 'group' : 'role'} itself and the user account are not deleted.
+        {patchKey === 'groups' ? tx('removeMemberGroup', { name }) : tx('removeMemberRole', { name })}
+        {patchKey === 'groups' ? tx('removeKeepGroup') : tx('removeKeepRole')}
     </p>
     {#if pending}
         <EntityName name={pending.email} mono />
@@ -356,12 +359,11 @@
     <p class="text-muted-foreground flex items-start gap-2 text-sm">
         <Info class="mt-0.5 size-4 shrink-0" />
         <span>
-            You will not be asked again when you remove other users from this {patchKey === 'groups' ? 'group' : 'role'}, until you reload the
-            page or sign in again.
+            {patchKey === 'groups' ? tx('removeNoAskGroup') : tx('removeNoAskRole')}
         </span>
     </p>
     <div class="flex flex-wrap justify-end gap-2">
-        <Button level={3} onclick={() => (showConfirm = false)}>Cancel</Button>
+        <Button level={3} onclick={() => (showConfirm = false)}>{t.common.cancel}</Button>
         <Button level={-1} onclick={confirmRemove}>{msgRemove}</Button>
     </div>
 </Modal>

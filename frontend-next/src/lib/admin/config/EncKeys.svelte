@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import Msg from '$lib5/Msg.svelte';
     import { onMount } from 'svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -114,8 +115,7 @@
     <p class="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
         <TriangleAlert class="mt-0.5 size-4 shrink-0 text-amber-500" />
         <span>
-            Every stored secret is re-encrypted with this key. On a big dataset this can take a while. Make sure the
-            key stays available in the configuration, otherwise the data can no longer be read.
+            {tx('encMigrateWarning')}
         </span>
     </p>
     <div class="flex flex-wrap justify-end gap-2">

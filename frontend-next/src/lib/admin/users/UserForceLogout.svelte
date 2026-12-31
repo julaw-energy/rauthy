@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ConfirmDialog from '$lib5/ConfirmDialog.svelte';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -45,8 +46,8 @@
 
 <ConfirmDialog
     bind:open={confirm}
-    title="Log this user out everywhere?"
-    warning="All sessions of this user are ended right now. Unsaved work in their open tabs can be lost and they have to sign in again."
-    confirmLabel="Log out"
+    title={tx('forceLogoutTitle')}
+    warning={tx('forceLogoutWarning')}
+    confirmLabel={tx('forceLogoutConfirm')}
     onConfirm={onSubmit}
 />

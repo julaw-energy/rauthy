@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import type { PamGroupHostsCountResponse, PamGroupResponse } from '$api/types/pam';
     import EntityHeader from '$lib5/EntityHeader.svelte';
     import DeleteAction from '$lib5/admin/DeleteAction.svelte';
@@ -83,7 +84,7 @@
     </LabeledValue>
 
     {#if group.typ === 'host'}
-        <LabeledValue label="Hosts">{hostsCount}</LabeledValue>
+        <LabeledValue label={tx('hosts')}>{hostsCount}</LabeledValue>
     {/if}
 
     {#if showInfo}

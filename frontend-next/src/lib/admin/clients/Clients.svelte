@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
@@ -85,7 +86,7 @@
     async function onAddNew(id: string, another?: boolean) {
         if (another) {
             addNonce++;
-            toast.success('Saved');
+            toast.success(tx('saved'));
             await fetchClients();
             return;
         }

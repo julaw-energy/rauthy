@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import Database from '@lucide/svelte/icons/database';
     import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
@@ -98,7 +99,7 @@
         await fetchData();
         if (another) {
             addNonce++;
-            toast.success('Saved');
+            toast.success(tx('saved'));
         } else {
             closeModal?.();
         }
@@ -155,8 +156,8 @@
             onFetch={fetchData}
             emptyState
             emptyIcon={Database}
-            emptyTitle="No namespaces"
-            emptyDescription="A namespace groups key/value entries that your apps can store and read. Create the first namespace."
+            emptyTitle={tx('emptyNamespacesT')}
+            emptyDescription={tx('emptyNamespacesD')}
             emptyAction={addEntry}
         >
             {#snippet toolbar()}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     // The sessions as cards, for phones: the table needs sideways scrolling there. One card per session with the
     // state, the user, last seen and IP, and an arrow that opens the rest, like upstream's list.
     import { ChevronLeft, ChevronRight } from '@lucide/svelte';
@@ -87,14 +88,14 @@
 
     {#if paging}
         <div class="flex items-center justify-between gap-2 text-sm">
-            <UiButton size="icon-sm" variant="ghost" aria-label="Previous page" title="Previous page" disabled={paging.page <= 1 || paging.fetching} onclick={() => paging.go(paging.page - 2)}>
+            <UiButton size="icon-sm" variant="ghost" aria-label={tx('previousPage')} title={tx('previousPage')} disabled={paging.page <= 1 || paging.fetching} onclick={() => paging.go(paging.page - 2)}>
                 <ChevronLeft class="size-4" />
             </UiButton>
             <span class="tabular-nums">{paging.page} / {pages}</span>
-            <UiButton size="icon-sm" variant="ghost" aria-label="Next page" title="Next page" disabled={paging.page >= pages || paging.fetching} onclick={() => paging.go(paging.page)}>
+            <UiButton size="icon-sm" variant="ghost" aria-label={tx('nextPage')} title={tx('nextPage')} disabled={paging.page >= pages || paging.fetching} onclick={() => paging.go(paging.page)}>
                 <ChevronRight class="size-4" />
             </UiButton>
-            <span class="text-muted-foreground">Total: {paging.total}</span>
+            <span class="text-muted-foreground">{tx('total', { n: paging.total })}</span>
         </div>
     {/if}
 </div>

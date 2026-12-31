@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -124,7 +125,7 @@
     async function onAddNew(id: string, another?: boolean) {
         if (another) {
             addNonce++;
-            toast.success('Saved');
+            toast.success(tx('saved'));
             await fetchGroups();
             return;
         }
@@ -179,15 +180,15 @@
             onFetch={fetchGroups}
             emptyState
             emptyIcon={UsersRound}
-            emptyTitle="No groups"
-            emptyDescription="Groups bundle users so access can be granted to many of them at once. Create the first group."
+            emptyTitle={tx('emptyGroupsT')}
+            emptyDescription={tx('emptyGroupsD')}
             emptyAction={addEntry}
         >
             {#snippet rowActions(x)}
                 <Button variant="ghost" size="icon-sm" aria-label={ta.nav.users} title={ta.nav.users} onclick={() => showUsers(x)}>
                     <Users class="size-4" />
                 </Button>
-                <Button variant="ghost" size="icon-sm" aria-label="Send email" title="Send email" onclick={() => emailTo([x.name])}>
+                <Button variant="ghost" size="icon-sm" aria-label={tx('sendEmail')} title={tx('sendEmail')} onclick={() => emailTo([x.name])}>
                     <Mail class="size-4" />
                 </Button>
             {/snippet}

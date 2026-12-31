@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
     import { slide } from 'svelte/transition';
@@ -117,14 +118,13 @@
     {/if}
 </div>
 
-<Modal bind:showModal={showConfirm} ariaLabel="Generate a new secret" class="max-w-[calc(100vw-3rem)] sm:max-w-md">
-    <h3 class="pr-6 text-base leading-snug font-semibold sm:text-lg">Generate a new secret?</h3>
+<Modal bind:showModal={showConfirm} ariaLabel={tx('apiKeyNewSecretTitle')} class="max-w-[calc(100vw-3rem)] sm:max-w-md">
+    <h3 class="pr-6 text-base leading-snug font-semibold sm:text-lg">{tx('apiKeyNewSecretTitle')}</h3>
     <EntityName name={key.name} mono />
     <p class="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
         <TriangleAlert class="mt-0.5 size-4 shrink-0 text-amber-500" />
         <span>
-            The current secret stops working immediately. Every request that still uses it will fail until it is updated
-            with the new secret. This cannot be undone.
+            {tx('apiKeyNewSecretWarning')}
         </span>
     </p>
     <div class="flex flex-wrap justify-end gap-2">

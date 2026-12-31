@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ConfirmDialog from '$lib5/ConfirmDialog.svelte';
     import { editGuard } from '$lib/unsaved.svelte';
     import { onMount } from 'svelte';
@@ -200,8 +201,8 @@
 
 <ConfirmDialog
     bind:open={confirmImport}
-    title="Import the session and token lifetimes from the config file?"
-    warning="This replaces the session and token lifetimes that are stored right now with the values from the config file. The current values are lost and the change is live immediately. Wrong values in the file can lock users out or stop emails and logins from working."
-    confirmLabel="Import and overwrite"
+    title={tx('importTitle', { what: tx('whatLifetimes') })}
+    warning={tx('importWarning')}
+    confirmLabel={tx('importConfirm')}
     onConfirm={importFromFile}
 />

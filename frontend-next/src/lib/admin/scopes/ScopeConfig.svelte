@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import { isDefaultScope } from '$utils/helpers';
@@ -139,18 +140,18 @@
         </FormSection>
 
         {#if !isDefault}
-            <FormSection title="Token mappings">
+            <FormSection title={tx('tokenMappings')}>
                 <div class="text-muted-foreground grid gap-1 text-sm">
                     <p>{ta.scopes.mapping1}</p>
                     <p>{ta.scopes.mapping2}</p>
                 </div>
 
                 {#if itemsAccess}
-                    <SelectList stacked maxWidth="100%" bind:items={itemsAccess}>Access Token Mappings</SelectList>
+                    <SelectList stacked maxWidth="100%" bind:items={itemsAccess}>{tx('accessTokenMappings')}</SelectList>
                 {/if}
 
                 {#if itemsId}
-                    <SelectList stacked maxWidth="100%" bind:items={itemsId}>Id Token Mappings</SelectList>
+                    <SelectList stacked maxWidth="100%" bind:items={itemsId}>{tx('idTokenMappings')}</SelectList>
                 {/if}
 
                 <InputCheckbox bind:checked={claimsAtRoot} ariaLabel={ta.scopes.claimsAtRoot}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { editGuard } from '$lib/unsaved.svelte';
     import { valueRules } from '$lib/valueRules';
     import { toast } from 'svelte-sonner';
@@ -802,7 +803,7 @@
                     {t.common.save}
                 </Button>
             {/if}
-            <Msg {success} {err} text="Saved" />
+            <Msg {success} {err} text={tx('saved')} />
         </div>
     </Form>
 </div>

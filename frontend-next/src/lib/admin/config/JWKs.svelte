@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ConfirmDialog from '$lib5/ConfirmDialog.svelte';
     import Msg from '$lib5/Msg.svelte';
     import { onMount } from 'svelte';
@@ -131,8 +132,8 @@
 
 <ConfirmDialog
     bind:open={confirmRotate}
-    title="Rotate the signing keys?"
-    warning="New tokens are signed with new keys right away. Old keys stay valid for a while, but clients that cache the key set for a long time or validate tokens offline can reject tokens until they reload it. This cannot be undone."
-    confirmLabel="Rotate keys"
+    title={tx('rotateTitle')}
+    warning={tx('rotateWarning')}
+    confirmLabel={tx('rotateConfirm')}
     onConfirm={onSubmit}
 />

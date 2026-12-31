@@ -23,6 +23,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
 </script>
 
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { tick, untrack, type Snippet } from 'svelte';
     import { MediaQuery } from 'svelte/reactivity';
     import { afterNavigate } from '$app/navigation';
@@ -184,7 +185,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
 
 {#snippet viewSwitch()}
     <div class="flex shrink-0 gap-0.5 rounded-lg border p-0.5" role="group" aria-label="View">
-        {#each [{ name: 'table', label: 'Table view', icon: Table2 }, { name: 'split', label: wideScreen.current ? 'List and details side by side' : 'List view', icon: wideScreen.current ? Columns2 : List }] as v (v.name)}
+        {#each [{ name: 'table', label: tx('tableView'), icon: Table2 }, { name: 'split', label: wideScreen.current ? tx('splitView') : tx('listView'), icon: wideScreen.current ? Columns2 : List }] as v (v.name)}
             <Button
                 size="icon-sm"
                 variant={view === v.name ? 'default' : 'ghost'}
@@ -216,7 +217,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
         {#if sortOptions.length > 0}
             <div class="flex items-center gap-1">
                 <Select.Root type="single" value={sortKey} onValueChange={v => (sortBy = v)}>
-                    <Select.Trigger size="sm" class="min-w-0" aria-label="Sort by" title="Sort by">
+                    <Select.Trigger size="sm" class="min-w-0" aria-label={tx('sortBy')} title={tx('sortBy')}>
                         <span class="truncate">{sortKey}</span>
                     </Select.Trigger>
                     <Select.Content>
@@ -225,7 +226,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
                         {/each}
                     </Select.Content>
                 </Select.Root>
-                <Button variant="ghost" size="icon-sm" aria-label={sortUp ? 'Ascending' : 'Descending'} title={sortUp ? 'Ascending' : 'Descending'} onclick={() => (sortUp = !sortUp)}>
+                <Button variant="ghost" size="icon-sm" aria-label={sortUp ? tx('ascending') : tx('descending')} title={sortUp ? tx('ascending') : tx('descending')} onclick={() => (sortUp = !sortUp)}>
                     {#if sortUp}<ArrowUpNarrowWide class="size-4" />{:else}<ArrowDownNarrowWide class="size-4" />{/if}
                 </Button>
             </div>
@@ -266,15 +267,15 @@ Both views render the same `detail` snippet. Small screens always use the table.
             {/each}
         </ul>
         <div class="flex items-center gap-1 border-t pt-2 text-sm">
-            <Button size="icon-sm" variant="ghost" aria-label="Previous page" title="Previous page" disabled={page <= 1 || server?.fetching} onclick={() => goTo(page - 1)}>
+            <Button size="icon-sm" variant="ghost" aria-label={tx('previousPage')} title={tx('previousPage')} disabled={page <= 1 || server?.fetching} onclick={() => goTo(page - 1)}>
                 <ChevronLeft class="size-4" />
             </Button>
             <span class="whitespace-nowrap tabular-nums">{page} / {pages}</span>
-            <Button size="icon-sm" variant="ghost" aria-label="Next page" title="Next page" disabled={page >= pages || server?.fetching} onclick={() => goTo(page + 1)}>
+            <Button size="icon-sm" variant="ghost" aria-label={tx('nextPage')} title={tx('nextPage')} disabled={page >= pages || server?.fetching} onclick={() => goTo(page + 1)}>
                 <ChevronRight class="size-4" />
             </Button>
             <Select.Root type="single" value={String(pageSize)} onValueChange={v => goTo(1, Number(v))}>
-                <Select.Trigger size="sm" class="ml-auto w-fit" aria-label="Entries per page" title="Entries per page">
+                <Select.Trigger size="sm" class="ml-auto w-fit" aria-label={tx('entriesPerPage')} title={tx('entriesPerPage')}>
                     {pageSize}
                 </Select.Trigger>
                 <Select.Content>
@@ -283,7 +284,7 @@ Both views render the same `detail` snippet. Small screens always use the table.
                     {/each}
                 </Select.Content>
             </Select.Root>
-            <span class="text-muted-foreground whitespace-nowrap">Total: {total}</span>
+            <span class="text-muted-foreground whitespace-nowrap">{tx('total', { n: total })}</span>
         </div>
     </div>
 {/snippet}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { EVENT_LEVELS, EVENT_TYPES } from '$utils/constants';
     import type { EventLevel, EventResponse, EventsRequest, EventType } from '$api/types/events.ts';
     import { fetchPost } from '$api/fetch';
@@ -133,8 +134,8 @@
         <!-- phones: cards like the live events list, the table would need sideways scrolling -->
         <div class="grid gap-2 md:hidden">
             <div class="flex items-center justify-between gap-2 text-sm">
-                <span class="text-muted-foreground">Total: {events.length}</span>
-                <Button variant="ghost" size="icon-sm" aria-label="Refresh" title="Refresh" disabled={fetching} onclick={fetchData}>
+                <span class="text-muted-foreground">{tx('total', { n: events.length })}</span>
+                <Button variant="ghost" size="icon-sm" aria-label={tx('refresh')} title={tx('refresh')} disabled={fetching} onclick={fetchData}>
                     <RefreshCw class="size-4 {fetching ? 'animate-spin' : ''}" />
                 </Button>
             </div>
@@ -148,11 +149,11 @@
             </div>
             {#if events.length > CARDS_PER_PAGE}
                 <div class="flex items-center justify-between gap-2 text-sm">
-                    <Button variant="ghost" size="icon-sm" aria-label="Previous page" title="Previous page" disabled={cardPage <= 1} onclick={() => (cardPage = Math.min(cardPage, cardPages) - 1)}>
+                    <Button variant="ghost" size="icon-sm" aria-label={tx('previousPage')} title={tx('previousPage')} disabled={cardPage <= 1} onclick={() => (cardPage = Math.min(cardPage, cardPages) - 1)}>
                         <ChevronLeft class="size-4" />
                     </Button>
                     <span class="tabular-nums">{Math.min(cardPage, cardPages)} / {cardPages}</span>
-                    <Button variant="ghost" size="icon-sm" aria-label="Next page" title="Next page" disabled={cardPage >= cardPages} onclick={() => (cardPage = Math.min(cardPage, cardPages) + 1)}>
+                    <Button variant="ghost" size="icon-sm" aria-label={tx('nextPage')} title={tx('nextPage')} disabled={cardPage >= cardPages} onclick={() => (cardPage = Math.min(cardPage, cardPages) + 1)}>
                         <ChevronRight class="size-4" />
                     </Button>
                 </div>
@@ -171,8 +172,8 @@
             emptyText="No events found"
             emptyState
             emptyIcon={Bell}
-            emptyTitle="No events"
-            emptyDescription="No events match the current filters. Change the filters, or refresh if you expect some to be here."
+            emptyTitle={tx('emptyEventsT')}
+            emptyDescription={tx('emptyEventsD')}
             initialSorting={[{ id: 'timestamp', desc: true }]}
         />
         </div>

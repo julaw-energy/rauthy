@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { DatabaseBackup } from '@lucide/svelte';
     import Msg from '$lib5/Msg.svelte'
     ;import DataTable from '$lib/components/data-table/data-table.svelte'
@@ -87,8 +88,8 @@
         emptyText={ta.common.noEntries}
             emptyState
             emptyIcon={DatabaseBackup}
-            emptyTitle="No backups"
-            emptyDescription="Backups of the database are listed here once they exist. Use the button above to create the first one."
+            emptyTitle={tx('emptyBackupsT')}
+            emptyDescription={tx('emptyBackupsD')}
     />
 {/snippet}
 

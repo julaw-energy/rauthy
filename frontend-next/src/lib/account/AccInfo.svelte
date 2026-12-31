@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import CheckIcon from '$lib5/CheckIcon.svelte';
     import { buildWebIdUri, saveProviderToken } from '$utils/helpers';
@@ -200,29 +201,20 @@
                         <Modal bind:showModal={showUnlinkConfirm}>
                             <h3 class="text-lg font-semibold">{t.account.providerUnlink}?</h3>
                             <div class="text-muted-foreground grid gap-2 text-sm">
-                                <p>
-                                    Your account will no longer be connected to
-                                    <b>{authProvider?.name || 'the provider'}</b>.
-                                </p>
+                                <p>{tx('unlinkIntro', { name: authProvider?.name || tx('unlinkFallback') })}</p>
                                 <ul class="list-disc space-y-1 pl-5">
                                     <li>
-                                        You can no longer sign in with
-                                        {authProvider?.name || 'the provider'}. From now on you sign in
-                                        with your own password or passkey.
+                                        {tx('unlinkPoint1', { name: authProvider?.name || tx('unlinkFallback') })}
                                     </li>
                                     <li>
-                                        Anything the provider did for you, like its multi-factor check,
-                                        no longer applies. Only the security of your own password and
-                                        passkeys counts.
+                                        {tx('unlinkPoint2')}
                                     </li>
                                     <li>
-                                        Your account and its data stay. If you want to connect a
-                                        provider again later, you can do it here.
+                                        {tx('unlinkPoint3')}
                                     </li>
                                 </ul>
                                 <p>
-                                    Make sure you know your password or have a passkey set up, or you
-                                    could lose access to your account.
+                                    {tx('unlinkNote')}
                                 </p>
                             </div>
                             <div class="flex flex-wrap gap-2">

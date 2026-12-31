@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { Cloud } from '@lucide/svelte';
     import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
@@ -57,7 +58,7 @@
     function onSave(another?: boolean) {
         if (another) {
             // modal stays open; the add form already reset itself back to the first step
-            toast.success('Saved');
+            toast.success(tx('saved'));
         } else {
             pid.set(undefined);
             closeModal?.();
@@ -108,8 +109,8 @@
             onFetch={fetchData}
             emptyState
             emptyIcon={Cloud}
-            emptyTitle="No providers"
-            emptyDescription="Providers let users sign in with an account they already have elsewhere, such as Google or GitHub. Add the first one to get started."
+            emptyTitle={tx('emptyProvidersT')}
+            emptyDescription={tx('emptyProvidersD')}
             emptyAction={addEntry}
         >
             {#snippet toolbar()}

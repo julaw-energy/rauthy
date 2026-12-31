@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ContentAdmin from '$lib5/ContentAdmin.svelte';
     import AppVersion from '$lib5/AppVersion.svelte';
     import { useI18nAdmin } from '$state/i18n_admin.svelte.js';
@@ -30,7 +31,7 @@
         <section class="bg-card grid gap-2 rounded-xl border p-5">
             <h2 class="font-semibold">{brand.name}</h2>
             <AppVersion />
-            <p class="text-muted-foreground text-sm">Powered by Rauthy</p>
+            <p class="text-muted-foreground text-sm">{tx('poweredByRauthy')}</p>
             <p class="text-muted-foreground text-sm">
                 {ta.docs.source}:
                 <a class="text-primary hover:underline" href="https://github.com/sebadob/rauthy" target="_blank" rel="noreferrer">GitHub</a>

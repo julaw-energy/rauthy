@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import Msg from '$lib5/Msg.svelte';
     import AddFooter from '$lib5/form/AddFooter.svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -115,12 +116,12 @@
             placeholder={ta.attrs.desc}
             pattern={PATTERN_ATTR_DESC}
         />
-        <InputSelect bind:value={typ} label="Type" items={ATTR_TYPES} />
+        <InputSelect bind:value={typ} label={tx('attrType')} items={ATTR_TYPES} />
         {#if typ === 'enum'}
             <Input
                 bind:value={options}
                 autocomplete="off"
-                label="Options (comma separated)"
+                label={tx('attrOptions')}
                 placeholder="red, green, blue"
             />
         {/if}
@@ -128,13 +129,13 @@
             <Input
                 bind:value={regex}
                 autocomplete="off"
-                label="Extra pattern (regular expression, optional)"
+                label={tx('attrExtraPattern')}
                 placeholder={'^[A-Z]{3}$'}
             />
             <Input
                 bind:value={errorMsg}
                 autocomplete="off"
-                label="Message when the value is invalid (optional)"
+                label={tx('attrInvalidMessage')}
                 placeholder="Default message for this type"
                 maxLength={128}
             />

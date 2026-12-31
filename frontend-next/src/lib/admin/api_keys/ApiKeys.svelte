@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ListDetails from '$lib/ListDetails.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
@@ -75,7 +76,7 @@
     function onNewKey(another?: boolean) {
         if (another) {
             addNonce++;
-            toast.success('Saved');
+            toast.success(tx('saved'));
         } else {
             closeModal?.();
         }
@@ -129,8 +130,8 @@
             onFetch={fetchApiKeys}
             emptyState
             emptyIcon={KeyRound}
-            emptyTitle="No API keys"
-            emptyDescription="API keys give scripts and services limited access to the Rauthy API. Create one to get started."
+            emptyTitle={tx('emptyApiKeysT')}
+            emptyDescription={tx('emptyApiKeysD')}
             emptyAction={addEntry}
         >
             {#snippet toolbar()}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -134,7 +135,7 @@
     async function onAddNew(id: string, another?: boolean) {
         if (another) {
             addNonce++;
-            toast.success('Saved');
+            toast.success(tx('saved'));
             await fetchScopes();
             return;
         }
@@ -181,8 +182,8 @@
             onFetch={fetchScopes}
             emptyState
             emptyIcon={Tag}
-            emptyTitle="No scopes"
-            emptyDescription="Scopes define what data and permissions a client can ask for. Create one to use it with your clients."
+            emptyTitle={tx('emptyScopesT')}
+            emptyDescription={tx('emptyScopesD')}
             emptyAction={addEntry}
         >
             {#snippet toolbar()}

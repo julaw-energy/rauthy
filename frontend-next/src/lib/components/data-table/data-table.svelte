@@ -4,6 +4,7 @@
     //  - otherwise (server mode) paging is manual and driven by `paginationData` + `handleFetch`
     //  - optional built-in `search`, `onRowClick`, `toolbar` / `rowActions` snippets, row deletion
     import {tick, untrack, type Component, type Snippet} from "svelte";
+    import { tx } from '$lib/text';
     import CollapsibleSearch from '$lib/CollapsibleSearch.svelte';
     import {
         type ColumnDef,
@@ -589,7 +590,7 @@
         <DropdownMenu.Root>
             <DropdownMenu.Trigger>
                 {#snippet child({props})}
-                    <Button {...props} size="sm" variant="outline" aria-label="Copy as CSV" title="Copy as CSV">
+                    <Button {...props} size="sm" variant="outline" aria-label={tx('copyAsCsv')} title={tx('copyAsCsv')}>
                         <Copy class="size-4"/><span class="hidden sm:inline">CSV</span>
                     </Button>
                 {/snippet}
@@ -602,7 +603,7 @@
             </DropdownMenu.Content>
         </DropdownMenu.Root>
         {#if onFetch}
-            <Button size="sm" variant="outline" disabled={fetching} onclick={onFetch} aria-label="Refresh">
+            <Button size="sm" variant="outline" disabled={fetching} onclick={onFetch} aria-label={tx('refresh')}>
                 <RefreshCw class="size-4 {fetching ? 'animate-spin' : ''}"/>
             </Button>
         {/if}

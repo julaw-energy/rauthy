@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -150,7 +151,7 @@
         />
         <InputSelect
             bind:value={typ}
-            label="Type"
+            label={tx('attrType')}
             items={ATTR_TYPES}
         />
         {#if typ === 'verified_email' || typ === 'verified_phone' || typ === 'verified'}
@@ -164,7 +165,7 @@
             <Input
                 bind:value={options}
                 autocomplete="off"
-                label="Options (comma separated)"
+                label={tx('attrOptions')}
                 placeholder="red, green, blue"
                 {width}
             />
@@ -173,14 +174,14 @@
             <Input
                 bind:value={regex}
                 autocomplete="off"
-                label="Extra pattern (regular expression, optional)"
+                label={tx('attrExtraPattern')}
                 placeholder={'^[A-Z]{3}$'}
                 {width}
             />
             <Input
                 bind:value={errorMsg}
                 autocomplete="off"
-                label="Message when the value is invalid (optional)"
+                label={tx('attrInvalidMessage')}
                 placeholder="Default message for this type"
                 maxLength={128}
                 {width}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ConfirmDialog from '$lib5/ConfirmDialog.svelte';
     import { editGuard } from '$lib/unsaved.svelte';
     import { brand } from '$lib5/appName.svelte';
@@ -181,8 +182,8 @@
 
 <ConfirmDialog
     bind:open={confirmImport}
-    title="Import the email (SMTP) settings from the config file?"
-    warning="This replaces the email (SMTP) settings that are stored right now with the values from the config file. The current values are lost and the change is live immediately. Wrong values in the file can lock users out or stop emails and logins from working."
-    confirmLabel="Import and overwrite"
+    title={tx('importTitle', { what: tx('whatSmtp') })}
+    warning={tx('importWarning')}
+    confirmLabel={tx('importConfirm')}
     onConfirm={importFromFile}
 />

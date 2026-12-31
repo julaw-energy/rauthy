@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { editGuard } from '$lib/unsaved.svelte';
     import { onDestroy } from 'svelte';
     import Msg from '$lib5/Msg.svelte'
@@ -172,8 +173,8 @@
                     {ta.providers.config.hideLoginDesc}
                 </p>
             {/if}
-            <InputCheckbox ariaLabel="Trust MFA of this provider" bind:checked={provider.trust_mfa}>
-                Trust MFA of this provider
+            <InputCheckbox ariaLabel={tx('trustMfaProvider')} bind:checked={provider.trust_mfa}>
+                {tx('trustMfaProvider')}
             </InputCheckbox>
             {#if provider.trust_mfa}
                 <div class="grid gap-1 text-sm" transition:slide={{ duration: 150 }}>
@@ -231,7 +232,7 @@
             <ProviderClaimMappings bind:claimMappings={provider.claim_mappings} {inputWidth} />
         </FormSection>
 
-        <FormSection title="Logo">
+        <FormSection title={tx('logo')}>
             <div class="flex flex-wrap items-center gap-3">
                 {#key logoKey}
                     <ProviderLogo providerId={provider.id} onDelete={onLogoDelete} />
@@ -243,7 +244,7 @@
                     onSuccess={() => (logoKey = genKey())}
                 />
                 {#if presetLogo}
-                    <Button level={3} onclick={usePresetLogo} isLoading={presetBusy}>Use preset logo</Button>
+                    <Button level={3} onclick={usePresetLogo} isLoading={presetBusy}>{tx('usePresetLogo')}</Button>
                 {/if}
             </div>
         </FormSection>

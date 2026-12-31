@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { formatDateFromTs } from '$lib5/dateFormat.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
@@ -37,7 +38,7 @@
 
 <div class="flex max-w-5xl flex-col gap-4">
     <FormSection
-        title="Deleted users"
+        title={tx('deletedUsers')}
         desc="When a user is deleted, their email, names, username and phone are kept so that the history of other things can still say who changed them. Wipe the personal data of a user here, for example on a deletion request: only the id stays, and the history then shows the id. This cannot be undone."
     >
         {#if err}

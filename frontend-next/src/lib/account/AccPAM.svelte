@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import CopyButton from '$lib/CopyButton.svelte';
     import Msg from '$lib5/Msg.svelte';
     import Button from '$lib5/button/Button.svelte';
@@ -193,7 +194,7 @@
 
     {#if hosts.length > 0}
         <div class="grid gap-3">
-            <h3 class="text-lg font-semibold">Hosts</h3>
+            <h3 class="text-lg font-semibold">{tx('hosts')}</h3>
 
             <SearchBar bind:value={search} />
 

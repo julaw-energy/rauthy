@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import EntityName from '$lib5/EntityName.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import DataTable from '$lib/components/data-table/data-table.svelte'
@@ -296,10 +297,10 @@
         emptyText={ta.common.noEntries}
         emptyState={isEmpty}
         emptyIcon={Database}
-        emptyTitle={loaded ? 'No values' : 'No values loaded'}
+        emptyTitle={loaded ? tx('emptyValuesT') : tx('emptyValuesUnloadedT')}
         emptyDescription={loaded
-            ? 'This namespace has no values yet. Add the first one.'
-            : 'The values of a namespace are only fetched on request. Load them, or add the first value.'}
+            ? tx('emptyValuesD')
+            : tx('emptyValuesUnloadedD')}
         emptyAction={emptyActions}
     />
 

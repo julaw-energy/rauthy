@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -142,7 +143,7 @@
     async function onAddNew(name: string, another?: boolean) {
         if (another) {
             addNonce++;
-            toast.success('Saved');
+            toast.success(tx('saved'));
             await fetchAttrs();
             return;
         }
@@ -189,8 +190,8 @@
             onFetch={fetchAttrs}
             emptyState
             emptyIcon={Braces}
-            emptyTitle="No attributes"
-            emptyDescription="Custom attributes store extra data on your users and can be added to tokens. Create the first attribute."
+            emptyTitle={tx('emptyAttrsT')}
+            emptyDescription={tx('emptyAttrsD')}
             emptyAction={addEntry}
         >
             {#snippet toolbar()}

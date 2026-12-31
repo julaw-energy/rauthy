@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { formatUtcTsFromDateInput } from '$utils/helpers.js';
     import DataTable from '$lib/components/data-table/data-table.svelte';
@@ -105,7 +106,7 @@
                 expDate = fmtDateInput(inOneDay());
                 expTime = fmtTimeInput(inOneDay());
                 if (another) {
-                    toast.success('Saved');
+                    toast.success(tx('saved'));
                 } else {
                     closeModal?.();
                 }
@@ -187,8 +188,8 @@
             emptyText={ta.common.noEntries}
             emptyState
             emptyIcon={Ban}
-            emptyTitle="No blocked IPs"
-            emptyDescription="IP addresses on the blacklist are refused by Rauthy. Block one to see it listed here."
+            emptyTitle={tx('emptyBlacklistT')}
+            emptyDescription={tx('emptyBlacklistD')}
             emptyAction={isAdmin ? addIp : undefined}
             initialSorting={[{ id: 'exp', desc: false }]}
         >

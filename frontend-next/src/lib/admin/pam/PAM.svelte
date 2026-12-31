@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import UsersRound from '@lucide/svelte/icons/users-round';
     import Server from '@lucide/svelte/icons/server';
     import UsersIcon from '@lucide/svelte/icons/users';
@@ -46,7 +47,7 @@
     let closeModal: undefined | (() => void) = $state();
     let searchValue = $state('');
 
-    const tabs = [ta.nav.users, ta.pam.groups, 'Hosts'];
+    const tabs = [ta.nav.users, ta.pam.groups, tx('hosts')];
     let selectedNav = $state(tabs[0]);
 
     let selectedUser: undefined | PamUserResponse = $state();
@@ -293,7 +294,7 @@
     function afterAdd(another?: boolean): boolean {
         if (another) {
             addNonce++;
-            toast.success('Saved');
+            toast.success(tx('saved'));
             return true;
         }
         closeModal?.();
@@ -380,8 +381,8 @@
                 emptyText={ta.common.noEntries}
                 emptyState
                 emptyIcon={UsersIcon}
-                emptyTitle="No PAM users"
-                emptyDescription="PAM users are the accounts that can sign in on your Linux hosts. Create the first one, or refresh if you expect some to be here."
+                emptyTitle={tx('emptyPamUsersT')}
+                emptyDescription={tx('emptyPamUsersD')}
                 emptyAction={emptyAdd}
             />
                 {/snippet}
@@ -425,8 +426,8 @@
                 emptyText={ta.common.noEntries}
                 emptyState
                 emptyIcon={UsersRound}
-                emptyTitle="No PAM groups"
-                emptyDescription="PAM groups map to groups on your Linux hosts. Create the first one, or refresh if you expect some to be here."
+                emptyTitle={tx('emptyPamGroupsT')}
+                emptyDescription={tx('emptyPamGroupsD')}
                 emptyAction={emptyAdd}
             />
                 {/snippet}
@@ -475,8 +476,8 @@
                 emptyText={ta.common.noEntries}
                 emptyState
                 emptyIcon={Server}
-                emptyTitle="No PAM hosts"
-                emptyDescription="Hosts are the Linux machines that let users sign in through Rauthy. Add the first one, or refresh if you expect some to be here."
+                emptyTitle={tx('emptyPamHostsT')}
+                emptyDescription={tx('emptyPamHostsD')}
                 emptyAction={emptyAdd}
             />
                 {/snippet}

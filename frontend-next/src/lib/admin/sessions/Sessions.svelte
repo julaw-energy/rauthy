@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ConfirmDialog from '$lib5/ConfirmDialog.svelte';
     import CollapsibleSearch from '$lib/CollapsibleSearch.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
@@ -201,8 +202,8 @@
 
 <ConfirmDialog
     bind:open={confirmAll}
-    title="Log out everybody?"
-    warning="Every session of every user is ended, including your own. You are sent to the login page and everyone has to sign in again."
-    confirmLabel="Invalidate all sessions"
+    title={tx('logoutAllTitle')}
+    warning={tx('logoutAllWarning')}
+    confirmLabel={tx('logoutAllConfirm')}
     onConfirm={invalidateSessions}
 />

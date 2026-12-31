@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ListDetails from '$lib/ListDetails.svelte';
     import UserPicture from '$lib/UserPicture.svelte';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
@@ -307,7 +308,7 @@
     async function onAddNew(id: string, another?: boolean) {
         if (another) {
             addNonce++;
-            toast.success('Saved');
+            toast.success(tx('saved'));
             await fetchUsers();
             return;
         }
@@ -335,8 +336,8 @@
         </Button>
         <EmailJobs />
         {#if session.isAdmin()}
-            <Button variant="outline" size={labels ? 'sm' : 'icon-sm'} aria-label="Deleted users" title="Deleted users" onclick={() => (showDeleted = true)}>
-                <UserX class="size-4" />{#if labels}<span class="hidden xl:inline">Deleted users</span>{/if}
+            <Button variant="outline" size={labels ? 'sm' : 'icon-sm'} aria-label={tx('deletedUsers')} title={tx('deletedUsers')} onclick={() => (showDeleted = true)}>
+                <UserX class="size-4" />{#if labels}<span class="hidden xl:inline">{tx('deletedUsers')}</span>{/if}
             </Button>
         {/if}
     {/snippet}
@@ -385,7 +386,7 @@
                 <CollapsibleSearch placeholder={t.common.search} bind:value={searchValue} options={searchOptions} bind:option={searchOption} />
                 <div class="mt-2 flex items-center gap-1">
                     <Select.Root type="single" bind:value={sortBy}>
-                        <Select.Trigger size="sm" class="min-w-0" aria-label="Sort by" title="Sort by">
+                        <Select.Trigger size="sm" class="min-w-0" aria-label={tx('sortBy')} title={tx('sortBy')}>
                             <span class="truncate">{sortBy}</span>
                         </Select.Trigger>
                         <Select.Content>
@@ -394,7 +395,7 @@
                             {/each}
                         </Select.Content>
                     </Select.Root>
-                    <Button variant="ghost" size="icon-sm" class="mr-auto" aria-label={sortUp ? 'Ascending' : 'Descending'} title={sortUp ? 'Ascending' : 'Descending'} onclick={() => (sortUp = !sortUp)}>
+                    <Button variant="ghost" size="icon-sm" class="mr-auto" aria-label={sortUp ? tx('ascending') : tx('descending')} title={sortUp ? tx('ascending') : tx('descending')} onclick={() => (sortUp = !sortUp)}>
                         {#if sortUp}<ArrowUpNarrowWide class="size-4" />{:else}<ArrowDownNarrowWide class="size-4" />{/if}
                     </Button>
                     {@render mailTools()}
@@ -435,7 +436,7 @@
             {#snippet rowActions(u)}
                 <!-- a system user has no mailbox -->
                 {#if !isSystemUserId(u.id)}
-                    <Button variant="ghost" size="icon-sm" aria-label="Send email" title="Send email" onclick={() => emailTo([u])}>
+                    <Button variant="ghost" size="icon-sm" aria-label={tx('sendEmail')} title={tx('sendEmail')} onclick={() => emailTo([u])}>
                         <Mail class="size-4" />
                     </Button>
                 {/if}
@@ -467,7 +468,7 @@
     </div>
 </ContentAdmin>
 
-<DetailsSheet open={showDeleted} title="Deleted users" onClose={() => (showDeleted = false)} wide>
+<DetailsSheet open={showDeleted} title={tx('deletedUsers')} onClose={() => (showDeleted = false)} wide>
     {#if showDeleted}
         <DeletedUsers />
     {/if}

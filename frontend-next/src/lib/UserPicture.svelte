@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { Pencil } from '@lucide/svelte';
     import Modal from '$lib/Modal.svelte';
     import { useI18n } from '$state/i18n.svelte';
@@ -196,8 +197,8 @@
                 style:background-color={color}
                 style:width
                 style:height={width}
-                aria-label="View picture"
-                title="View picture"
+                aria-label={tx('viewPicture')}
+                title={tx('viewPicture')}
                 onclick={() => (showView = true)}
             >
                 {@render avatar()}

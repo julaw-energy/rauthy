@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ConfirmDialog from '$lib5/ConfirmDialog.svelte';
     import { trackUnsaved } from '$lib/unsaved.svelte';
     import { brand } from '$lib5/appName.svelte';
@@ -336,8 +337,8 @@
 
 <ConfirmDialog
     bind:open={confirmReset}
-    title="Go back to the built-in text?"
-    warning="Your customized text for this message and language is deleted. New messages use the built-in text right away. Copy your text somewhere first if you may need it again."
-    confirmLabel="Back to built-in"
+    title={tx('resetBuiltinTitle')}
+    warning={tx('resetBuiltinWarning')}
+    confirmLabel={tx('resetBuiltinConfirm')}
     onConfirm={resetToBuiltin}
 />

@@ -5,6 +5,7 @@ use rauthy_error::{ErrorResponse, ErrorResponseType};
 use serde::{Deserialize, Serialize};
 use std::fmt::{Display, Formatter};
 use std::str::FromStr;
+use std::sync::OnceLock;
 use strum::IntoEnumIterator;
 use tracing::debug;
 
@@ -43,7 +44,19 @@ pub enum Language {
     It,
 }
 
+/// Fork: languages that may be chosen via the `locale` cookie or `Accept-Language`. Unset = all.
+static ALLOWED: OnceLock<Vec<Language>> = OnceLock::new();
+
 impl Language {
+    /// Fork: restricts the languages picked from a request, set once at startup from `i18n.filter_lang_*`.
+    pub fn restrict_to(langs: Vec<Language>) {
+        let _ = ALLOWED.set(langs);
+    }
+
+    fn is_allowed(&self) -> bool {
+        ALLOWED.get().is_none_or(|a| a.contains(self))
+    }
+
     #[must_use]
     pub fn all_available() -> [&'static str; 31] {
         [
@@ -180,7 +193,10 @@ impl TryFrom<&HttpRequest> for Language {
         // set via the UI and JS
         if let Some(cookie) = value.cookie(COOKIE_LOCALE) {
             debug!(?cookie);
-            return Ok(Language::from(cookie.value()));
+            let lang = Language::from(cookie.value());
+            if lang.is_allowed() {
+                return Ok(lang);
+            }
         }
 
         if let Some(accept_lang) = value.headers().get(ACCEPT_LANGUAGE) {
@@ -188,8 +204,12 @@ impl TryFrom<&HttpRequest> for Language {
             let common_languages =
                 accept_language::intersection(accept_as_str, &Language::all_available());
             debug!(?common_languages);
-            if !common_languages.is_empty() {
-                return Ok(Language::from(common_languages.first().unwrap().as_str()));
+            if let Some(lang) = common_languages
+                .iter()
+                .map(|l| Language::from(l.as_str()))
+                .find(|l| l.is_allowed())
+            {
+                return Ok(lang);
             }
         }
 

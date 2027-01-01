@@ -57,7 +57,8 @@
     }
 </script>
 
-{#if languages}
+<!-- a single language (see `i18n.filter_lang_common` / `filter_lang_admin`) leaves nothing to pick -->
+{#if languages && languages.length > 1}
     <div class={absolute ? 'absolute top-2 right-12 z-10' : ''}>
         <HeaderPicker
             icon={Languages}

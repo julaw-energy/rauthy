@@ -56,8 +56,9 @@ Small follow-ups found on the way:
   tooltips, "Total", "Saved", and 33 human-language field labels/placeholders (SMTP/channel fields, client
   origins/redirects/lifetimes, reminders, session/user IDs). Still English: filter operator names inside the column filters, Blacklist and SendMail
   texts, technical field labels kept as is on purpose (ID, URI, PKCE, MFA, Client ID, endpoints, Shell, Hostname), toasts other than
-  "Saved", "Toggle Sidebar" and other texts in generated `components/ui`. Idea: load only the active language
-  (dynamic import) instead of bundling all 14, once the dictionary grows further.
+  "Saved", "Toggle Sidebar" and other texts in generated `components/ui`. The dictionary now loads only the active language (one small chunk per language, English bundled).
+  English only: set `FILTER_LANG_COMMON=en` and `FILTER_LANG_ADMIN=en`; the language picker then disappears and the
+  backend ignores the cookie / `Accept-Language` for other languages.
 - Masonry for read-only card lists (not for forms: field order matters there).
 - Copy from an existing provider when adding one: not done on purpose (the secret cannot be copied and presets cover
   most values). Copy of branding, access rules and required user fields for a client: not done, they use separate

@@ -7,12 +7,13 @@
     import { initI18n, useI18n } from '$state/i18n.svelte';
     import { brand, brandI18n, initBranding } from '$lib5/appName.svelte';
     import themeInit from '$lib/themeInit.js?url';
+    import { loadText } from '$lib/text';
     import TitleTooltips from '$lib5/TitleTooltips.svelte';
 
     initLang();
     initBranding();
     // Nothing may render before the translations arrived: the gate below blocks on it.
-    const i18nReady = initI18n().then(() => brandI18n(useI18n()));
+    const i18nReady = Promise.all([initI18n().then(() => brandI18n(useI18n())), loadText()]);
 
     let { children }: { children: Snippet } = $props();
 

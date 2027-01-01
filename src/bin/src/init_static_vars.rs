@@ -1,4 +1,5 @@
 use rauthy_common::compression::*;
+use rauthy_common::language::Language;
 use rauthy_common::constants::*;
 use rauthy_common::password_hasher::*;
 use rauthy_common::regex::*;
@@ -128,6 +129,20 @@ pub async fn trigger() {
     let _ = *RE_TOKEN_ENDPOINT_AUTH_METHOD;
 
     let _ = *I18N_CONFIG;
+    // Fork: the language filter also limits what the cookie / `Accept-Language` may select,
+    // so e.g. only `en` really means English only.
+    {
+        let i18n = &RauthyConfig::get().vars.i18n;
+        let mut allowed = Vec::new();
+        for v in i18n.filter_lang_common.iter().chain(i18n.filter_lang_admin.iter()) {
+            if let Ok(l) = v.parse::<Language>()
+                && !allowed.contains(&l)
+            {
+                allowed.push(l);
+            }
+        }
+        Language::restrict_to(allowed);
+    }
 
     let zones = chrono_tz::TZ_VARIANTS
         .iter()

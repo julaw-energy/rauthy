@@ -178,7 +178,7 @@
                     {/each}
                 </div>
             </LabeledValue>
-            <LabeledValue label="Aliases">
+            <LabeledValue label={tx('lblAliases')}>
                 <div class="flex flex-wrap">
                     {#each host.aliases as alias (alias)}
                         {@render btnClip(alias)}

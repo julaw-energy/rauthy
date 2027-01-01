@@ -203,13 +203,13 @@
     <div class="grid gap-4 sm:grid-cols-2">
         <InputSelect
             bind:value={() => id, v => select(v)}
-            label="Message"
+            label={tx('lblMessage')}
             items={list.map(t => ({ value: t.id, label: t.title }))}
         />
         {#if info}
             <InputSelect
                 bind:value={() => lang, v => selectLang(v)}
-                label="Language"
+                label={tx('lblLanguage')}
                 items={info.languages.map(l => ({
                     value: l,
                     label: `${langNames[l] ?? l}${info.customized.includes(l) ? ' •' : ''}`,
@@ -266,7 +266,7 @@
             {#if info.kind === 'message'}
                 <InputSelect
                     bind:value={channel}
-                    label="Send the test through"
+                    label={tx('lblSendTestThrough')}
                     items={channelItems}
                 />
                 <p class="text-muted-foreground text-xs">

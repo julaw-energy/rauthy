@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import Msg from '$lib5/Msg.svelte';
     import Modal from '$lib/Modal.svelte';
     import Button from '$lib/button/Button.svelte';
@@ -57,7 +58,7 @@
             <h1 class="text-lg font-semibold">Secret</h1>
 
             {#key secret}
-                <HiddenValueArea ariaLabel="Secret" rows={3} value={secret} />
+                <HiddenValueArea ariaLabel={tx('lblSecret')} rows={3} value={secret} />
             {/key}
 
             <div class="flex gap-2">

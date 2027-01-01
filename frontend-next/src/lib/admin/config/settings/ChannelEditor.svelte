@@ -265,7 +265,7 @@
                     bind:value={e.value}
                 />
                 <div class="text-muted-foreground text-xs">
-                    <InputCheckbox bind:checked={e.secret} ariaLabel="Secret">secret</InputCheckbox>
+                    <InputCheckbox bind:checked={e.secret} ariaLabel={tx('lblSecret')}>secret</InputCheckbox>
                 </div>
                 <button
                     type="button"
@@ -316,7 +316,7 @@
         {/if}
         <Input
             bind:value={d.label}
-            label="Name shown to users"
+            label={tx('lblNameShown')}
             placeholder={isNew ? 'WhatsApp' : ''}
             autocomplete="off"
         />
@@ -325,7 +325,7 @@
                 Delivers to the user's {isEmail ? 'email address' : 'phone number'}.
             </div>
         {:else}
-            <InputSelect bind:value={d.recipient} label="Delivers to" items={recipientItems} />
+            <InputSelect bind:value={d.recipient} label={tx('lblDeliversTo')} items={recipientItems} />
         {/if}
     </div>
 
@@ -343,13 +343,13 @@
         </p>
     {:else if d.driver === 'smtp'}
         <div class="grid gap-4 sm:grid-cols-2">
-            <Input bind:value={d.smtpUrl} label="SMTP server" placeholder="smtp.example.com" autocomplete="off" />
-            <Input bind:value={d.smtpPort} label="Port" typ="number" placeholder="587" autocomplete="off" />
-            <Input bind:value={d.smtpUser} label="Username" autocomplete="off" />
+            <Input bind:value={d.smtpUrl} label={tx('lblSmtpServer')} placeholder="smtp.example.com" autocomplete="off" />
+            <Input bind:value={d.smtpPort} label={tx('lblPort')} typ="number" placeholder="587" autocomplete="off" />
+            <Input bind:value={d.smtpUser} label={tx('lblUsername')} autocomplete="off" />
             <div class="grid gap-1">
                 <InputPassword
                     bind:value={d.smtpPassword}
-                    label="Password"
+                    label={tx('lblPassword')}
                     ariaLabel="SMTP password"
                     placeholder={channel?.smtp?.has_password ? 'unchanged' : 'not set'}
                     autocomplete="new-password"
@@ -363,16 +363,16 @@
                     </div>
                 {/if}
             </div>
-            <Input bind:value={d.smtpFrom} label="Sender" placeholder="My App <noreply@example.com>" autocomplete="off" />
-            <InputSelect bind:value={d.smtpTls} label="Encryption" items={tlsItems} />
+            <Input bind:value={d.smtpFrom} label={tx('lblSender')} placeholder="My App <noreply@example.com>" autocomplete="off" />
+            <InputSelect bind:value={d.smtpTls} label={tx('lblEncryption')} items={tlsItems} />
         </div>
     {:else if d.driver === 'webhook'}
         <Input bind:value={d.url} label="Webhook URL" placeholder="https://agent.example.com/hook" autocomplete="off" />
         <div class="grid gap-1">
             <InputPassword
                 bind:value={d.apiKey}
-                label="Signing secret"
-                ariaLabel="Signing secret"
+                label={tx('lblSigningSecret')}
+                ariaLabel={tx('lblSigningSecret')}
                 placeholder={channel?.has_api_key ? 'unchanged' : 'not set'}
                 autocomplete="new-password"
                 name={`key-${channel?.channel ?? 'new'}`}
@@ -446,7 +446,7 @@
                 <input
                     type="datetime-local"
                     class="border-input bg-background h-9 rounded-md border px-2 text-sm"
-                    aria-label="Expiry"
+                    aria-label={tx('lblExpiry')}
                     bind:value={d.expires}
                 />
                 {#if d.expires}

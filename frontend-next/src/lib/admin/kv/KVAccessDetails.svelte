@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { editGuard } from '$lib/unsaved.svelte';
     import Msg from '$lib5/Msg.svelte';
     import type { KVAccessRequest, KVAccessResponse } from '$api/types/kv';
@@ -107,7 +108,7 @@
         </div>
     </Form>
 
-    <InputPassword ariaLabel="Secret" label="Secret" value={key.secret} disabled />
+    <InputPassword ariaLabel={tx('lblSecret')} label={tx('lblSecret')} value={key.secret} disabled />
     <div class="flex items-center gap-3">
         <Button level={2} onclick={generateSecret}>Generate New</Button>
         <Msg success={successSecret} />

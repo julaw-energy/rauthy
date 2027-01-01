@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import { onMount } from 'svelte';
     import { eventColor } from '$utils/helpers';
     import { formatDateFromTs } from '$lib5/dateFormat.svelte';
@@ -38,7 +39,7 @@
     class="rounded-md border-l-4 px-3 py-2 text-sm transition-colors duration-700 {highlight ? 'bg-accent' : 'bg-muted/40'} {inline ? 'flex flex-wrap items-center gap-x-3' : ''}"
     style:border-left-color={eventColor(event.level)}
 >
-    <div aria-label="Timestamp" class="text-muted-foreground text-xs">
+    <div aria-label={tx('lblTimestamp')} class="text-muted-foreground text-xs">
         {formatDateFromTs(event.timestamp / 1000)}
     </div>
     <div class="min-w-0 break-words">

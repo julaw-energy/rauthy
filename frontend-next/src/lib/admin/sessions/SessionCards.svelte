@@ -74,8 +74,8 @@
                 </div>
                 {#if open === s.id}
                     <div class="grid gap-3 border-t p-3 sm:grid-cols-2">
-                        <LabeledValue label="Session ID" mono copyToClip={s.id}>{s.id}</LabeledValue>
-                        <LabeledValue label="User ID" mono>{s.user_id ?? '-'}</LabeledValue>
+                        <LabeledValue label={tx('lblSessionId')} mono copyToClip={s.id}>{s.id}</LabeledValue>
+                        <LabeledValue label={tx('lblUserId')} mono>{s.user_id ?? '-'}</LabeledValue>
                         <LabeledValue label={ta.options.expires}>{formatDateFromTs(s.exp)}</LabeledValue>
                         <LabeledValue label={ta.options.lastSeen}>{formatDateFromTs(s.last_seen)}</LabeledValue>
                         <LabeledValue label="IP">{s.remote_ip ?? '-'}</LabeledValue>

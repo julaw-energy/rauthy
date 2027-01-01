@@ -226,7 +226,7 @@
                 <Input
                     typ="number"
                     bind:value={afterDays}
-                    label="Days without a login"
+                    label={tx('lblDaysNoLogin')}
                     autocomplete="off"
                     min="1"
                     max="3650"
@@ -234,15 +234,15 @@
                 <Input
                     typ="number"
                     bind:value={maxReminders}
-                    label="Reminders in a row"
+                    label={tx('lblRemindersRow')}
                     autocomplete="off"
                     min="1"
                     max="10"
                 />
             </div>
 
-            <Input bind:value={reminder.subject} label="Subject" autocomplete="off" maxLength={200} />
-            <InputArea bind:value={reminder.body} label="Text" rows={9} maxLength={5000} />
+            <Input bind:value={reminder.subject} label={tx('lblSubject')} autocomplete="off" maxLength={200} />
+            <InputArea bind:value={reminder.body} label={tx('lblText')} rows={9} maxLength={5000} />
             <p class="text-muted-foreground text-xs">
                 Placeholders: <code>{'{{name}}'}</code>, <code>{'{{days}}'}</code> (days since the last
                 login), <code>{'{{link}}'}</code> (the account page) and <code>{'{{app_name}}'}</code>. The

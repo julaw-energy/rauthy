@@ -49,12 +49,13 @@ Small follow-ups found on the way:
   `ListDetails`, the data tables and the account page together. Only worth it if the box jumps on load or the
   mobile address bar misbehaves.
 - After a delete in a list, the details sheet closes but `?pid=` / `?uid=` stays in the address bar.
-- Hard-coded English → translations: done in four batches via the fork-owned `frontend-next/src/lib/text/` (`tx('key')`,
+- Hard-coded English → translations: done in five batches via the fork-owned `frontend-next/src/lib/text/` (`tx('key')`,
   English in `en.ts`, 14 languages in `langs/`, fallback English; machine-written, needs native review). Done: list and
   data-table texts (paging, sort, filter, select, bulk delete, CSV, refresh), empty states, all `ConfirmDialog` callers,
   unlink/remove-user/secret/migrate dialogs, Providers/Scopes/Attributes texts, copy-from-client texts, header
-  tooltips, "Total", "Saved". Still English: filter operator names inside the column filters, Blacklist and SendMail
-  texts, many field labels/placeholders (e.g. "Client ID", "Redirect URIs", SMTP/channel fields), toasts other than
+  tooltips, "Total", "Saved", and 33 human-language field labels/placeholders (SMTP/channel fields, client
+  origins/redirects/lifetimes, reminders, session/user IDs). Still English: filter operator names inside the column filters, Blacklist and SendMail
+  texts, technical field labels kept as is on purpose (ID, URI, PKCE, MFA, Client ID, endpoints, Shell, Hostname), toasts other than
   "Saved", "Toggle Sidebar" and other texts in generated `components/ui`. Idea: load only the active language
   (dynamic import) instead of bundling all 14, once the dictionary grows further.
 - Masonry for read-only card lists (not for forms: field order matters there).

@@ -163,7 +163,7 @@
         <p class="text-muted-foreground text-sm">{@html ta.clients.descUri}</p>
         <InputTags {...valueRules.redirectUri(ta)}
             bind:values={redirectURIs}
-            label="Redirect URIs"
+            label={tx('lblRedirectUris')}
         />
         {#if source && source.redirect_uris.length > 0}
             <InfoNote>
@@ -173,7 +173,7 @@
         {/if}
         <InputTags {...valueRules.postLogoutUri(ta)}
             bind:values={postLogoutRedirectURIs}
-            label="Post Logout Redirect URIs"
+            label={tx('lblPostLogout')}
         />
         {#if source && source.post_logout_redirect_uris?.length}
             <InfoNote>

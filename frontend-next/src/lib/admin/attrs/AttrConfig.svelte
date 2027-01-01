@@ -182,7 +182,7 @@
                 bind:value={errorMsg}
                 autocomplete="off"
                 label={tx('attrInvalidMessage')}
-                placeholder="Default message for this type"
+                placeholder={tx('lblDefaultMessage')}
                 maxLength={128}
                 {width}
             />

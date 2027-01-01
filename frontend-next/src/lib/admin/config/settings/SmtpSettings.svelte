@@ -134,17 +134,17 @@
 
     <div class="grid gap-4">
         <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
-            <Input bind:value={url} label="Server" placeholder="smtp.example.com" autocomplete="off" />
-            <Input bind:value={port} label="Port" placeholder="465" typ="text" autocomplete="off" />
+            <Input bind:value={url} label={tx('lblServer')} placeholder="smtp.example.com" autocomplete="off" />
+            <Input bind:value={port} label={tx('lblPort')} placeholder="465" typ="text" autocomplete="off" />
         </div>
-        <InputSelect bind:value={tlsMode} label="Encryption" items={tlsItems} required />
+        <InputSelect bind:value={tlsMode} label={tx('lblEncryption')} items={tlsItems} required />
         <div class="grid gap-4 sm:grid-cols-2">
-            <Input bind:value={username} label="Username" autocomplete="off" />
+            <Input bind:value={username} label={tx('lblUsername')} autocomplete="off" />
             <div class="grid gap-1">
                 <InputPassword
                     bind:value={password}
-                    label="Password"
-                    ariaLabel="Password"
+                    label={tx('lblPassword')}
+                    ariaLabel={tx('lblPassword')}
                     placeholder={settings?.smtp.has_password ? 'unchanged' : 'Password'}
                     autocomplete="new-password"
                     name="smtp-password"
@@ -160,7 +160,7 @@
         </div>
         <Input
             bind:value={from}
-            label="Sender"
+            label={tx('lblSender')}
             placeholder="Rauthy <rauthy@example.com>"
             autocomplete="off"
             required

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import type { ThemeCss } from '$api/types/themes.ts';
     import Button from '$lib5/button/Button.svelte';
     import Input from '$lib5/form/Input.svelte';
@@ -68,7 +69,7 @@
         <p class="text-sm"><span class="text-primary">--accent-color</span></p>
 
         <div class="w-full max-w-xs">
-            <Input label="Preview" placeholder="Preview" />
+            <Input label={tx('lblPreview')} placeholder={tx('lblPreview')} />
         </div>
 
         <div class="flex flex-wrap justify-center gap-4">

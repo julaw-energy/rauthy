@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { onMount } from 'svelte';
     import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/svelte';
@@ -261,7 +262,7 @@
         </div>
         <Input
             bind:value={r.message}
-            label="Message if this rule fails"
+            label={tx('lblMessageIfFails')}
             placeholder="optional, otherwise the user sees a general message"
             maxLength={200}
             autocomplete="off"

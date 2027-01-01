@@ -540,12 +540,12 @@
             <p class="text-muted-foreground text-sm">{ta.clients.descOrigin}</p>
             <InputTags {...valueRules.origin(ta)}
                 bind:values={origins}
-                label="Allowed Origins"
+                label={tx('lblAllowedOrigins')}
             />
             <p class="text-muted-foreground text-sm">{@html ta.clients.descUri}</p>
             <InputTags {...valueRules.redirectUri(ta)}
                 bind:values={redirectURIs}
-                label="Redirect URIs"
+                label={tx('lblRedirectUris')}
                 required={flows.authorizationCode}
             />
             {#if redirectURIsErr}
@@ -555,7 +555,7 @@
             {/if}
             <InputTags {...valueRules.postLogoutUri(ta)}
                 bind:values={postLogoutRedirectURIs}
-                label="Post Logout Redirect URIs"
+                label={tx('lblPostLogout')}
             />
             {#if postLogoutRedirectURIsErr}
                 <p class="text-destructive text-sm" transition:slide={{ duration: 150 }}>
@@ -635,8 +635,8 @@
                 typ="number"
                 bind:value={tokenLifetime}
                 autocomplete="off"
-                label="Token Lifetime"
-                placeholder="Token Lifetime"
+                label={tx('lblTokenLifetime')}
+                placeholder={tx('lblTokenLifetime')}
                 width={inputWidth}
                 min="10"
                 max="86400"
@@ -648,8 +648,8 @@
                 typ="number"
                 bind:value={authCodeLifetime}
                 autocomplete="off"
-                label="Auth Code Lifetime"
-                placeholder="Auth Code Lifetime"
+                label={tx('lblAuthCodeLifetime')}
+                placeholder={tx('lblAuthCodeLifetime')}
                 width={inputWidth}
                 min="10"
                 max="300"

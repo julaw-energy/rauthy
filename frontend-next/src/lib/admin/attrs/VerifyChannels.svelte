@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import ErrorAlert from '$lib5/ErrorAlert.svelte';
     import { untrack } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -103,7 +104,7 @@
                             <button
                                 type="button"
                                 class="hover:bg-accent rounded p-0.5 disabled:opacity-30"
-                                aria-label="Move up"
+                                aria-label={tx('lblMoveUp')}
                                 disabled={i === 0}
                                 onclick={() => move(i, -1)}
                             >
@@ -112,7 +113,7 @@
                             <button
                                 type="button"
                                 class="hover:bg-accent rounded p-0.5 disabled:opacity-30"
-                                aria-label="Move down"
+                                aria-label={tx('lblMoveDown')}
                                 disabled={i === linked.length - 1}
                                 onclick={() => move(i, 1)}
                             >

@@ -1,4 +1,5 @@
 <script lang="ts" generics="TData extends RowData">
+    import { tx } from '$lib/text';
     import {FunnelX} from "@lucide/svelte";
     import {Button} from "@/components/ui/button";
     import type {FeaturedColumn} from "../data-table-features";
@@ -9,10 +10,13 @@
     }: {
         column: FeaturedColumn<TData>;
     } = $props();
+
+    // the translated sentence has the column name somewhere inside it, so split around a marker
+    let [before, after] = $derived(tx('dtFilterHeader', { name: '\u0000' }).split('\u0000'));
 </script>
 
 <div class="flex items-center justify-between text-sm font-medium">
-    <span>Filter <span class="underline italic">{column.columnDef.header ?? column.id}</span> </span>
+    <span>{before}<span class="underline italic">{column.columnDef.header ?? column.id}</span>{after}</span>
 
     {#if column.getIsFiltered()}
         <Button

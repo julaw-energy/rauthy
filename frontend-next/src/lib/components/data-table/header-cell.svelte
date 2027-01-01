@@ -1,4 +1,5 @@
 <script lang="ts" generics="TData extends RowData">
+    import { tx } from '$lib/text';
     import {FlexRender, type RowData} from "@tanstack/svelte-table";
     import FilterButton from "./filter-button.svelte";
     import SortButton from "./sort-button.svelte";
@@ -37,7 +38,7 @@
         {#if header.column.getCanResize()}
             <div
                     role="button"
-                    aria-label="Resize column"
+                    aria-label={tx('dtResize')}
                     tabindex="0"
                     class="absolute -right-1 top-0 z-40 h-full w-2 cursor-col-resize touch-none select-none bg-transparent"
                     onmousedown={header.getResizeHandler()}

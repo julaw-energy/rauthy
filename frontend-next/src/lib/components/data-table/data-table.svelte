@@ -129,7 +129,7 @@
 
     let {
         data, columns, clientSide = false, paginationData, handleFetch, searchable = false,
-        searchPlaceholder = "Search…", search = $bindable(""), onFetch, fetching = false,
+        searchPlaceholder = tx('dtSearch'), search = $bindable(""), onFetch, fetching = false,
         onCreate, createLabel = "Create", onRowClick, remove, leading, toolbar, rowActions, selectionActions, rowActionsWidth = 44,
         pageSizes = sizes, emptyText = "No results found.", emptyState = false, emptyIcon, emptyAction, emptyTitle, emptyDescription, initialSorting = [], initialPageSize = 20,
         getRowId, viewButton = false, selectable, editable, class: className, ...restProps
@@ -513,9 +513,9 @@
         }
         try {
             await navigator.clipboard.writeText(toCsv(rows));
-            toast.success(`Copied ${rows.length} row${rows.length === 1 ? '' : 's'} as CSV${original ? ' (original data)' : ''}`);
+            toast.success(original ? tx('dtCopiedOriginal', { n: rows.length }) : tx('dtCopied', { n: rows.length }));
         } catch {
-            toast.error('Copying to the clipboard was blocked by the browser');
+            toast.error(tx('dtCopyBlocked'));
         }
     }
 
@@ -597,9 +597,9 @@
             </DropdownMenu.Trigger>
             <DropdownMenu.Content align="start">
                 <DropdownMenu.Item onclick={() => copyCsv(false)}>
-                    {selectedRows.length > 0 ? `Selected rows (${selectedRows.length})` : 'Saved data (shown rows)'}
+                    {selectedRows.length > 0 ? tx('dtSelectedRows', { n: selectedRows.length }) : tx('dtSavedData')}
                 </DropdownMenu.Item>
-                <DropdownMenu.Item onclick={() => copyCsv(true)}>Original data (as first loaded)</DropdownMenu.Item>
+                <DropdownMenu.Item onclick={() => copyCsv(true)}>{tx('dtOriginalData')}</DropdownMenu.Item>
             </DropdownMenu.Content>
         </DropdownMenu.Root>
         {#if onFetch}
@@ -609,23 +609,23 @@
         {/if}
         {#if editable && dirtyCells > 0}
             <div class="flex items-center gap-2 rounded-md border border-amber-500/60 bg-amber-500/10 px-2 py-1 text-sm">
-                <span>{dirtyCells} changed in {dirtyRows.length} row{dirtyRows.length === 1 ? '' : 's'}</span>
+                <span>{tx('dtChanges', { n: dirtyCells, r: dirtyRows.length })}</span>
                 <Button size="sm" disabled={committing || hasInvalid} onclick={commitEdits}>
-                    <Check class="size-4"/>{committing ? 'Saving...' : 'Commit'}
+                    <Check class="size-4"/>{committing ? tx('dtSaving') : tx('dtCommit')}
                 </Button>
                 <Button size="sm" variant="outline" disabled={committing} onclick={discardEdits}>
-                    <Undo2 class="size-4"/>Discard
+                    <Undo2 class="size-4"/>{tx('dtDiscard')}
                 </Button>
             </div>
         {/if}
         {#if canSelect && selectedRows.length > 0}
             <div class="flex items-center gap-2 rounded-md border border-destructive/50 bg-destructive/10 px-2 py-1 text-sm">
-                <span>{selectedRows.length} selected</span>
+                <span>{tx('dtNSelected', { n: selectedRows.length })}</span>
                 {@render selectionActions?.(selectedRows)}
                 <Button size="sm" variant="destructive" onclick={() => { bulkErrors = []; bulkFinished = false; bulkOpen = true; }}>
-                    <Trash2 class="size-4"/>{remove?.verb ?? 'Delete'} selected
+                    <Trash2 class="size-4"/>{tx('dtVerbSelected', { verb: remove?.verb ?? tx('dtDelete') })}
                 </Button>
-                <Button size="sm" variant="outline" onclick={() => (selected = {})}>Clear</Button>
+                <Button size="sm" variant="outline" onclick={() => (selected = {})}>{tx('dtClear')}</Button>
             </div>
         {/if}
         <div class="ml-auto flex flex-1 flex-wrap items-center justify-end gap-2">
@@ -670,10 +670,10 @@
                         <div class="dt-header dt-border flex min-w-full border-b" role="row"
                              style="width: 100%;">
                             {#if canSelect}
-                                <div role="columnheader" aria-label="Select" class="dt-sticky-head dt-border flex flex-none items-center justify-center border-r"
+                                <div role="columnheader" aria-label={tx('dtSelect')} class="dt-sticky-head dt-border flex flex-none items-center justify-center border-r"
                                      style="width: {SELECT_WIDTH}px; left: 0;">
                                     <Checkbox class="bg-background! border-foreground/45! data-checked:bg-primary! data-checked:border-primary! disabled:opacity-35" checked={allOnPage} indeterminate={!allOnPage && someOnPage}
-                                              aria-label="Select all on this page"
+                                              aria-label={tx('dtSelectAll')}
                                               onCheckedChange={(v) => togglePage(!!v)}/>
                                 </div>
                             {/if}
@@ -683,16 +683,16 @@
                                 <HeaderCell {header} shouldTruncate={shouldTruncate} title={headerText}/>
                             {/each}
                             {#if rowActions}
-                                <div role="columnheader" aria-label="Actions"
+                                <div role="columnheader" aria-label={tx('dtActions')}
                                      class="dt-sticky-head dt-border flex-none"
                                      style="width: {rowActionsWidth}px; right: {extraRight}px;"></div>
                             {/if}
                             {#if showView}
-                                <div role="columnheader" aria-label="View" class="dt-sticky-head dt-border flex-none"
+                                <div role="columnheader" aria-label={tx('dtView')} class="dt-sticky-head dt-border flex-none"
                                      style="width: {ACTIONS_WIDTH}px; right: {viewRight}px;"></div>
                             {/if}
                             {#if remove}
-                                <div role="columnheader" aria-label="Delete" class="dt-sticky-head dt-border flex-none"
+                                <div role="columnheader" aria-label={tx('dtDelete')} class="dt-sticky-head dt-border flex-none"
                                      style="width: {ACTIONS_WIDTH}px; right: {delRight}px;"></div>
                             {/if}
                         </div>
@@ -716,7 +716,7 @@
                                 <div role="cell" class="dt-sticky dt-border flex flex-none items-center justify-center border-r"
                                      style="width: {SELECT_WIDTH}px; left: 0;">
                                     <Checkbox class="bg-background! border-foreground/45! data-checked:bg-primary! data-checked:border-primary! disabled:opacity-35" checked={!!selected[row.id]} disabled={!removable(row.original)}
-                                              aria-label="Select row"
+                                              aria-label={tx('dtSelectRow')}
                                               onCheckedChange={(v) => (selected[row.id] = !!v)}/>
                                 </div>
                             {/if}
@@ -829,7 +829,7 @@
                                 <div role="cell" class="dt-sticky dt-border flex flex-none items-center justify-center"
                                      style="width: {ACTIONS_WIDTH}px; right: {viewRight}px;">
                                     <button type="button" class="text-muted-foreground hover:bg-accent hover:text-foreground rounded p-1"
-                                            aria-label="View / edit" title="View / edit"
+                                            aria-label={tx('dtViewEdit')} title={tx('dtViewEdit')}
                                             onclick={() => onRowClick?.(row.original)}>
                                         <Eye class="size-4"/>
                                     </button>
@@ -841,7 +841,7 @@
                                     {#if remove.canRemove?.(row.original) ?? true}
                                         <button type="button"
                                                 class="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                                                aria-label="Delete row" title="Delete"
+                                                aria-label={tx('dtDelete')} title={tx('dtDelete')}
                                                 onclick={() => { deleteError = []; toDelete = row.original; }}>
                                             <Trash2 class="size-4"/>
                                         </button>
@@ -868,7 +868,7 @@
         </div>
         <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
             <div class="flex items-center gap-2">
-                <Label class="w-fit" for={tableId + "-pagesize"}>Entries</Label>
+                <Label class="w-fit" for={tableId + "-pagesize"}>{tx('dtEntries')}</Label>
                 <Select.Root type="single" name="pageSize" value={String(internalPagination.pageSize)}
                              onValueChange={(value) => {table.setPageSize(Number(value));}}>
                     <Select.Trigger class="w-fit" id={tableId + "-pagesize"}>
@@ -893,8 +893,8 @@
     <AlertDialog.Root open={toDelete !== undefined} onOpenChange={(open) => { if (!open && !deleting) toDelete = undefined; }}>
         <AlertDialog.Content>
             <AlertDialog.Header>
-                <AlertDialog.Title>{remove.verb ?? "Delete"}?</AlertDialog.Title>
-                <AlertDialog.Description>{remove.description ?? "This cannot be undone."}</AlertDialog.Description>
+                <AlertDialog.Title>{tx('dtConfirmVerb', { verb: remove.verb ?? tx('dtDelete') })}</AlertDialog.Title>
+                <AlertDialog.Description>{remove.description ?? tx('dtCannotUndo')}</AlertDialog.Description>
                 <p class="bg-muted/60 border-primary/40 rounded-md border-l-4 px-3 py-2 text-sm font-semibold break-all">{toDelete !== undefined ? (remove.label?.(toDelete) ?? "this record") : ""}</p>
             </AlertDialog.Header>
             {#if deleteError.length > 0}
@@ -903,10 +903,10 @@
                 </div>
             {/if}
             <AlertDialog.Footer>
-                <Button variant="outline" disabled={deleting} onclick={() => (toDelete = undefined)}>Cancel</Button>
+                <Button variant="outline" disabled={deleting} onclick={() => (toDelete = undefined)}>{tx('dtCancel')}</Button>
                 <Button variant="destructive" disabled={deleting} onclick={confirmDelete}>
                     <Trash2 class="size-4"/>
-                    {deleting ? "Working..." : (remove.verb ?? "Delete")}
+                    {deleting ? tx('dtWorking') : (remove.verb ?? tx('dtDelete'))}
                 </Button>
             </AlertDialog.Footer>
         </AlertDialog.Content>
@@ -919,18 +919,18 @@
             <AlertDialog.Header>
                 <AlertDialog.Title>
                     {#if bulkFinished}
-                        {bulkTotal - bulkErrors.length} of {bulkTotal} done
+                        {tx('dtBulkDone', { done: bulkTotal - bulkErrors.length, total: bulkTotal })}
                     {:else}
-                        {remove.verb ?? "Delete"} {selectedRows.length} selected?
+                        {tx('dtBulkTitle', { verb: remove.verb ?? tx('dtDelete'), n: selectedRows.length })}
                     {/if}
                 </AlertDialog.Title>
                 <AlertDialog.Description>
                     {#if bulkRunning}
-                        One after the other: {bulkDone} / {bulkTotal}
+                        {tx('dtBulkProgress', { done: bulkDone, total: bulkTotal })}
                     {:else if bulkFinished}
-                        {bulkErrors.length === 0 ? "All selected records were processed." : "These could not be processed and stay selected:"}
+                        {bulkErrors.length === 0 ? tx('dtBulkAllDone') : tx('dtBulkFailed')}
                     {:else}
-                        {remove.description ?? "This cannot be undone."} They are processed one at a time.
+                        {remove.description ?? tx('dtCannotUndo')} {tx('dtOneAtATime')}
                     {/if}
                 </AlertDialog.Description>
             </AlertDialog.Header>
@@ -946,12 +946,12 @@
             {/if}
             <AlertDialog.Footer>
                 {#if bulkFinished}
-                    <Button onclick={closeBulk}>Close</Button>
+                    <Button onclick={closeBulk}>{tx('dtClose')}</Button>
                 {:else}
-                    <Button variant="outline" disabled={bulkRunning} onclick={closeBulk}>Cancel</Button>
+                    <Button variant="outline" disabled={bulkRunning} onclick={closeBulk}>{tx('dtCancel')}</Button>
                     <Button variant="destructive" disabled={bulkRunning} onclick={runBulk}>
                         <Trash2 class="size-4"/>
-                        {bulkRunning ? "Working..." : (remove.verb ?? "Delete")}
+                        {bulkRunning ? tx('dtWorking') : (remove.verb ?? tx('dtDelete'))}
                     </Button>
                 {/if}
             </AlertDialog.Footer>

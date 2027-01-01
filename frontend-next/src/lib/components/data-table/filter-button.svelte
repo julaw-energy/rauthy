@@ -1,4 +1,5 @@
 <script lang="ts" generics="TData extends RowData">
+    import { tx } from '$lib/text';
     import { Funnel } from "@lucide/svelte/icons";
     import * as Popover from "$lib/components/ui/popover";
 
@@ -29,7 +30,7 @@
                     {...props}
                     type="button"
                     class="relative {isFiltered?'size-7':''} {serverApplied?'ring-2 ring-primary':''} items-center flex gap-1 rounded-sm text-left hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10"
-                    aria-label={`Filter ${column.id}${serverApplied ? " (applied to all records)" : ""}`}
+                    aria-label={serverApplied ? tx('dtFilterApplied', { name: column.id }) : tx('dtFilter', { name: column.id })}
             >
                 {#if isFiltered}
                     <Funnel class="size-3" />
@@ -40,7 +41,7 @@
                               rounded-full bg-primary
                               text-[9px] font-semibold text-primary-foreground
                             "
-                                            aria-label={`Filter priority ${filterIndex + 1}`}
+                                            aria-label={tx('dtFilterPriority', { n: filterIndex + 1 })}
                                     >
                             {filterIndex + 1}
                     </span>

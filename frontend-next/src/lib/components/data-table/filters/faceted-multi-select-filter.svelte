@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+    import { tx } from '$lib/text';
   import {CheckIcon, SearchIcon} from "@lucide/svelte/icons";
   import { SvelteSet } from 'svelte/reactivity';
   // import { Button } from "$lib/components/ui/button";
@@ -113,7 +114,7 @@
 
       <Input
         bind:value={search}
-        placeholder="Search filters..."
+        placeholder={tx('dtSearchFilters')}
         class="h-8 pl-8"
       />
     </div>

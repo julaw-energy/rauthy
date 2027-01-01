@@ -49,15 +49,14 @@ Small follow-ups found on the way:
   `ListDetails`, the data tables and the account page together. Only worth it if the box jumps on load or the
   mobile address bar misbehaves.
 - After a delete in a list, the details sheet closes but `?pid=` / `?uid=` stays in the address bar.
-- Hard-coded English → translations: done in three batches via the fork-owned `frontend-next/src/lib/text/` (`tx('key')`,
-  English in `en.ts`, 14 languages in `langs/`, fallback English; machine-written, needs native review). Done: list
-  paging/sort/view/refresh/CSV/send-email/deleted-users texts, Hosts, attribute fields, Providers (Logo, Trust MFA,
-  preset logo), Scopes token mappings, API key secret dialog, About, all `ConfirmDialog` callers, unlink-provider
-  dialog, remove user from role/group dialog, encryption migrate warning, "Total", "Saved", copy-from-client texts,
-  empty states of all lists, date format. Still English: data-table internals ("Select", "Select all on this page",
-  "Sort X ascending", "Filter x", "Resize column", "Search…", "Selected rows"), header tooltips ("Notifications",
-  "Logout", "Events", "View", "Toggle Sidebar" lives in generated `components/ui`), Blacklist and SendMail texts, field
-  labels/placeholders (e.g. "Client ID", "Redirect URIs", SMTP/channel fields), toasts other than "Saved".
+- Hard-coded English → translations: done in four batches via the fork-owned `frontend-next/src/lib/text/` (`tx('key')`,
+  English in `en.ts`, 14 languages in `langs/`, fallback English; machine-written, needs native review). Done: list and
+  data-table texts (paging, sort, filter, select, bulk delete, CSV, refresh), empty states, all `ConfirmDialog` callers,
+  unlink/remove-user/secret/migrate dialogs, Providers/Scopes/Attributes texts, copy-from-client texts, header
+  tooltips, "Total", "Saved". Still English: filter operator names inside the column filters, Blacklist and SendMail
+  texts, many field labels/placeholders (e.g. "Client ID", "Redirect URIs", SMTP/channel fields), toasts other than
+  "Saved", "Toggle Sidebar" and other texts in generated `components/ui`. Idea: load only the active language
+  (dynamic import) instead of bundling all 14, once the dictionary grows further.
 - Masonry for read-only card lists (not for forms: field order matters there).
 - Copy from an existing provider when adding one: not done on purpose (the secret cannot be copied and presets cover
   most values). Copy of branding, access rules and required user fields for a client: not done, they use separate

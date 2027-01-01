@@ -1,4 +1,5 @@
 <script lang="ts" generics="TData extends RowData">
+    import { tx } from '$lib/text';
   import {
     ArrowDown,
     ArrowUp,
@@ -38,8 +39,8 @@
         type="button"
         class="relative {showSortIndex?'size-7':''} items-center flex gap-1 rounded-sm text-left hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10"
         aria-label={
-          sortDirection === false ? `Sort ${title} ascending` : sortDirection === "asc" ? `Sort ${title} descending`
-          : `Clear sorting for ${title}`
+          sortDirection === false ? tx('dtSortAsc', { title }) : sortDirection === "asc" ? tx('dtSortDesc', { title })
+          : tx('dtSortClear', { title })
           }
         onclick={handleSort}
 >
@@ -60,7 +61,7 @@
               rounded-full bg-primary
               text-[9px] font-semibold text-primary-foreground
             "
-                  aria-label={`Sort priority ${sortIndex + 1}`}
+                  aria-label={tx('dtSortPriority', { n: sortIndex + 1 })}
           >
             {sortIndex + 1}
           </span>

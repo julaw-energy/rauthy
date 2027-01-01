@@ -1,4 +1,5 @@
 <script lang="ts" generics="TData extends RowData">
+    import { tx } from '$lib/text';
     import { Input } from "$lib/components/ui/input";
     import * as Select from "$lib/components/ui/select";
     import type {NumberFilterValue, NumberFilterOperator} from "@/types/tanstack-table";
@@ -129,23 +130,23 @@
                 <Input
                         type="number"
                         value={strBetweenValues.from}
-                        placeholder="1st"
+                        placeholder={tx('dtFirst')}
                         oninput={(event) => updateBetweenValue("from", event.currentTarget.value)}
                 />
 
-                <span>and</span>
+                <span>{tx('dtAnd')}</span>
 
                 <Input
                         type="number"
                         value={strBetweenValues.to}
-                        placeholder="2nd"
+                        placeholder={tx('dtSecond')}
                         oninput={(event) => updateBetweenValue("to", event.currentTarget.value)}
                 />
                 {:else }
                 <Input
                         type="number"
                         value={stringValue}
-                        placeholder="Enter filter number..."
+                        placeholder={tx('dtFilterNumber')}
                         oninput={(event) => updateValue(event.currentTarget.value)}
                 />
             {/if}

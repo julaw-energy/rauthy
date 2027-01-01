@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tx } from '$lib/text';
     import type { Snippet } from 'svelte';
     import { page } from '$app/state';
     import { Bell, TriangleAlert } from '@lucide/svelte';
@@ -240,14 +241,14 @@
                     <LangSelector borderless={false} />
                     <A href="/auth/v1/account" hideUnderline>
                         <span class="inline-flex size-9 items-center justify-center">
-                            <Tooltip text="Account"><IconUserCircle width="1.4rem" /></Tooltip>
+                            <Tooltip text={tx('account')}><IconUserCircle width="1.4rem" /></Tooltip>
                         </span>
                     </A>
-                    <Button invisible ariaLabel="Logout" onclick={() => redirectToLogout()}>
-                        <Tooltip text="Logout"><IconLogout width="1.4rem" /></Tooltip>
+                    <Button invisible ariaLabel={tx('logout')} onclick={() => redirectToLogout()}>
+                        <Tooltip text={tx('logout')}><IconLogout width="1.4rem" /></Tooltip>
                     </Button>
                     {#if !wide}
-                        <Button invisible ariaLabel="Events" onclick={() => (showEvents = true)}>
+                        <Button invisible ariaLabel={tx('events')} onclick={() => (showEvents = true)}>
                             <span class="relative inline-flex">
                                 <Bell class="size-5" />
                                 {#if unread.count > 0}

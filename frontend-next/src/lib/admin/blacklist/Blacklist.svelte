@@ -129,7 +129,7 @@
 
     const remove: RowDeletion<BlacklistedIp> = {
         label: e => e.ip,
-        verb: 'Remove',
+        verb: tx('remove'),
         description: 'The IP will be removed from the blacklist.',
         run: async e => {
             let res = await fetchDelete(`/auth/v1/blacklist/${e.ip}`);

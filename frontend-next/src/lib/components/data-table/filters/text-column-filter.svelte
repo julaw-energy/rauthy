@@ -1,4 +1,5 @@
 <script lang="ts" generics="TData extends RowData">
+    import { tx } from '$lib/text';
     import { Input } from "$lib/components/ui/input";
     import * as Select from "$lib/components/ui/select";
     import type {TextFilterValue, TextFilterOperator} from "@/types/tanstack-table";
@@ -109,7 +110,7 @@
 
             <Input
                     value={current.value}
-                    placeholder="Enter filter text..."
+                    placeholder={tx('dtFilterText')}
                     oninput={(event) => updateValue(event.currentTarget.value)}
             />
         </div>
